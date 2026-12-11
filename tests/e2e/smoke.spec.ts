@@ -52,3 +52,18 @@ test("signed-out users are sent to the login page", async ({ page }) => {
   await page.goto("/en/deals");
   await expect(page).toHaveURL(/\/en\/login/);
 });
+
+const OFFICE_PAGES = ["/approvals", "/payouts", "/reports", "/exports", "/leads/import"];
+
+for (const locale of ["en", "ar"]) {
+  test(`office pages load for management (${locale})`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await signIn(page, "ceo@lsre.example", locale);
+    for (const path of OFFICE_PAGES) {
+      const response = await page.goto(`/${locale}${path}`);
+      expect(response?.status(), path).toBe(200);
+      await expect(page.locator("main h1:visible")).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+}
