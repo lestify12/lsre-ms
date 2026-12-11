@@ -153,8 +153,14 @@ export type ListingInput = {
   descriptionAr?: string;
 };
 
+/** Returns the building id, creating the building if a new name was typed. A chosen building also fixes the community. */
 async function resolveBuilding(trx: Trx, input: PropertyInput): Promise<string | null> {
-  if (input.buildingId) return input.buildingId;
+  if (input.buildingId) {
+    const b = await trx.selectFrom("buildings").select("communityId").where("id", "=", input.buildingId).executeTakeFirst();
+    if (!b) throw new DomainError("invalid_reference");
+    input.communityId = b.communityId;
+    return input.buildingId;
+  }
   if (!input.newBuildingName) return null;
   const row = await trx
     .insertInto("buildings")
