@@ -17,7 +17,7 @@ import { storeDocument } from "./documents";
 const PAGE_SIZE = 50;
 
 /** Base query limited to the contacts `user` may see. */
-function visibleContacts(user: CurrentUser) {
+export function visibleContacts(user: CurrentUser) {
   const scope = recordScope(user);
   const db = getDb();
   return db

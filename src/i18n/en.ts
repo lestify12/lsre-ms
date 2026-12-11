@@ -426,6 +426,9 @@ export const en = {
     dealsByStage: "Open deals by stage",
     recentDeals: "Recently updated deals",
     nothingDue: "Nothing due. Good work.",
+    amlReports: "AML reports to file on goAML",
+    goamlReference: "goAML reference",
+    notRequired: "Not required",
   },
   contacts: {
     title: "Contacts",

@@ -35,7 +35,7 @@ const PAGE_SIZE = 50;
 export type DealListView = "open" | "closed" | "lost";
 
 /** Deals the user may see: agents see deals they work on, sales managers their team's, others all. */
-function visibleDeals(user: CurrentUser) {
+export function visibleDeals(user: CurrentUser) {
   const db = getDb();
   const scope = recordScope(user);
   return db.selectFrom("deals").$if(scope !== "all", (qb) =>

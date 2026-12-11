@@ -13,7 +13,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed.ts",
     "db:types": "node --env-file-if-exists=.env.local ./node_modules/.bin/kysely-codegen --dialect postgres --camel-case --date-parser string --numeric-parser string --exclude-pattern schema_migrations --out-file src/lib/db-types.ts",
-    "job:daily": "node --env-file-if-exists=.env.local --import tsx scripts/daily-jobs.ts"
+    "job:daily": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/daily-jobs.ts"
   },
   "dependencies": {
     "kysely": "^0.29.9",

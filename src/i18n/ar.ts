@@ -392,6 +392,9 @@ export const ar: Messages = {
     dealsByStage: "الصفقات المفتوحة حسب المرحلة",
     recentDeals: "صفقات حُدّثت مؤخراً",
     nothingDue: "لا شيء مستحق. عمل رائع.",
+    amlReports: "تقارير مكافحة غسل الأموال المطلوب رفعها على goAML",
+    goamlReference: "مرجع goAML",
+    notRequired: "غير مطلوب",
   },
   contacts: {
     title: "جهات الاتصال",
