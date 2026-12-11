@@ -144,6 +144,14 @@ export const ar: Messages = {
     dateOrder: "يجب أن يكون بعد تاريخ البداية",
   },
   enums: {
+    auditAction: {
+      insert: "إنشاء",
+      update: "تعديل",
+      delete: "حذف",
+      view_sensitive: "عرض ملف حساس",
+      export: "تصدير",
+      login: "تسجيل دخول",
+    },
     userRole: {
       admin: "مسؤول النظام",
       management: "الإدارة العليا",
@@ -779,6 +787,13 @@ export const ar: Messages = {
   },
   admin: {
     usersTitle: "المستخدمون",
+    emailHint: "يجب أن يطابق عنوان Microsoft 365 أو Google Workspace الخاص به.",
+    brnHint: "مطلوب للوسطاء (بطاقة الوسيط من ريرا).",
+    showInactive: "عرض الحسابات المعطلة",
+    reactivateHint: "يعيد صلاحية الدخول لهذا الشخص.",
+    tiersHint: "حصة الوسيط هي نسبته من عمولة الشركة بعد حصة الوسيط المشارك.",
+    legalNameAr: "الاسم القانوني (بالعربية)",
+    address: "العنوان",
     newUser: "مستخدم جديد",
     fullName: "الاسم الكامل",
     fullNameAr: "الاسم الكامل (بالعربية)",

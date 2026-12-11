@@ -1,4 +1,5 @@
 import type {
+  AuditAction,
   ActivityType,
   CddLevel,
   CommissionPayer,
@@ -177,6 +178,14 @@ export const en = {
     dateOrder: "Must be after the start date",
   },
   enums: {
+    auditAction: {
+      insert: "Created",
+      update: "Changed",
+      delete: "Deleted",
+      view_sensitive: "Viewed sensitive file",
+      export: "Exported",
+      login: "Signed in",
+    } satisfies Record<AuditAction, string>,
     userRole: {
       admin: "Admin",
       management: "Management",
@@ -812,6 +821,13 @@ export const en = {
   },
   admin: {
     usersTitle: "Users",
+    emailHint: "Must match their Microsoft 365 or Google Workspace address.",
+    brnHint: "Required for agents (RERA broker card).",
+    showInactive: "Show deactivated",
+    reactivateHint: "Gives this person access again.",
+    tiersHint: "The agent share is the agent's percentage of the company's commission after any co-broker share.",
+    legalNameAr: "Legal name (Arabic)",
+    address: "Address",
     newUser: "New user",
     fullName: "Full name",
     fullNameAr: "Full name (Arabic)",
