@@ -48,10 +48,12 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
   const contact = await getContact(user, id);
   if (!contact) notFound();
   const today = todayInDubai();
+  // Agents can open teammates' clients but change only their own. ID documents and KYC details
+  // are shown only to people who can change the client; others see just the KYC status badge.
+  const canWrite = canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write");
   const [idDocs, kycChecks, owners, leads, deals, assignable] = await Promise.all([
-    // ID documents are shown only to people who can change the client.
-    canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write") ? listIdentityDocuments(id) : Promise.resolve([]),
-    listKycChecks(id),
+    canWrite ? listIdentityDocuments(id) : Promise.resolve([]),
+    canWrite ? listKycChecks(id) : Promise.resolve([]),
     contact.kind === "company" ? listBeneficialOwners(id) : Promise.resolve([]),
     getDb()
       .selectFrom("leads")
@@ -68,8 +70,6 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
       .execute(),
     can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
   ]);
-  // Agents can open teammates' clients but change only their own.
-  const canWrite = canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write");
   const canEdit = can(user, "manageContacts") && canWrite;
   const hasPending = kycChecks.some((k) => k.status === "pending");
   const displayName = locale === "ar" && contact.fullNameAr ? contact.fullNameAr : contact.fullName;
@@ -161,7 +161,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             ) : null}
           </Card>
 
-          <KycCard m={m} locale={locale} user={user} canRequest={canWrite} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
+          <KycCard m={m} locale={locale} user={user} canSeeDetails={canWrite} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
 
           {contact.kind === "company" ? (
             <Card title={m.contacts.beneficialOwners}>
@@ -254,7 +254,7 @@ function KycCard({
   m,
   locale,
   user,
-  canRequest,
+  canSeeDetails,
   contactId,
   checks,
   hasPending,
@@ -262,7 +262,7 @@ function KycCard({
   m: Messages;
   locale: Locale;
   user: CurrentUser;
-  canRequest: boolean;
+  canSeeDetails: boolean;
   contactId: string;
   checks: KycRow[];
   hasPending: boolean;
@@ -270,7 +270,7 @@ function KycCard({
   const cddOptions = Object.entries(m.enums.cddLevel).map(([value, label]) => ({ value, label }));
   return (
     <Card title={m.kyc.title}>
-      {checks.length === 0 ? <Empty>{m.contacts.noKyc}</Empty> : null}
+      {!canSeeDetails ? <Empty>{m.contacts.kycHidden}</Empty> : checks.length === 0 ? <Empty>{m.contacts.noKyc}</Empty> : null}
       <div className="space-y-4">
         {checks.map((k) => (
           <div key={k.id} className="rounded-md border border-slate-200 p-3">
@@ -318,7 +318,7 @@ function KycCard({
           </div>
         ))}
       </div>
-      {!hasPending && canRequest && can(user, "requestKyc") ? (
+      {!hasPending && canSeeDetails && can(user, "requestKyc") ? (
         <details className="mt-4 border-t border-slate-100 pt-4">
           <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.kyc.request}</summary>
           <p className="mt-2 text-xs text-slate-500">{m.kyc.requestHint}</p>
