@@ -1,0 +1,269 @@
+"use client";
+
+import {
+  createContext,
+  startTransition,
+  use,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
+import { useI18n } from "@/i18n/client";
+import { idleState, type ActionState, type FormActionFn } from "@/lib/action-state";
+import { Alert, buttonClass, cn } from "./ui";
+
+const FormContext = createContext<{ state: ActionState; pending: boolean }>({ state: idleState, pending: false });
+
+export function useFormState() {
+  return use(FormContext);
+}
+
+/**
+ * A form bound to a Server Action created with `formAction()`.
+ * Keeps typed values on error (the form is not reset), shows the translated error,
+ * and per-field validation messages through <Field>.
+ */
+export function ActionForm({
+  action,
+  children,
+  submitLabel,
+  submitVariant = "primary",
+  className,
+  resetOnSuccess = false,
+  successMessage,
+  confirm,
+  inline = false,
+}: {
+  action: FormActionFn;
+  children?: ReactNode;
+  submitLabel?: string;
+  submitVariant?: "primary" | "secondary" | "danger" | "ghost";
+  className?: string;
+  resetOnSuccess?: boolean;
+  successMessage?: string;
+  /** Ask the user to confirm before submitting. */
+  confirm?: string;
+  /** Lay out fields and button in one row. */
+  inline?: boolean;
+}) {
+  const { m } = useI18n();
+  const [state, formAction, pending] = useActionState(action, idleState);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.status === "success" && resetOnSuccess) formRef.current?.reset();
+  }, [state, resetOnSuccess]);
+
+  return (
+    <FormContext value={{ state, pending }}>
+      <form
+        ref={formRef}
+        noValidate
+        className={cn(inline ? "flex flex-wrap items-end gap-3" : "space-y-4", className)}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (confirm && !window.confirm(confirm)) return;
+          const data = new FormData(event.currentTarget);
+          startTransition(() => formAction(data));
+        }}
+      >
+        {state.status === "error" && !inline ? <FormError state={state} /> : null}
+        {state.status === "success" && successMessage ? <Alert tone="green">{successMessage}</Alert> : null}
+        {children}
+        {submitLabel ? (
+          <div className={inline ? "" : "flex justify-end"}>
+            <button type="submit" disabled={pending} className={buttonClass(submitVariant, inline ? "sm" : "md")}>
+              {pending ? m.common.saving : submitLabel}
+            </button>
+          </div>
+        ) : null}
+        {state.status === "error" && inline ? (
+          <div className="w-full">
+            <FormError state={state} />
+          </div>
+        ) : null}
+      </form>
+    </FormContext>
+  );
+}
+
+function FormError({ state }: { state: Extract<ActionState, { status: "error" }> }) {
+  const { m } = useI18n();
+  return <Alert tone="red">{m.errors[state.code] ?? m.errors.unexpected}</Alert>;
+}
+
+export function Field({
+  name,
+  label,
+  hint,
+  required,
+  children,
+  className,
+}: {
+  name?: string;
+  label: ReactNode;
+  hint?: ReactNode;
+  required?: boolean;
+  children: (id: string) => ReactNode;
+  className?: string;
+}) {
+  const id = useId();
+  const { m } = useI18n();
+  const { state } = useFormState();
+  const errorKey = name && state.status === "error" ? state.fieldErrors?.[name] : undefined;
+  const error = errorKey ? (m.validation[errorKey as keyof typeof m.validation] ?? m.validation.invalid) : undefined;
+  return (
+    <div className={cn("min-w-0", className)}>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+        {label}
+        {required ? <span className="text-red-600"> *</span> : null}
+      </label>
+      {children(id)}
+      {hint && !error ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {error ? (
+        <p className="mt-1 text-xs text-red-700" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const inputClass =
+  "block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600 disabled:bg-slate-100";
+
+type InputProps = Omit<ComponentProps<"input">, "name" | "id"> & {
+  name: string;
+  label: ReactNode;
+  hint?: ReactNode;
+  fieldClassName?: string;
+};
+
+export function TextField({ name, label, hint, required, fieldClassName, className, ...rest }: InputProps) {
+  return (
+    <Field name={name} label={label} hint={hint} required={required} className={fieldClassName}>
+      {(id) => <input id={id} name={name} className={cn(inputClass, className)} {...rest} />}
+    </Field>
+  );
+}
+
+export function NumberField(props: InputProps) {
+  return <TextField inputMode="decimal" type="text" dir="ltr" {...props} />;
+}
+
+export function DateField(props: InputProps) {
+  return <TextField type="date" {...props} />;
+}
+
+export function TextAreaField({
+  name,
+  label,
+  hint,
+  required,
+  fieldClassName,
+  ...rest
+}: Omit<ComponentProps<"textarea">, "name" | "id"> & { name: string; label: ReactNode; hint?: ReactNode; fieldClassName?: string }) {
+  return (
+    <Field name={name} label={label} hint={hint} required={required} className={fieldClassName}>
+      {(id) => <textarea id={id} name={name} rows={3} className={inputClass} {...rest} />}
+    </Field>
+  );
+}
+
+export type Option = { value: string; label: string };
+
+export function SelectField({
+  name,
+  label,
+  hint,
+  required,
+  options,
+  placeholder,
+  fieldClassName,
+  ...rest
+}: Omit<ComponentProps<"select">, "name" | "id"> & {
+  name: string;
+  label: ReactNode;
+  hint?: ReactNode;
+  options: Option[];
+  /** Adds an empty first option. */
+  placeholder?: string;
+  fieldClassName?: string;
+}) {
+  return (
+    <Field name={name} label={label} hint={hint} required={required} className={fieldClassName}>
+      {(id) => (
+        <select id={id} name={name} className={inputClass} {...rest}>
+          {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+export function CheckboxField({
+  name,
+  label,
+  defaultChecked,
+  value,
+  className,
+}: {
+  name: string;
+  label: ReactNode;
+  defaultChecked?: boolean;
+  value?: string;
+  className?: string;
+}) {
+  return (
+    <label className={cn("flex items-center gap-2 text-sm text-slate-700", className)}>
+      <input
+        type="checkbox"
+        name={name}
+        value={value}
+        defaultChecked={defaultChecked}
+        className="size-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+      />
+      {label}
+    </label>
+  );
+}
+
+export function FileField({ name, label, hint, required, accept }: { name: string; label: ReactNode; hint?: ReactNode; required?: boolean; accept?: string }) {
+  return (
+    <Field name={name} label={label} hint={hint} required={required}>
+      {(id) => (
+        <input
+          id={id}
+          name={name}
+          type="file"
+          accept={accept}
+          className="block w-full text-sm text-slate-700 file:me-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
+        />
+      )}
+    </Field>
+  );
+}
+
+/** Grid wrapper for form fields. */
+export function FieldGrid({ children, cols = 2 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
+  return (
+    <div
+      className={cn(
+        "grid grid-cols-1 gap-4",
+        cols === 2 && "sm:grid-cols-2",
+        cols === 3 && "sm:grid-cols-2 lg:grid-cols-3",
+        cols === 4 && "sm:grid-cols-2 lg:grid-cols-4",
+      )}
+    >
+      {children}
+    </div>
+  );
+}

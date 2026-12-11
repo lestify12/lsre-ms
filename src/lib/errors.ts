@@ -1,0 +1,91 @@
+/**
+ * Error codes shown to users. Each code has a translated message in src/i18n (errors.*).
+ */
+export const ERROR_CODES = [
+  "unexpected",
+  "unauthorized",
+  "forbidden",
+  "not_found",
+  "invalid_input",
+  "invalid_reference",
+  "duplicate",
+  "possible_duplicate",
+  "email_taken",
+  "brn_taken",
+  "agent_requires_brn",
+  "buyer_required",
+  "kyc_required",
+  "expired_id",
+  "commission_required",
+  "unit_has_live_deal",
+  "unit_not_available",
+  "listing_needs_form_a_and_permit",
+  "form_a_expired",
+  "permit_expired",
+  "agent_brn_expired",
+  "invalid_stage_transition",
+  "exit_reason_required",
+  "offplan_money_to_escrow",
+  "kyc_sources_required",
+  "kyc_screening_required",
+  "kyc_sanctions_match",
+  "plan_must_total_100",
+  "splits_must_total_100",
+  "approval_not_self",
+  "file_too_large",
+  "file_required",
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** A business-rule failure with a user-facing code. */
+export class DomainError extends Error {
+  constructor(
+    public readonly code: ErrorCode,
+    public readonly detail?: string,
+  ) {
+    super(detail ? `${code}: ${detail}` : code);
+    this.name = "DomainError";
+  }
+}
+
+const SQLSTATE_CODES: Record<string, ErrorCode> = {
+  LS001: "buyer_required",
+  LS002: "kyc_required",
+  LS003: "expired_id",
+  LS004: "commission_required",
+  "22P02": "invalid_input",
+  "23503": "invalid_reference",
+};
+
+const CONSTRAINT_CODES: Record<string, ErrorCode> = {
+  listing_active_requires_form_a_and_permit: "listing_needs_form_a_and_permit",
+  deal_secondary_stage_valid: "invalid_stage_transition",
+  deal_offplan_stage_valid: "invalid_stage_transition",
+  deal_exit_requires_reason: "exit_reason_required",
+  offplan_money_goes_to_escrow: "offplan_money_to_escrow",
+  kyc_enhanced_requires_sources: "kyc_sources_required",
+  kyc_approval_requires_screening: "kyc_screening_required",
+  kyc_no_approval_on_sanctions_match: "kyc_sanctions_match",
+  agent_requires_brn: "agent_requires_brn",
+  approval_not_self: "approval_not_self",
+  deals_one_live_per_unit: "unit_has_live_deal",
+  users_email_key: "email_taken",
+  users_brn_key: "brn_taken",
+};
+
+type PgError = { code?: string; constraint?: string; message?: string };
+
+/** Converts a DomainError or a PostgreSQL error into a user-facing code. Returns null for anything else. */
+export function toErrorCode(err: unknown): { code: ErrorCode; detail?: string } | null {
+  if (err instanceof DomainError) return { code: err.code, detail: err.detail };
+  const pgErr = err as PgError;
+  if (!pgErr || typeof pgErr.code !== "string") return null;
+  if (pgErr.constraint && CONSTRAINT_CODES[pgErr.constraint]) {
+    return { code: CONSTRAINT_CODES[pgErr.constraint] };
+  }
+  if (SQLSTATE_CODES[pgErr.code]) return { code: SQLSTATE_CODES[pgErr.code] };
+  if (pgErr.code === "23505") return { code: "duplicate" };
+  if (pgErr.code === "23514") return { code: "invalid_input", detail: pgErr.constraint };
+  return null;
+}
