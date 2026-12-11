@@ -71,7 +71,7 @@ export function ActionForm({
         }}
       >
         {state.status === "error" && !inline ? <FormError state={state} /> : null}
-        {state.status === "success" && successMessage ? <Alert tone="green">{successMessage}</Alert> : null}
+        {state.status === "success" && (state.message ?? successMessage) ? <Alert tone="green">{state.message ?? successMessage}</Alert> : null}
         {children}
         {submitLabel ? (
           <div className={inline ? "" : "flex justify-end"}>
@@ -92,7 +92,8 @@ export function ActionForm({
 
 function FormError({ state }: { state: Extract<ActionState, { status: "error" }> }) {
   const { m } = useI18n();
-  return <Alert tone="red">{m.errors[state.code] ?? m.errors.unexpected}</Alert>;
+  const detail = state.detail && state.code !== "possible_duplicate" ? ` (${state.detail})` : "";
+  return <Alert tone="red">{(m.errors[state.code] ?? m.errors.unexpected) + detail}</Alert>;
 }
 
 export function Field({

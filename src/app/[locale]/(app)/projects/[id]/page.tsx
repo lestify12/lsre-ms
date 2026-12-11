@@ -1,0 +1,300 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  addCommissionRuleAction,
+  addUnitAction,
+  createPaymentPlanAction,
+  importUnitsAction,
+  togglePaymentPlanAction,
+  unitStatusAction,
+  updateProjectAction,
+} from "@/actions/projects";
+import { ActionForm, DateField, FieldGrid, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
+import { DocumentsCard } from "@/components/records/documents-card";
+import { Badge, Card, DescriptionList, Empty, LinkButton, PageHeader, Table, Td, Th, cn } from "@/components/ui";
+import { fmt } from "@/i18n/config";
+import { getI18n } from "@/i18n/server";
+import { can } from "@/lib/auth/permissions";
+import { requireUser } from "@/lib/auth/session";
+import type { InventoryStatus } from "@/lib/db-types";
+import { formatAed, formatDateTime, formatDay, formatNumber, formatPct } from "@/lib/format";
+import { searchParam } from "@/lib/search-params";
+import { listCommunities } from "@/lib/services/locations";
+import { commissionTermsFor, getProject, listCommissionRules, listDevelopers, listPaymentPlans, listUnits } from "@/lib/services/projects";
+import { todayInDubai } from "@/lib/format";
+import { inventoryTone } from "@/lib/tones";
+import { ProjectFields } from "../project-fields";
+
+const MILESTONE_ROWS = 8;
+
+export default async function ProjectPage({ params, searchParams }: PageProps<"/[locale]/projects/[id]">) {
+  const { id } = await params;
+  const user = await requireUser();
+  const { locale, m } = await getI18n();
+  const project = await getProject(id);
+  if (!project) notFound();
+  const rawStatus = searchParam(await searchParams, "status");
+  const status = rawStatus && rawStatus in m.enums.inventoryStatus ? (rawStatus as InventoryStatus) : undefined;
+  const canManage = can(user, "manageProjects");
+  const canHold = can(user, "manageDeals") || canManage;
+  const today = todayInDubai();
+  const [units, plans, rules, terms, developers, communities] = await Promise.all([
+    listUnits(id, status),
+    listPaymentPlans(id),
+    listCommissionRules(id),
+    commissionTermsFor(id, today),
+    canManage ? listDevelopers() : Promise.resolve([]),
+    canManage ? listCommunities() : Promise.resolve([]),
+  ]);
+  const name = locale === "ar" && project.nameAr ? project.nameAr : project.name;
+  const base = `/${locale}/projects/${id}`;
+  const statusFilters: (InventoryStatus | undefined)[] = [undefined, "available", "on_hold", "reserved", "booked", "sold"];
+
+  return (
+    <>
+      <PageHeader
+        title={name}
+        subtitle={`${project.developerName}${project.communityName ? ` · ${locale === "ar" && project.communityNameAr ? project.communityNameAr : project.communityName}` : ""}`}
+        badges={<Badge>{m.enums.projectStatus[project.status]}</Badge>}
+        actions={can(user, "manageDeals") ? <LinkButton href={`/${locale}/deals/new?type=offplan&projectId=${id}`}>{m.listings.startDeal}</LinkButton> : null}
+      />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="space-y-6 min-w-0">
+          <Card title={m.projects.units}>
+            <nav className="mb-3 flex flex-wrap gap-1 text-sm">
+              {statusFilters.map((s) => (
+                <Link
+                  key={s ?? "all"}
+                  href={s ? `${base}?status=${s}` : base}
+                  className={cn("rounded-md px-2.5 py-1", s === status ? "bg-teal-50 font-medium text-teal-800" : "text-slate-600 hover:bg-slate-100")}
+                >
+                  {s ? m.enums.inventoryStatus[s] : m.common.all}
+                </Link>
+              ))}
+            </nav>
+            {units.length === 0 ? (
+              <Empty>{m.common.noResults}</Empty>
+            ) : (
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>{m.projects.unitNumber}</Th>
+                    <Th>{m.common.type}</Th>
+                    <Th>{m.listings.sizeSqft}</Th>
+                    <Th>{m.projects.floor}</Th>
+                    <Th>{m.projects.price}</Th>
+                    <Th>{m.common.status}</Th>
+                    <Th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {units.map((u) => (
+                    <tr key={u.id}>
+                      <Td className="font-medium" >{u.unitNumber}</Td>
+                      <Td>
+                        {m.enums.propertyType[u.propertyType]}
+                        {u.bedrooms !== null ? ` · ${u.bedrooms === 0 ? m.listings.studio : `${u.bedrooms} ${m.listings.br}`}` : ""}
+                      </Td>
+                      <Td>{u.sizeSqft ? formatNumber(u.sizeSqft, locale) : "—"}</Td>
+                      <Td>{u.floor ?? "—"}{u.view ? <span className="block text-xs text-slate-500">{u.view}</span> : null}</Td>
+                      <Td>{formatAed(u.price, locale)}</Td>
+                      <Td>
+                        <Badge tone={inventoryTone(u.status)}>{m.enums.inventoryStatus[u.status]}</Badge>
+                        {u.status === "on_hold" && u.holdUntil ? (
+                          <span className="block text-xs text-slate-500">{fmt(m.projects.holdUntil, { date: formatDateTime(u.holdUntil, locale) })}</span>
+                        ) : null}
+                      </Td>
+                      <Td>
+                        <div className="flex flex-wrap gap-1">
+                          {u.status === "available" && canHold ? (
+                            <ActionForm action={unitStatusAction} submitLabel={m.projects.hold} submitVariant="secondary" inline>
+                              <input type="hidden" name="unitId" value={u.id} />
+                              <input type="hidden" name="action" value="hold" />
+                            </ActionForm>
+                          ) : null}
+                          {(u.status === "on_hold" || u.status === "withdrawn") && canManage ? (
+                            <ActionForm action={unitStatusAction} submitLabel={m.projects.release} submitVariant="secondary" inline>
+                              <input type="hidden" name="unitId" value={u.id} />
+                              <input type="hidden" name="action" value="release" />
+                            </ActionForm>
+                          ) : null}
+                          {(u.status === "available" || u.status === "on_hold") && canManage ? (
+                            <ActionForm action={unitStatusAction} submitLabel={m.projects.withdraw} submitVariant="ghost" inline>
+                              <input type="hidden" name="unitId" value={u.id} />
+                              <input type="hidden" name="action" value="withdraw" />
+                            </ActionForm>
+                          ) : null}
+                        </div>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </Card>
+
+          {canManage ? (
+            <Card title={m.projects.addUnit}>
+              <div className="space-y-6">
+                <ActionForm action={addUnitAction} submitLabel={m.common.add} resetOnSuccess successMessage={m.common.saved}>
+                  <input type="hidden" name="projectId" value={id} />
+                  <FieldGrid cols={4}>
+                    <TextField name="unitNumber" label={m.projects.unitNumber} required />
+                    <SelectField name="propertyType" label={m.common.type} defaultValue="apartment" options={Object.entries(m.enums.propertyType).map(([value, label]) => ({ value, label }))} />
+                    <NumberField name="bedrooms" label={m.listings.bedrooms} hint={m.listings.studioHint} />
+                    <NumberField name="sizeSqft" label={m.listings.sizeSqft} />
+                    <TextField name="floor" label={m.projects.floor} />
+                    <TextField name="view" label={m.listings.view} />
+                    <NumberField name="price" label={m.projects.price} required />
+                  </FieldGrid>
+                </ActionForm>
+                <details className="rounded-md border border-slate-200 p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.projects.importUnits}</summary>
+                  <div className="mt-3">
+                    <ActionForm action={importUnitsAction} submitLabel={m.projects.importButton} resetOnSuccess>
+                      <input type="hidden" name="projectId" value={id} />
+                      <input type="hidden" name="locale" value={locale} />
+                      <TextAreaField name="rows" label={m.projects.importHint} rows={8} dir="ltr" placeholder={"A-101\tApartment\t1\t780\t1\tPool\t1,250,000"} />
+                    </ActionForm>
+                  </div>
+                </details>
+              </div>
+            </Card>
+          ) : null}
+
+          <Card title={m.projects.paymentPlans}>
+            {plans.length === 0 ? (
+              <Empty>{m.projects.noPlans}</Empty>
+            ) : (
+              <div className="space-y-4">
+                {plans.map((p) => (
+                  <div key={p.id} className={cn("rounded-md border border-slate-200 p-3", !p.isActive && "opacity-60")}>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <h3 className="font-medium text-slate-900">
+                        {p.name} {!p.isActive ? <Badge>{m.projects.inactive}</Badge> : null}
+                      </h3>
+                      {canManage ? (
+                        <ActionForm action={togglePaymentPlanAction} submitLabel={p.isActive ? m.projects.deactivate : m.projects.activate} submitVariant="ghost" inline>
+                          <input type="hidden" name="planId" value={p.id} />
+                          {!p.isActive ? <input type="hidden" name="isActive" value="on" /> : null}
+                        </ActionForm>
+                      ) : null}
+                    </div>
+                    <ol className="space-y-1 text-sm">
+                      {p.milestones.map((ms) => (
+                        <li key={ms.id} className="flex justify-between gap-2">
+                          <span>
+                            {ms.seq}. {ms.label}
+                            <span className="text-xs text-slate-500">
+                              {" · "}
+                              {m.enums.milestoneTrigger[ms.trigger]}
+                              {ms.triggerDate ? ` ${formatDay(ms.triggerDate, locale)}` : ""}
+                              {ms.triggerMonths !== null ? ` (${ms.triggerMonths})` : ""}
+                              {ms.triggerConstructionPct ? ` (${formatPct(ms.triggerConstructionPct, locale)})` : ""}
+                            </span>
+                          </span>
+                          <span className="font-medium">{formatPct(ms.percent, locale)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            )}
+            {canManage ? (
+              <details className="mt-4 rounded-md border border-slate-200 p-3">
+                <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.projects.newPlan}</summary>
+                <div className="mt-3">
+                  <ActionForm action={createPaymentPlanAction} submitLabel={m.common.create} resetOnSuccess successMessage={m.common.saved}>
+                    <input type="hidden" name="projectId" value={id} />
+                    <TextField name="name" label={m.projects.planName} required placeholder="60/40" />
+                    <p className="text-xs text-slate-500">{m.projects.milestonesHint}</p>
+                    <div className="space-y-2">
+                      {Array.from({ length: MILESTONE_ROWS }, (_, i) => (
+                        <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+                          <input name="mLabel" aria-label={m.projects.label} placeholder={`${m.projects.label} ${i + 1}`} className="h-9 rounded-md border border-slate-300 px-2 text-sm sm:col-span-2" />
+                          <input name="mPercent" aria-label="%" placeholder="%" inputMode="decimal" dir="ltr" className="h-9 rounded-md border border-slate-300 px-2 text-sm" />
+                          <select name="mTrigger" aria-label={m.projects.trigger} defaultValue={i === 0 ? "on_booking" : "months_after_booking"} className="h-9 rounded-md border border-slate-300 px-1 text-sm">
+                            {Object.entries(m.enums.milestoneTrigger).map(([value, label]) => (
+                              <option key={value} value={value}>{label}</option>
+                            ))}
+                          </select>
+                          <input name="mMonths" aria-label={m.projects.triggerMonths} placeholder={m.projects.triggerMonths} inputMode="numeric" dir="ltr" className="h-9 rounded-md border border-slate-300 px-2 text-sm" />
+                          <div className="flex gap-1">
+                            <input name="mDate" type="date" aria-label={m.projects.triggerDate} className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 px-1 text-xs" />
+                            <input name="mConstruction" aria-label={m.projects.triggerConstructionPct} placeholder={m.projects.constructionShort} inputMode="decimal" dir="ltr" className="h-9 w-14 rounded-md border border-slate-300 px-1 text-sm" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ActionForm>
+                </div>
+              </details>
+            ) : null}
+          </Card>
+          {canManage ? (
+            <Card title={m.common.edit}>
+              <ActionForm action={updateProjectAction} submitLabel={m.common.save} successMessage={m.common.saved}>
+                <input type="hidden" name="projectId" value={id} />
+                <ProjectFields m={m} locale={locale} developers={developers} communities={communities} p={project} />
+              </ActionForm>
+            </Card>
+          ) : null}
+        </div>
+
+        <div className="space-y-6">
+          <Card title={m.common.details}>
+            <DescriptionList
+              items={[
+                { label: m.projects.reraProjectNumber, value: <span dir="ltr">{project.reraProjectNumber ?? "—"}</span> },
+                { label: m.projects.escrowAccount, value: <span dir="ltr">{project.escrowAccountNumber ?? "—"}</span> },
+                { label: m.projects.escrowBank, value: project.escrowBank ?? "—" },
+                { label: m.projects.constructionPct, value: project.constructionPct ? formatPct(project.constructionPct, locale) : "—" },
+                { label: m.projects.launchDate, value: project.launchDate ? formatDay(project.launchDate, locale) : "—" },
+                { label: m.projects.expectedHandover, value: project.expectedHandover ? formatDay(project.expectedHandover, locale) : "—" },
+              ]}
+            />
+          </Card>
+          <Card title={m.projects.commissionRules}>
+            <p className="mb-3 text-sm text-slate-700">
+              {terms
+                ? fmt(m.projects.currentTerms, { pct: formatPct(terms.commissionPct, locale), eligibility: formatPct(terms.eligibilityPct, locale) })
+                : m.projects.noTerms}
+            </p>
+            {rules.length > 0 ? (
+              <ul className="mb-3 space-y-1 text-xs text-slate-600">
+                {rules.map((r) => (
+                  <li key={r.id}>
+                    {formatDay(r.validFrom, locale)} – {r.validTo ? formatDay(r.validTo, locale) : "…"}: {formatPct(r.commissionPct, locale)}
+                    {Number(r.extraIncentiveAmount) > 0 ? ` + ${formatAed(r.extraIncentiveAmount, locale)}` : ""} · {m.projects.eligibilityPct} {formatPct(r.eligibilityPct, locale)}
+                    {r.notes ? ` · ${r.notes}` : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {canManage ? (
+              <details className="rounded-md border border-slate-200 p-3">
+                <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.projects.addCommissionRule}</summary>
+                <div className="mt-3">
+                  <ActionForm action={addCommissionRuleAction} submitLabel={m.common.add} resetOnSuccess successMessage={m.common.saved}>
+                    <input type="hidden" name="projectId" value={id} />
+                    <FieldGrid>
+                      <NumberField name="commissionPct" label={m.projects.commissionPct} required />
+                      <NumberField name="eligibilityPct" label={m.projects.eligibilityPct} required />
+                      <NumberField name="extraIncentiveAmount" label={m.projects.extraIncentive} />
+                      <div />
+                      <DateField name="validFrom" label={m.projects.validFrom} required defaultValue={today} />
+                      <DateField name="validTo" label={m.projects.validTo} />
+                    </FieldGrid>
+                    <TextField name="notes" label={m.common.notes} />
+                  </ActionForm>
+                </div>
+              </details>
+            ) : null}
+          </Card>
+          <DocumentsCard ownerType="project" ownerId={id} m={m} locale={locale} canUpload={canManage} types={["price_list", "brochure", "floor_plan", "other"]} />
+        </div>
+      </div>
+    </>
+  );
+}

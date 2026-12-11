@@ -86,6 +86,6 @@ export function toErrorCode(err: unknown): { code: ErrorCode; detail?: string } 
   }
   if (SQLSTATE_CODES[pgErr.code]) return { code: SQLSTATE_CODES[pgErr.code] };
   if (pgErr.code === "23505") return { code: "duplicate" };
-  if (pgErr.code === "23514") return { code: "invalid_input", detail: pgErr.constraint };
+  if (pgErr.code === "23514") return { code: "invalid_input" };
   return null;
 }
