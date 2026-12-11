@@ -32,7 +32,7 @@
 
 Rules:
 - Login only through company single sign-on (Microsoft 365 or Google Workspace). Disabling the company account removes access at once.
-- Agents see only their own and their team's records unless granted wider access.
+- Agents can open their team's records but change only their own; sales managers open and change their team's records.
 - Every agent record holds their **BRN** (RERA broker registration number) and its expiry. The company record holds the **ORN**. An agent with an expired BRN cannot be set as listing agent or deal agent.
 
 ## 3. Modules

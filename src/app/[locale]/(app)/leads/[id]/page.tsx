@@ -9,7 +9,7 @@ import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { daysBetween, formatDateTime } from "@/lib/format";
-import { getLead, leadAssignmentHistory } from "@/lib/services/leads";
+import { canAccessLead, getLead, leadAssignmentHistory } from "@/lib/services/leads";
 import { listCommunities } from "@/lib/services/locations";
 import { listAssignableUsers } from "@/lib/services/users";
 import { leadTone } from "@/lib/tones";
@@ -21,7 +21,8 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
   const { locale, m } = await getI18n();
   const lead = await getLead(user, id);
   if (!lead) notFound();
-  const [communities, history, assignable] = await Promise.all([
+  const [canEdit, communities, history, assignable] = await Promise.all([
+    canAccessLead(user, id, "write"),
     listCommunities(),
     leadAssignmentHistory(id),
     can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
@@ -51,7 +52,7 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
                 <input type="hidden" name="leadId" value={lead.id} />
               </ActionForm>
             ) : null}
-            {isOpen && can(user, "manageDeals") ? (
+            {isOpen && canEdit && can(user, "manageDeals") ? (
               <LinkButton href={`/${locale}/deals/new?type=${dealType}&leadId=${lead.id}`}>{m.leads.convert}</LinkButton>
             ) : null}
           </>
@@ -77,15 +78,21 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
             />
           </Card>
           <Card title={m.leads.requirements}>
-            <ActionForm action={updateLeadRequirementsAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-              <input type="hidden" name="leadId" value={lead.id} />
-              <RequirementFields m={m} locale={locale} communities={communities} r={lead} />
-            </ActionForm>
+            {canEdit ? (
+              <ActionForm action={updateLeadRequirementsAction} submitLabel={m.common.save} successMessage={m.common.saved}>
+                <input type="hidden" name="leadId" value={lead.id} />
+                <RequirementFields m={m} locale={locale} communities={communities} r={lead} />
+              </ActionForm>
+            ) : (
+              <fieldset disabled className="space-y-4">
+                <RequirementFields m={m} locale={locale} communities={communities} r={lead} />
+              </fieldset>
+            )}
           </Card>
-          <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool} />
+          <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} />
         </div>
         <div className="space-y-6">
-          {!inPool ? (
+          {!inPool && canEdit ? (
             <Card title={m.leads.changeStatus}>
               <ActionForm action={changeLeadStatusAction} submitLabel={m.common.save} successMessage={m.common.saved}>
                 <input type="hidden" name="leadId" value={lead.id} />

@@ -49,11 +49,16 @@ describe("lead routing", () => {
 });
 
 describe("permissions", () => {
-  it("scopes agents to their own records and managers to their team", () => {
+  it("lets agents read their team's records but change only their own; managers read and change their team's", () => {
     const agent = { id: "a", role: "agent" as const, teamId: "t1" };
     const manager = { id: "m", role: "sales_manager" as const, teamId: "t1" };
-    expect(recordScope(agent)).toBe("own");
-    expect(canSeeOwnedRecord(agent, "b", "t1")).toBe(false);
+    expect(recordScope(agent)).toBe("team");
+    expect(recordScope(agent, "write")).toBe("own");
+    expect(canSeeOwnedRecord(agent, "b", "t1")).toBe(true);
+    expect(canSeeOwnedRecord(agent, "b", "t1", "write")).toBe(false);
+    expect(canSeeOwnedRecord(agent, "a", "t1", "write")).toBe(true);
+    expect(canSeeOwnedRecord(agent, "c", "t2")).toBe(false);
+    expect(canSeeOwnedRecord(manager, "b", "t1", "write")).toBe(true);
     expect(canSeeOwnedRecord(manager, "b", "t1")).toBe(true);
     expect(canSeeOwnedRecord(manager, "c", "t2")).toBe(false);
     expect(canSeeOwnedRecord({ id: "x", role: "compliance", teamId: null }, "c", "t2")).toBe(true);

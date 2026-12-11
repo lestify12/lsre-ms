@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { formAction } from "@/lib/actions";
 import { DomainError } from "@/lib/errors";
-import { canReadOwner, canWriteOwner } from "@/lib/services/access";
+import { canActOnOwner, canWriteOwner } from "@/lib/services/access";
 import { completeActivity, logActivity } from "@/lib/services/activities";
 import { DOCUMENT_TYPES, uploadDocument } from "@/lib/services/documents";
 import { canAccessLead } from "@/lib/services/leads";
@@ -50,10 +50,10 @@ export const logActivityAction = formAction(
       ["listing", input.listingId],
     ];
     for (const [type, ownerId] of checks) {
-      if (ownerId && !(await canReadOwner(user, type, ownerId))) throw new DomainError("forbidden");
+      if (ownerId && !(await canActOnOwner(user, type, ownerId))) throw new DomainError("forbidden");
     }
     if (input.leadId) {
-      if (!(await canAccessLead(user, input.leadId))) throw new DomainError("forbidden");
+      if (!(await canAccessLead(user, input.leadId, "write"))) throw new DomainError("forbidden");
     }
     await logActivity(user, input);
   },

@@ -47,20 +47,23 @@ export function can(user: Pick<CurrentUser, "role">, permission: Permission): bo
 }
 
 /**
- * Which records a user sees for contacts, leads and deals.
+ * Which contacts, leads and deals a user can reach.
  * - all: every record
- * - team: records owned by anyone in their team
- * - own: only records they own (agents)
+ * - team: records owned by anyone in their team (and their own)
+ * - own: only records they own, or deals they work on
  *
- * Agents see only their own clients so the client database stays protected when someone leaves.
+ * `read` is what a user can open; `write` is what they can change. Agents read their team's records
+ * but change only their own, so teammates can see who is already working a client without
+ * being able to edit each other's work. Sales managers read and change their team's records.
  * Listings, projects and units are company inventory and visible to everyone.
  */
 export type RecordScope = "all" | "team" | "own";
+export type AccessMode = "read" | "write";
 
-export function recordScope(user: Pick<CurrentUser, "role">): RecordScope {
+export function recordScope(user: Pick<CurrentUser, "role">, mode: AccessMode = "read"): RecordScope {
   switch (user.role) {
     case "agent":
-      return "own";
+      return mode === "read" ? "team" : "own";
     case "sales_manager":
       return "team";
     default:
@@ -68,13 +71,14 @@ export function recordScope(user: Pick<CurrentUser, "role">): RecordScope {
   }
 }
 
-/** True if the user may see a record owned by `ownerId` (whose team is `ownerTeamId`). */
+/** True if the user may open (`read`) or change (`write`) a record owned by `ownerId` (whose team is `ownerTeamId`). */
 export function canSeeOwnedRecord(
   user: Pick<CurrentUser, "id" | "role" | "teamId">,
   ownerId: string | null,
   ownerTeamId: string | null,
+  mode: AccessMode = "read",
 ): boolean {
-  const scope = recordScope(user);
+  const scope = recordScope(user, mode);
   if (scope === "all") return true;
   if (ownerId === user.id) return true;
   if (scope === "team") return user.teamId !== null && ownerTeamId === user.teamId;

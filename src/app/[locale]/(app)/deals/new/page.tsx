@@ -26,7 +26,7 @@ export default async function NewDealPage({ searchParams }: PageProps<"/[locale]
   const db = getDb();
 
   const lead =
-    leadId && (await canAccessLead(user, leadId))
+    leadId && (await canAccessLead(user, leadId, "write"))
       ? await db
           .selectFrom("leads")
           .innerJoin("contacts", "contacts.id", "leads.contactId")

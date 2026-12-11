@@ -24,6 +24,7 @@ import { DocumentsCard } from "@/components/records/documents-card";
 import { Alert, Badge, Card, DescriptionList, Empty, PageHeader, Table, Td, Th, cn } from "@/components/ui";
 import { fmt } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
+import { canAccessDeal } from "@/lib/services/access";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import type { DealStage } from "@/lib/db-types";
@@ -53,7 +54,9 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
   const deal = await getDeal(user, id);
   if (!deal) notFound();
 
-  const [parties, agents, checklist, history, forms, payments, commissions, aml, plans, assignable, suggestion] = await Promise.all([
+  const [canWrite, parties, agents, checklist, history, forms, payments, commissions, aml, plans, assignable, suggestion] = await Promise.all([
+    // Agents can open teammates' deals but change only deals they work on.
+    canAccessDeal(user, id, "write"),
     dealParties(id),
     dealAgents(id),
     dealChecklist(id),
@@ -68,9 +71,9 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
   ]);
 
   const isClosed = TERMINAL_STAGES.includes(deal.stage);
-  const canEdit = can(user, "manageDeals") && !isClosed;
-  const canPay = can(user, "recordPayments");
-  const canFinance = can(user, "manageCommissions");
+  const canEdit = can(user, "manageDeals") && canWrite && !isClosed;
+  const canPay = can(user, "recordPayments") && canWrite;
+  const canFinance = can(user, "manageCommissions") && canWrite;
   const flow = STAGE_FLOW[deal.dealType];
   const currentIndex = flow.indexOf(deal.stage);
   const nextStages = allowedNextStages(deal.dealType, deal.stage);
@@ -412,7 +415,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             ) : null}
           </Card>
 
-          <ActivityCard target={{ dealId: deal.id }} m={m} locale={locale} canLog={can(user, "manageDeals")} />
+          <ActivityCard target={{ dealId: deal.id }} m={m} locale={locale} canLog={can(user, "manageDeals") && canWrite} />
         </div>
 
         <div className="space-y-6">
@@ -591,7 +594,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             ownerId={deal.id}
             m={m}
             locale={locale}
-            canUpload={can(user, "manageDeals") || canPay}
+            canUpload={(can(user, "manageDeals") && canWrite) || canPay}
             types={deal.dealType === "secondary" ? ["form_b", "form_f", "form_i", "title_deed", "noc", "receipt", "other"] : ["booking_form", "spa", "oqood", "receipt", "other"]}
           />
         </div>

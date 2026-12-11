@@ -10,15 +10,15 @@ import type {
   ScreeningResult,
 } from "../db-types";
 import { audit, getDb, withActor } from "../db";
-import { can, canSeeOwnedRecord, recordScope, type CurrentUser } from "../auth/permissions";
+import { can, canSeeOwnedRecord, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
 import { storeDocument } from "./documents";
 
 const PAGE_SIZE = 50;
 
 /** Base query limited to the contacts `user` may see. */
-export function visibleContacts(user: CurrentUser) {
-  const scope = recordScope(user);
+export function visibleContacts(user: CurrentUser, mode: AccessMode = "read") {
+  const scope = recordScope(user, mode);
   const db = getDb();
   return db
     .selectFrom("contacts")
@@ -33,14 +33,14 @@ export function visibleContacts(user: CurrentUser) {
     );
 }
 
-export async function canAccessContact(user: CurrentUser, contactId: string): Promise<boolean> {
+export async function canAccessContact(user: CurrentUser, contactId: string, mode: AccessMode = "read"): Promise<boolean> {
   const row = await getDb()
     .selectFrom("contacts")
     .leftJoin("users", "users.id", "contacts.ownerUserId")
     .select(["contacts.ownerUserId", "users.teamId"])
     .where("contacts.id", "=", contactId)
     .executeTakeFirst();
-  return !!row && canSeeOwnedRecord(user, row.ownerUserId, row.teamId);
+  return !!row && canSeeOwnedRecord(user, row.ownerUserId, row.teamId, mode);
 }
 
 export async function searchContacts(user: CurrentUser, q: string, limit = 10) {
@@ -203,6 +203,7 @@ export async function createContact(user: CurrentUser, input: ContactInput & { c
 export async function updateContact(user: CurrentUser, id: string, input: ContactInput) {
   const existing = await getContact(user, id);
   if (!existing) throw new DomainError("not_found");
+  if (!canSeeOwnedRecord(user, existing.ownerUserId, existing.ownerTeamId, "write")) throw new DomainError("forbidden");
   await withActor(user, async (trx) => {
     const values = { ...contactValues(input), updatedAt: new Date() };
     await trx.updateTable("contacts").set(values).where("id", "=", id).execute();
@@ -249,7 +250,7 @@ export async function addIdentityDocument(
     file?: File;
   },
 ) {
-  if (!(await canAccessContact(user, contactId))) throw new DomainError("not_found");
+  if (!(await canAccessContact(user, contactId, "write"))) throw new DomainError("forbidden");
   return withActor(user, async (trx) => {
     let documentId: string | null = null;
     if (input.file) {
@@ -316,7 +317,7 @@ export async function addBeneficialOwner(
   companyContactId: string,
   input: { ownerContactId: string; ownershipPct: number; isSignatory: boolean },
 ) {
-  if (!(await canAccessContact(user, companyContactId))) throw new DomainError("not_found");
+  if (!(await canAccessContact(user, companyContactId, "write"))) throw new DomainError("forbidden");
   await withActor(user, async (trx) => {
     const row = await trx
       .insertInto("companyBeneficialOwners")
@@ -349,7 +350,7 @@ export async function requestKyc(
   input: { cddLevel: CddLevel; sourceOfFunds?: string; sourceOfWealth?: string; notes?: string },
 ) {
   if (!can(user, "requestKyc")) throw new DomainError("forbidden");
-  if (!(await canAccessContact(user, contactId))) throw new DomainError("not_found");
+  if (!(await canAccessContact(user, contactId, "write"))) throw new DomainError("forbidden");
   return withActor(user, async (trx) => {
     const row = await trx
       .insertInto("kycChecks")

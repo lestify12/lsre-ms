@@ -21,7 +21,7 @@ export default async function NewLeadPage({ searchParams }: PageProps<"/[locale]
   const [communities, assignable, initialContact] = await Promise.all([
     listCommunities(),
     can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
-    contactId && (await canAccessContact(user, contactId))
+    contactId && (await canAccessContact(user, contactId, "write"))
       ? getDb().selectFrom("contacts").select(["id", "fullName", "primaryPhone", "email"]).where("id", "=", contactId).executeTakeFirst()
       : Promise.resolve(undefined),
   ]);

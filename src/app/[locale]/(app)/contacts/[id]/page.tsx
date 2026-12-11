@@ -26,7 +26,7 @@ import { Badge, Card, DescriptionList, Empty, ExpiryBadge, LinkButton, PageHeade
 import { getI18n } from "@/i18n/server";
 import type { Messages } from "@/i18n/messages";
 import type { Locale } from "@/i18n/config";
-import { can, type CurrentUser } from "@/lib/auth/permissions";
+import { can, canSeeOwnedRecord, type CurrentUser } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { countryName, countryOptions } from "@/lib/countries";
 import { formatAed, formatDateTime, formatDay, formatPct, todayInDubai } from "@/lib/format";
@@ -67,7 +67,9 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
       .execute(),
     can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
   ]);
-  const canEdit = can(user, "manageContacts");
+  // Agents can open teammates' clients but change only their own.
+  const canWrite = canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write");
+  const canEdit = can(user, "manageContacts") && canWrite;
   const hasPending = kycChecks.some((k) => k.status === "pending");
   const displayName = locale === "ar" && contact.fullNameAr ? contact.fullNameAr : contact.fullName;
   const expiryLabels = { expired: m.common.expired, expiresSoon: m.common.expiresSoon, valid: m.common.valid, missing: m.common.missing };
@@ -85,7 +87,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
           </>
         }
         subtitle={`${m.common.owner}: ${contact.ownerName ?? m.common.unassigned}`}
-        actions={can(user, "manageLeads") ? <LinkButton href={`/${locale}/leads/new?contactId=${contact.id}`}>{m.leads.new}</LinkButton> : null}
+        actions={can(user, "manageLeads") && canWrite ? <LinkButton href={`/${locale}/leads/new?contactId=${contact.id}`}>{m.leads.new}</LinkButton> : null}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -156,7 +158,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             ) : null}
           </Card>
 
-          <KycCard m={m} locale={locale} user={user} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
+          <KycCard m={m} locale={locale} user={user} canRequest={canWrite} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
 
           {contact.kind === "company" ? (
             <Card title={m.contacts.beneficialOwners}>
@@ -248,6 +250,7 @@ function KycCard({
   m,
   locale,
   user,
+  canRequest,
   contactId,
   checks,
   hasPending,
@@ -255,6 +258,7 @@ function KycCard({
   m: Messages;
   locale: Locale;
   user: CurrentUser;
+  canRequest: boolean;
   contactId: string;
   checks: KycRow[];
   hasPending: boolean;
@@ -310,7 +314,7 @@ function KycCard({
           </div>
         ))}
       </div>
-      {!hasPending && can(user, "requestKyc") ? (
+      {!hasPending && canRequest && can(user, "requestKyc") ? (
         <details className="mt-4 border-t border-slate-100 pt-4">
           <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.kyc.request}</summary>
           <p className="mt-2 text-xs text-slate-500">{m.kyc.requestHint}</p>

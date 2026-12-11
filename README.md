@@ -9,7 +9,7 @@ Internal real estate management system for our Dubai brokerage (secondary sales 
 
 | Area | What it does |
 | --- | --- |
-| Sign-in and roles | Microsoft 365 or Google Workspace single sign-on. No self sign-up: an admin creates each user. Seven roles; agents see only their own clients and deals, and sales managers see their team's. |
+| Sign-in and roles | Microsoft 365 or Google Workspace single sign-on. No self sign-up: an admin creates each user. Seven roles; agents can open their team's clients, leads and deals but change only their own (deals they work on), and sales managers can open and change their team's. |
 | Contacts and KYC | Duplicate warning, identity documents (scans encrypted), beneficial owners, KYC requests and compliance review with screening, PEP and source-of-funds checks. |
 | Leads | Team pool, round-robin assignment to agents with a valid BRN, requirements, activity log. Stale leads go back to the pool. |
 | Listings | Property and listing in one form. A listing can only go live with a Form A (seller agreement) and a DLD advertising permit that haven't expired. Price history is kept. |

@@ -15,9 +15,9 @@ export default async function LeadsPage({ searchParams }: PageProps<"/[locale]/l
   const user = await requirePermission("manageLeads");
   if (!user) return <NoAccess message={m.common.noAccess} />;
   const sp = await searchParams;
-  const views: LeadView[] = recordScope(user) === "own" ? ["mine", "pool"] : ["mine", "pool", "all"];
+  const views: LeadView[] = ["mine", "pool", "all"];
   const requested = searchParam(sp, "view") as LeadView | undefined;
-  const view: LeadView = requested && views.includes(requested) ? requested : recordScope(user) === "own" ? "mine" : "all";
+  const view: LeadView = requested && views.includes(requested) ? requested : recordScope(user, "write") === "own" ? "mine" : "all";
   const status = searchParam(sp, "status") as LeadStatus | undefined;
   const q = searchParam(sp, "q");
   const page = Number(searchParam(sp, "page") ?? 1) || 1;

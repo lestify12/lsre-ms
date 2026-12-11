@@ -2,21 +2,21 @@ import "server-only";
 import { sql } from "kysely";
 import type { FinanceType, LeadSource, LeadStatus, LeadType, PropertyType } from "../db-types";
 import { audit, getDb, withActor, type Trx } from "../db";
-import { can, recordScope, type CurrentUser } from "../auth/permissions";
+import { can, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
 import { pickAgent, isStale, OPEN_LEAD_STATUSES } from "../domain/lead-routing";
 import { DomainError } from "../errors";
 import { todayInDubai } from "../format";
-import { createContact, type ContactInput } from "./contacts";
+import { canAccessContact, createContact, type ContactInput } from "./contacts";
 import { feeRuleOr } from "./fee-rules";
 
 const PAGE_SIZE = 50;
 
 /**
- * Leads a user may see: agents see their own plus their team's pool (so they can take leads from it);
- * sales managers see their team's leads; others see all.
+ * Leads a user may open (`read`) or change (`write`): agents open their team's leads and change their own
+ * plus their team's pool (so they can take leads from it); sales managers their team's; others all.
  */
-function visibleLeads(user: CurrentUser) {
-  const scope = recordScope(user);
+function visibleLeads(user: CurrentUser, mode: AccessMode = "read") {
+  const scope = recordScope(user, mode);
   return getDb()
     .selectFrom("leads")
     .$if(scope === "own", (qb) =>
@@ -34,8 +34,8 @@ function visibleLeads(user: CurrentUser) {
     );
 }
 
-export async function canAccessLead(user: CurrentUser, leadId: string): Promise<boolean> {
-  return !!(await visibleLeads(user).select("leads.id").where("leads.id", "=", leadId).executeTakeFirst());
+export async function canAccessLead(user: CurrentUser, leadId: string, mode: AccessMode = "read"): Promise<boolean> {
+  return !!(await visibleLeads(user, mode).select("leads.id").where("leads.id", "=", leadId).executeTakeFirst());
 }
 
 const leadColumns = [
@@ -216,6 +216,7 @@ export type CreateLeadInput = LeadRequirements & {
 
 export async function createLead(user: CurrentUser, input: CreateLeadInput): Promise<string> {
   if (!can(user, "manageLeads")) throw new DomainError("forbidden");
+  if (input.contactId && !(await canAccessContact(user, input.contactId, "write"))) throw new DomainError("invalid_reference");
   const contactId = input.contactId ?? (input.newContact ? await createContact(user, input.newContact) : null);
   if (!contactId) throw new DomainError("invalid_input");
 
@@ -228,7 +229,7 @@ export async function createLead(user: CurrentUser, input: CreateLeadInput): Pro
     else if (assignTo !== "pool") {
       const target = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", assignTo).where("isActive", "=", true).executeTakeFirst();
       if (!target) throw new DomainError("invalid_reference");
-      if (recordScope(user) === "team" && target.teamId !== user.teamId) throw new DomainError("forbidden");
+      if (recordScope(user, "write") === "team" && target.teamId !== user.teamId) throw new DomainError("forbidden");
       ownerId = target.id;
       teamId = target.teamId ?? teamId;
     }
@@ -252,7 +253,7 @@ export async function createLead(user: CurrentUser, input: CreateLeadInput): Pro
 }
 
 export async function updateLeadRequirements(user: CurrentUser, leadId: string, r: LeadRequirements) {
-  if (!(await canAccessLead(user, leadId))) throw new DomainError("not_found");
+  if (!(await canAccessLead(user, leadId, "write"))) throw new DomainError("forbidden");
   await withActor(user, async (trx) => {
     await trx.updateTable("leads").set({ ...requirementValues(r), lastActivityAt: new Date() }).where("id", "=", leadId).execute();
     await audit(trx, user, "update", "lead", leadId, { new: r });
@@ -262,6 +263,7 @@ export async function updateLeadRequirements(user: CurrentUser, leadId: string, 
 export async function changeLeadStatus(user: CurrentUser, leadId: string, status: LeadStatus, lostReason?: string) {
   const lead = await getLead(user, leadId);
   if (!lead) throw new DomainError("not_found");
+  if (!(await canAccessLead(user, leadId, "write"))) throw new DomainError("forbidden");
   if (status === "in_pool") throw new DomainError("invalid_input");
   if (lead.status === "in_pool") throw new DomainError("forbidden");
   await withActor(user, async (trx) => {
@@ -287,7 +289,7 @@ export async function assignLead(user: CurrentUser, leadId: string, assignTo: st
     } else if (assignTo !== "pool") {
       const target = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", assignTo).where("isActive", "=", true).executeTakeFirst();
       if (!target) throw new DomainError("invalid_reference");
-      if (recordScope(user) === "team" && target.teamId !== user.teamId) throw new DomainError("forbidden");
+      if (recordScope(user, "write") === "team" && target.teamId !== user.teamId) throw new DomainError("forbidden");
       toUserId = target.id;
       if (target.teamId && target.teamId !== lead.teamId) {
         await trx.updateTable("leads").set({ teamId: target.teamId }).where("id", "=", leadId).execute();

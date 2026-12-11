@@ -34,7 +34,7 @@ const PAGE_SIZE = 50;
 
 export type DealListView = "open" | "closed" | "lost";
 
-/** Deals the user may see: agents see deals they work on, sales managers their team's, others all. */
+/** Deals the user may open: agents and sales managers see their team's deals and any they work on; others all. */
 export function visibleDeals(user: CurrentUser) {
   const db = getDb();
   const scope = recordScope(user);
@@ -287,7 +287,7 @@ function listingStatusFor(stage: DealStage): ListingStatus | null {
 
 export async function createDeal(user: CurrentUser, input: CreateDealInput): Promise<string> {
   if (!can(user, "manageDeals")) throw new DomainError("forbidden");
-  if (input.buyerContactId && !(await canAccessContact(user, input.buyerContactId))) throw new DomainError("invalid_reference");
+  if (input.buyerContactId && !(await canAccessContact(user, input.buyerContactId, "write"))) throw new DomainError("invalid_reference");
   const primaryAgentId = can(user, "assignLeads") && input.primaryAgentId ? input.primaryAgentId : user.id;
   const today = todayInDubai();
 
@@ -380,7 +380,7 @@ export async function createDeal(user: CurrentUser, input: CreateDealInput): Pro
 
 async function requireDealWrite(user: CurrentUser, dealId: string, permission: "manageDeals" | "recordPayments" | "manageCommissions" = "manageDeals") {
   if (!can(user, permission)) throw new DomainError("forbidden");
-  if (!(await canAccessDeal(user, dealId))) throw new DomainError("forbidden");
+  if (!(await canAccessDeal(user, dealId, "write"))) throw new DomainError("forbidden");
   const deal = await getDb().selectFrom("deals").selectAll().where("id", "=", dealId).executeTakeFirst();
   if (!deal) throw new DomainError("not_found");
   return deal;
@@ -412,7 +412,7 @@ export async function updateDealTerms(
 
 export async function addDealParty(user: CurrentUser, dealId: string, contactId: string, role: DealPartyRole, sharePct?: number) {
   await requireDealWrite(user, dealId);
-  if (!(await canAccessContact(user, contactId))) throw new DomainError("invalid_reference");
+  if (!(await canAccessContact(user, contactId, "write"))) throw new DomainError("invalid_reference");
   await withActor(user, async (trx) => {
     await trx
       .insertInto("dealParties")

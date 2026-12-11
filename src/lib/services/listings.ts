@@ -224,7 +224,7 @@ export async function createListing(
   input: { property: PropertyInput; listing: ListingInput; sellerContactId: string },
 ): Promise<string> {
   if (!can(user, "manageListings")) throw new DomainError("forbidden");
-  if (!(await canAccessContact(user, input.sellerContactId))) throw new DomainError("invalid_reference");
+  if (!(await canAccessContact(user, input.sellerContactId, "write"))) throw new DomainError("invalid_reference");
   return withActor(user, async (trx) => {
     const listingAgentId = effectiveAgent(user, input.listing.listingAgentId);
     await assertAgentCanList(trx, listingAgentId);
