@@ -6,11 +6,13 @@
  * - expires listings whose Form A or advertising permit has expired
  * - releases off-plan unit holds that ran out
  * - marks scheduled payments that are now due
+ * - takes listings off the portal feeds when they no longer qualify
  */
 import { getDb } from "@/lib/db";
 import { todayInDubai } from "@/lib/format";
 import { reclaimStaleLeads } from "@/lib/services/leads";
 import { expireListings } from "@/lib/services/listings";
+import { unpublishInvalid } from "@/lib/services/portals";
 import { releaseExpiredHolds } from "@/lib/services/projects";
 
 async function main() {
@@ -19,6 +21,7 @@ async function main() {
   const leads = await reclaimStaleLeads();
   const listings = await expireListings();
   const holds = await releaseExpiredHolds();
+  const unpublished = await unpublishInvalid();
   const due = await db
     .updateTable("dealPayments")
     .set({ status: "due" })
@@ -32,6 +35,7 @@ async function main() {
       leadsReturnedToPool: leads,
       listingsExpired: listings,
       unitHoldsReleased: holds,
+      portalListingsUnpublished: unpublished,
       paymentsNowDue: Number(due.numUpdatedRows),
       ms: Date.now() - started,
     }),

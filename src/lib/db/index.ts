@@ -31,7 +31,8 @@ type AuditAction = "insert" | "update" | "delete" | "view_sensitive" | "export" 
 /** Appends a row to audit_log. Values are stored as JSON snapshots. */
 export async function audit(
   trx: Trx | Database,
-  actor: Actor,
+  /** null for automated changes (inbound leads, daily jobs). */
+  actor: Actor | null,
   action: AuditAction,
   entityType: string,
   entityId: string | null,
@@ -40,7 +41,7 @@ export async function audit(
   await trx
     .insertInto("auditLog")
     .values({
-      userId: actor.id,
+      userId: actor?.id ?? null,
       action,
       entityType,
       entityId,

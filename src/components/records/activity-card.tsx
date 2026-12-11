@@ -11,22 +11,48 @@ export async function ActivityCard({
   m,
   locale,
   canLog = true,
+  whatsappPhone,
 }: {
   target: ActivityTarget;
   m: Messages;
   locale: Locale;
   canLog?: boolean;
+  /** The client's WhatsApp number: shows a chat link and a quick way to record the conversation. */
+  whatsappPhone?: string | null;
 }) {
+  const waDigits = whatsappPhone?.replace(/\D/g, "");
+  const hidden = (
+    <>
+      {target.contactId ? <input type="hidden" name="contactId" value={target.contactId} /> : null}
+      {target.leadId ? <input type="hidden" name="leadId" value={target.leadId} /> : null}
+      {target.dealId ? <input type="hidden" name="dealId" value={target.dealId} /> : null}
+      {target.listingId ? <input type="hidden" name="listingId" value={target.listingId} /> : null}
+    </>
+  );
   const activities = await listActivities(target);
   const types = ["call", "whatsapp", "email", "meeting", "viewing", "note", "task"] as const;
   return (
     <Card title={m.activities.title}>
+      {canLog && waDigits && waDigits.length >= 7 ? (
+        <details className="mb-4 rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
+          <summary className="cursor-pointer text-sm font-medium text-emerald-800">{m.activities.whatsappTitle}</summary>
+          <div className="mt-3 space-y-3">
+            <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
+              {m.activities.openWhatsapp} <span dir="ltr">+{waDigits}</span>
+            </a>
+            <ActionForm action={logActivityAction} submitLabel={m.activities.logWhatsapp} resetOnSuccess>
+              {hidden}
+              <input type="hidden" name="type" value="whatsapp" />
+              <input type="hidden" name="subject" value="WhatsApp" />
+              <TextAreaField name="body" label={m.activities.whatsappSummary} rows={2} required />
+            </ActionForm>
+            <p className="text-xs text-slate-500">{m.activities.whatsappHint}</p>
+          </div>
+        </details>
+      ) : null}
       {canLog ? (
         <ActionForm action={logActivityAction} submitLabel={m.activities.log} resetOnSuccess className="mb-4 space-y-3 border-b border-slate-100 pb-4">
-          {target.contactId ? <input type="hidden" name="contactId" value={target.contactId} /> : null}
-          {target.leadId ? <input type="hidden" name="leadId" value={target.leadId} /> : null}
-          {target.dealId ? <input type="hidden" name="dealId" value={target.dealId} /> : null}
-          {target.listingId ? <input type="hidden" name="listingId" value={target.listingId} /> : null}
+          {hidden}
           <div className="grid grid-cols-2 gap-3">
             <SelectField name="type" label={m.common.type} options={types.map((t) => ({ value: t, label: m.enums.activityType[t] }))} defaultValue="call" />
             <TextField name="dueAt" type="datetime-local" label={m.activities.dueAt} />

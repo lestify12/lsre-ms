@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { changeListingStatusAction, updateListingAction } from "@/actions/listings";
-import { ActionForm, SelectField } from "@/components/form";
+import { addListingPhotosAction, changeListingStatusAction, listingPhotoAction, setPublicationAction, updateListingAction } from "@/actions/listings";
+import { ActionForm, FileField, SelectField } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
 import { DocumentsCard } from "@/components/records/documents-card";
 import { Alert, Badge, Card, DescriptionList, ExpiryBadge, LinkButton, PageHeader } from "@/components/ui";
@@ -13,7 +13,8 @@ import { canAccessContact } from "@/lib/services/contacts";
 import { getListing, listingPriceHistory, listingSellers } from "@/lib/services/listings";
 import { listBuildings, listCommunities } from "@/lib/services/locations";
 import { listAssignableUsers } from "@/lib/services/users";
-import { listingTone } from "@/lib/tones";
+import { listingPhotos, listingPublications, PORTALS } from "@/lib/services/portals";
+import { listingTone, publicationTone } from "@/lib/tones";
 import { ListingFields } from "../listing-fields";
 
 export default async function ListingPage({ params }: PageProps<"/[locale]/listings/[id]">) {
@@ -23,13 +24,16 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
   const listing = await getListing(id);
   if (!listing) notFound();
   const canEdit = can(user, "manageAnyListing") || (can(user, "manageListings") && listing.listingAgentId === user.id);
-  const [sellers, prices, communities, buildings, agents] = await Promise.all([
+  const [sellers, prices, communities, buildings, agents, photos, publications] = await Promise.all([
     listingSellers(listing.propertyId),
     listingPriceHistory(id),
     canEdit ? listCommunities() : Promise.resolve([]),
     canEdit ? listBuildings() : Promise.resolve([]),
     canEdit && can(user, "manageAnyListing") ? listAssignableUsers(user) : Promise.resolve([]),
+    listingPhotos(id),
+    listingPublications(id),
   ]);
+  const canPublish = can(user, "publishListings");
   const visibleSellers = await Promise.all(sellers.map(async (s) => ({ ...s, visible: await canAccessContact(user, s.id) })));
   const today = todayInDubai();
   const expiryLabels = { expired: m.common.expired, expiresSoon: m.common.expiresSoon, valid: m.common.valid, missing: m.common.missing };
@@ -160,7 +164,76 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
             </ul>
           </Card>
           <Card title={m.listings.portals}>
-            <p className="text-sm text-slate-500">{m.listings.portalsPhase2}</p>
+            <ul className="divide-y divide-slate-100 text-sm">
+              {PORTALS.map((portal) => {
+                const pub = publications.find((p) => p.portal === portal);
+                const live = pub?.status === "pending" || pub?.status === "published";
+                return (
+                  <li key={portal} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <div>
+                      <div className="font-medium text-slate-900">{m.enums.portal[portal]}</div>
+                      <div className="text-xs text-slate-500">
+                        {pub ? (
+                          <>
+                            <Badge tone={publicationTone(pub.status)}>{m.enums.publicationStatus[pub.status]}</Badge>
+                            {pub.lastSyncedAt ? ` ${m.listings.lastPulled} ${formatDateTime(pub.lastSyncedAt, locale)}` : ""}
+                            {pub.lastError ? ` · ${pub.lastError}` : ""}
+                          </>
+                        ) : (
+                          m.listings.notPublished
+                        )}
+                      </div>
+                    </div>
+                    {canPublish ? (
+                      <ActionForm action={setPublicationAction} inline submitLabel={live ? m.listings.unpublish : m.listings.publish} submitVariant={live ? "ghost" : "secondary"}>
+                        <input type="hidden" name="listingId" value={listing.id} />
+                        <input type="hidden" name="portal" value={portal} />
+                        <input type="hidden" name="publish" value={live ? "false" : "true"} />
+                      </ActionForm>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-2 text-xs text-slate-500">{m.listings.portalsHint}</p>
+          </Card>
+          <Card title={`${m.listings.photos} (${photos.length})`}>
+            {photos.length === 0 ? (
+              <p className="text-sm text-slate-500">{m.listings.noPhotos}</p>
+            ) : (
+              <ul className="grid grid-cols-3 gap-2">
+                {photos.map((p, i) => (
+                  <li key={p.id} className="space-y-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- served from our own route, sizes vary */}
+                    <img src={`/api/media/${p.id}`} alt={`${m.listings.photo} ${i + 1}`} className="aspect-square w-full rounded-md border border-slate-200 object-cover" />
+                    {canEdit ? (
+                      <div className="flex flex-wrap gap-1 text-xs">
+                        {i > 0 ? (
+                          <ActionForm action={listingPhotoAction} inline submitLabel={m.listings.makeCover} submitVariant="ghost">
+                            <input type="hidden" name="photoId" value={p.id} />
+                            <input type="hidden" name="op" value="cover" />
+                          </ActionForm>
+                        ) : (
+                          <span className="px-1 py-1 text-slate-500">{m.listings.cover}</span>
+                        )}
+                        <ActionForm action={listingPhotoAction} inline submitLabel={m.common.remove} submitVariant="ghost" confirm={m.listings.removePhotoConfirm}>
+                          <input type="hidden" name="photoId" value={p.id} />
+                          <input type="hidden" name="op" value="remove" />
+                        </ActionForm>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canEdit ? (
+              <div className="mt-4 border-t border-slate-100 pt-4">
+                <ActionForm action={addListingPhotosAction} submitLabel={m.common.upload} resetOnSuccess>
+                  <input type="hidden" name="listingId" value={listing.id} />
+                  <FileField name="photos" label={m.listings.addPhotos} accept="image/jpeg,image/png,image/webp" multiple />
+                </ActionForm>
+              </div>
+            ) : null}
           </Card>
           <DocumentsCard
             ownerType="listing"

@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { formAction } from "@/lib/actions";
-import { isLocale } from "@/i18n/config";
+import { fmt, isLocale } from "@/i18n/config";
+import { getMessages } from "@/i18n/messages";
+import { importLeadsCsv, LEAD_SOURCES } from "@/lib/services/lead-intake";
 import {
   assignLead,
   changeLeadStatus,
@@ -103,7 +105,8 @@ export const changeLeadStatusAction = formAction(
 export const assignLeadAction = formAction(
   { permission: "assignLeads", schema: z.object({ leadId: id(), assignTo: z.string().min(1, { error: "required" }) }) },
   async (input, user) => {
-    await assignLead(user, input.leadId, input.assignTo);
+    const outcome = await assignLead(user, input.leadId, input.assignTo);
+    return { status: "success", notice: outcome === "pending_approval" ? "pending_approval" : undefined };
   },
 );
 
@@ -111,5 +114,27 @@ export const takeLeadAction = formAction(
   { permission: "manageLeads", schema: z.object({ leadId: id() }) },
   async (input, user) => {
     await takeLeadFromPool(user, input.leadId);
+  },
+);
+
+export const importLeadsAction = formAction(
+  {
+    permission: "importLeads",
+    schema: z.object({
+      locale: optText(),
+      file: z.instanceof(File, { error: "required" }).refine((f) => f.size > 0 && f.size <= 5 * 1024 * 1024, { error: "invalid" }),
+      defaultSource: oneOf(LEAD_SOURCES),
+      teamId: optId(),
+      mode: oneOf(["auto", "pool"] as const),
+    }),
+  },
+  async (input, user) => {
+    const report = await importLeadsCsv(user, await input.file.text(), { defaultSource: input.defaultSource, teamId: input.teamId ?? null, mode: input.mode });
+    const m = getMessages(input.locale && isLocale(input.locale) ? input.locale : "en");
+    const lines = [
+      fmt(m.leadImport.result, { created: report.created, reused: report.contactsReused, duplicates: report.duplicates, errors: report.errors.length }),
+      ...report.errors.slice(0, 20).map((e) => fmt(m.leadImport.rowError, { row: e.row, message: e.message })),
+    ];
+    return { status: "success", message: lines.join("\n") };
   },
 );

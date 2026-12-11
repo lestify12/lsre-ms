@@ -22,7 +22,7 @@ import {
 } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
 import { DocumentsCard } from "@/components/records/documents-card";
-import { Badge, Card, DescriptionList, Empty, ExpiryBadge, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
+import { Alert, Badge, Card, DescriptionList, Empty, ExpiryBadge, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import type { Messages } from "@/i18n/messages";
 import type { Locale } from "@/i18n/config";
@@ -37,9 +37,16 @@ import {
   listIdentityDocuments,
   listKycChecks,
 } from "@/lib/services/contacts";
+import { pendingApprovalsFor } from "@/lib/services/approvals";
 import { listAssignableUsers } from "@/lib/services/users";
 import { dealTone, kycTone, leadTone, riskTone } from "@/lib/tones";
 import { ContactFields } from "../contact-fields";
+
+/** KYC checks of this client waiting for senior management sign-off. */
+async function pendingSignOffs(contactId: string) {
+  const checks = await getDb().selectFrom("kycChecks").select("id").where("contactId", "=", contactId).where("status", "=", "pending").execute();
+  return pendingApprovalsFor("kyc_check", checks.map((c) => c.id));
+}
 
 export default async function ContactPage({ params }: PageProps<"/[locale]/contacts/[id]">) {
   const { id } = await params;
@@ -51,9 +58,10 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
   // Agents can open teammates' clients but change only their own. ID documents and KYC details
   // are shown only to people who can change the client; others see just the KYC status badge.
   const canWrite = canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write");
-  const [idDocs, kycChecks, owners, leads, deals, assignable] = await Promise.all([
+  const [idDocs, kycChecks, signOffs, owners, leads, deals, assignable] = await Promise.all([
     canWrite ? listIdentityDocuments(id) : Promise.resolve([]),
     canWrite ? listKycChecks(id) : Promise.resolve([]),
+    canWrite ? pendingSignOffs(id) : Promise.resolve([]),
     contact.kind === "company" ? listBeneficialOwners(id) : Promise.resolve([]),
     getDb()
       .selectFrom("leads")
@@ -68,7 +76,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
       .where("dealParties.contactId", "=", id)
       .orderBy("deals.createdAt", "desc")
       .execute(),
-    can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
+    can(user, "assignLeads") ? listAssignableUsers(user, { anyTeam: true }) : Promise.resolve([]),
   ]);
   const canEdit = can(user, "manageContacts") && canWrite;
   const hasPending = kycChecks.some((k) => k.status === "pending");
@@ -161,7 +169,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             ) : null}
           </Card>
 
-          <KycCard m={m} locale={locale} user={user} canSeeDetails={canWrite} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
+          <KycCard m={m} locale={locale} user={user} canSeeDetails={canWrite} awaitingSignOff={signOffs.map((s) => s.entityId)} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
 
           {contact.kind === "company" ? (
             <Card title={m.contacts.beneficialOwners}>
@@ -232,7 +240,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
               </ActionForm>
             </Card>
           ) : null}
-          <ActivityCard target={{ contactId: contact.id }} m={m} locale={locale} canLog={canEdit} />
+          <ActivityCard target={{ contactId: contact.id }} m={m} locale={locale} canLog={canEdit} whatsappPhone={contact.whatsappPhone ?? contact.primaryPhone} />
           <DocumentsCard
             ownerType="contact"
             ownerId={contact.id}
@@ -255,6 +263,7 @@ function KycCard({
   locale,
   user,
   canSeeDetails,
+  awaitingSignOff,
   contactId,
   checks,
   hasPending,
@@ -263,6 +272,7 @@ function KycCard({
   locale: Locale;
   user: CurrentUser;
   canSeeDetails: boolean;
+  awaitingSignOff: string[];
   contactId: string;
   checks: KycRow[];
   hasPending: boolean;
@@ -292,7 +302,8 @@ function KycCard({
               ]}
             />
             {k.notes ? <p className="mt-2 text-sm text-slate-700">{k.notes}</p> : null}
-            {k.status === "pending" && can(user, "reviewKyc") ? (
+            {awaitingSignOff.includes(k.id) ? <Alert tone="amber">{m.approvals.kycSignOffPending}</Alert> : null}
+            {k.status === "pending" && can(user, "reviewKyc") && !awaitingSignOff.includes(k.id) ? (
               <details className="mt-3 border-t border-slate-100 pt-3" open>
                 <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.kyc.reviewTitle}</summary>
                 <ActionForm action={reviewKycAction} submitLabel={m.common.save} className="mt-3 space-y-3">

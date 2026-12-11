@@ -30,7 +30,12 @@ export default async function LeadsPage({ searchParams }: PageProps<"/[locale]/l
 
   return (
     <>
-      <PageHeader title={m.leads.title} actions={can(user, "manageLeads") ? <LinkButton href={`${base}/new`}>{m.leads.new}</LinkButton> : null} />
+      <PageHeader title={m.leads.title} actions={
+          <>
+            {can(user, "importLeads") ? <LinkButton href={`${base}/import`} variant="secondary">{m.leadImport.title}</LinkButton> : null}
+            {can(user, "manageLeads") ? <LinkButton href={`${base}/new`}>{m.leads.new}</LinkButton> : null}
+          </>
+        } />
       <Card>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <nav className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">

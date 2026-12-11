@@ -72,7 +72,8 @@ export const updateContactAction = formAction(
 export const reassignContactAction = formAction(
   { permission: "assignLeads", schema: z.object({ contactId: id(), ownerUserId: id() }) },
   async (input, user) => {
-    await reassignContact(user, input.contactId, input.ownerUserId);
+    const outcome = await reassignContact(user, input.contactId, input.ownerUserId);
+    return { status: "success", notice: outcome === "pending_approval" ? "pending_approval" : undefined };
   },
 );
 
@@ -141,6 +142,7 @@ export const reviewKycAction = formAction(
     }),
   },
   async (input, user) => {
-    await reviewKyc(user, input.kycId, input);
+    const outcome = await reviewKyc(user, input.kycId, input);
+    return { status: "success", notice: outcome === "pending_approval" ? "pending_approval" : undefined };
   },
 );

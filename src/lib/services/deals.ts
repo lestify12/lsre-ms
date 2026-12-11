@@ -1,9 +1,10 @@
 import "server-only";
-import { sql } from "kysely";
+import { sql, type Selectable } from "kysely";
 import type {
   CommissionPayer,
   DealPartyRole,
   DealStage,
+  Deals,
   DealType,
   FinanceType,
   InventoryStatus,
@@ -14,7 +15,7 @@ import type {
   SplitBeneficiary,
 } from "../db-types";
 import { audit, getDb, withActor, type Trx } from "../db";
-import { brnExpired, can, recordScope, type CurrentUser } from "../auth/permissions";
+import { brnExpired, can, decidesDirectly, recordScope, type CurrentUser } from "../auth/permissions";
 import { assertSplitsTotal100, commissionAmounts, defaultSplits, splitAmounts } from "../domain/commission";
 import { allowedNextStages, checklistFor, EXIT_STAGE, firstStage, TERMINAL_STAGES } from "../domain/deal-stages";
 import { fromFils, toFils } from "../domain/money";
@@ -22,6 +23,7 @@ import { buildSchedule, paidPercent } from "../domain/payment-schedule";
 import { DomainError } from "../errors";
 import { todayInDubai } from "../format";
 import { canAccessDeal } from "./access";
+import { requestApproval, type ApprovalContext } from "./approvals";
 import { canAccessContact, kycStatusSelect } from "./contacts";
 import { feeRuleOr } from "./fee-rules";
 import { commissionTermsFor } from "./projects";
@@ -677,7 +679,7 @@ export function dealPaidPercent(price: string | null, payments: { kind: PaymentK
 // ---------------------------------------------------------------------------
 
 /** Suggested commission for a new record: secondary buyer side at the standard rate, off-plan from the developer. */
-export async function suggestedCommission(deal: Deal) {
+export async function suggestedCommission(deal: Pick<Deal, "dealType" | "projectId">) {
   const vatPct = await feeRuleOr("vat_rate_pct", 5);
   if (deal.dealType === "secondary") {
     return { payer: "buyer" as CommissionPayer, ratePct: await feeRuleOr("secondary_buyer_commission_pct", 2), vatPct };
@@ -686,12 +688,69 @@ export async function suggestedCommission(deal: Deal) {
   return { payer: "developer" as CommissionPayer, ratePct: terms ? Number(terms.commissionPct) : 0, vatPct, extra: terms ? Number(terms.extraIncentiveAmount) : 0 };
 }
 
-export async function addCommission(
-  user: CurrentUser,
-  dealId: string,
-  input: { payer: CommissionPayer; payerContactId?: string; ratePct?: number; amount?: number; coBrokerSharePct?: number },
-) {
+export type CommissionInput = { payer: CommissionPayer; payerContactId?: string; ratePct?: number; amount?: number; coBrokerSharePct?: number };
+
+/**
+ * Adds a commission to a deal. A commission below the default rate (or amount) is a discount: management adds it
+ * directly; anyone else sends it for approval and it is created when approved.
+ */
+export async function addCommission(user: CurrentUser, dealId: string, input: CommissionInput): Promise<"applied" | "pending_approval"> {
   const deal = await requireDealWrite(user, dealId);
+  const prepared = await prepareCommission(deal, input);
+  const discount = await isDiscount(deal, input);
+  return withActor(user, async (trx) => {
+    if (discount && !decidesDirectly(user)) {
+      const full = await getDeal(user, dealId);
+      await requestApproval(trx, user, {
+        kind: "commission_discount",
+        entityType: "deal",
+        entityId: dealId,
+        payload: {
+          summary: `${deal.reference} · ${full?.subject ?? ""}`.trim(),
+          link: `/deals/${dealId}`,
+          teamId: deal.teamId,
+          input,
+          defaultRatePct: discount.defaultRatePct,
+          proposedAmount: prepared.base.amount,
+          defaultAmount: discount.defaultAmount,
+        },
+      });
+      return "pending_approval";
+    }
+    await insertCommission(trx, user, dealId, input, prepared, null);
+    return "applied";
+  });
+}
+
+/** Approved discount: create the commission as requested. */
+export async function applyCommissionDiscount(ctx: ApprovalContext) {
+  const deal = await ctx.trx.selectFrom("deals").selectAll().where("id", "=", ctx.entityId).executeTakeFirst();
+  if (!deal) throw new DomainError("not_found");
+  const input = ctx.payload.input as CommissionInput;
+  const prepared = await prepareCommission(deal, input);
+  await insertCommission(ctx.trx, ctx.decider, deal.id, input, prepared, ctx.approvalId);
+}
+
+/** Returns the default terms if `input` is below them, else null. Co-broker invoices are not discounts. */
+async function isDiscount(deal: DealRow, input: CommissionInput) {
+  if (input.payer === "co_broker") return null;
+  const unit = deal.projectUnitId
+    ? await getDb().selectFrom("projectUnits").select("projectId").where("id", "=", deal.projectUnitId).executeTakeFirst()
+    : undefined;
+  const defaults = await suggestedCommission({ dealType: deal.dealType, projectId: unit?.projectId ?? null });
+  if (!defaults.ratePct) return null;
+  if (input.amount === undefined) {
+    return (input.ratePct ?? 0) < defaults.ratePct - 1e-9 ? { defaultRatePct: defaults.ratePct, defaultAmount: null } : null;
+  }
+  if (!deal.agreedPrice) return null;
+  const defaultAmount = commissionAmounts(deal.agreedPrice, defaults.ratePct, defaults.vatPct).amount;
+  return toFils(input.amount) < toFils(Number(defaultAmount)) ? { defaultRatePct: defaults.ratePct, defaultAmount } : null;
+}
+
+type DealRow = Selectable<Deals>;
+
+async function prepareCommission(deal: DealRow, input: CommissionInput) {
+  const dealId = deal.id;
   if (!deal.agreedPrice && input.amount === undefined) throw new DomainError("invalid_input", "price");
   const vatPct = await feeRuleOr("vat_rate_pct", 5);
   const base =
@@ -729,26 +788,35 @@ export async function addCommission(
     agentSharePct: Number(primary?.agentSharePct ?? 50),
     coBroker: deal.coBrokerAgencyId && input.payer !== "co_broker" ? { id: deal.coBrokerAgencyId, sharePct: input.coBrokerSharePct ?? 50 } : null,
   });
+  return { base, payerContactId, payerDeveloperId, payerCoBrokerId, lines };
+}
 
-  await withActor(user, async (trx) => {
-    const commission = await trx
-      .insertInto("commissions")
-      .values({
-        dealId,
-        payer: input.payer,
-        payerContactId,
-        payerDeveloperId,
-        payerCoBrokerId,
-        ratePct: input.amount !== undefined ? null : String(input.ratePct ?? 0),
-        amount: base.amount,
-        vatAmount: base.vat,
-      })
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    await insertSplits(trx, commission.id, base.amount, lines);
-    await audit(trx, user, "insert", "commission", commission.id, { new: { dealId, ...input, ...base, splits: lines } });
-    await refreshCommissionEligibility(trx, dealId);
-  });
+async function insertCommission(
+  trx: Trx,
+  user: CurrentUser,
+  dealId: string,
+  input: CommissionInput,
+  p: Awaited<ReturnType<typeof prepareCommission>>,
+  discountApprovalId: string | null,
+) {
+  const commission = await trx
+    .insertInto("commissions")
+    .values({
+      dealId,
+      payer: input.payer,
+      payerContactId: p.payerContactId,
+      payerDeveloperId: p.payerDeveloperId,
+      payerCoBrokerId: p.payerCoBrokerId,
+      ratePct: input.amount !== undefined ? null : String(input.ratePct ?? 0),
+      amount: p.base.amount,
+      vatAmount: p.base.vat,
+      discountApprovalId,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await insertSplits(trx, commission.id, p.base.amount, p.lines);
+  await audit(trx, user, "insert", "commission", commission.id, { new: { dealId, ...input, ...p.base, splits: p.lines, discountApprovalId } });
+  await refreshCommissionEligibility(trx, dealId);
 }
 
 async function insertSplits(trx: Trx, commissionId: string, amount: string, lines: SplitLineInput[]) {
@@ -770,20 +838,72 @@ async function insertSplits(trx: Trx, commissionId: string, amount: string, line
 
 export type SplitLineInput = { beneficiary: SplitBeneficiary; userId?: string | null; coBrokerId?: string | null; sharePct: number };
 
-/** Replaces a commission's split. Management only, and only before payouts start. */
-export async function replaceSplits(user: CurrentUser, commissionId: string, lines: SplitLineInput[]) {
-  if (!can(user, "approveSplits")) throw new DomainError("forbidden");
-  const commission = await getDb().selectFrom("commissions").select(["id", "amount", "dealId"]).where("id", "=", commissionId).executeTakeFirst();
+/**
+ * Changes a commission's split, before any of it is in a payout batch. Management changes it directly;
+ * agents on the deal and sales managers send the change for approval.
+ */
+export async function replaceSplits(user: CurrentUser, commissionId: string, lines: SplitLineInput[]): Promise<"applied" | "pending_approval"> {
+  const commission = await getDb().selectFrom("commissions").select(["id", "amount", "dealId", "status"]).where("id", "=", commissionId).executeTakeFirst();
   if (!commission) throw new DomainError("not_found");
+  if (commission.status === "written_off") throw new DomainError("forbidden");
+  const deal = decidesDirectly(user) ? null : await requireDealWrite(user, commission.dealId);
   const cleaned = lines.filter((l) => l.sharePct > 0);
   assertSplitsTotal100(cleaned);
-  await withActor(user, async (trx) => {
-    const old = await trx.selectFrom("commissionSplits").selectAll().where("commissionId", "=", commissionId).execute();
-    if (old.some((s) => s.payoutStatus === "approved" || s.payoutStatus === "paid")) throw new DomainError("forbidden");
-    await trx.deleteFrom("commissionSplits").where("commissionId", "=", commissionId).execute();
-    await insertSplits(trx, commissionId, commission.amount, cleaned);
-    await audit(trx, user, "update", "commission_split", commissionId, { old, new: cleaned });
+  return withActor(user, async (trx) => {
+    await assertSplitsChangeable(trx, commissionId);
+    if (deal) {
+      const userIds = cleaned.map((l) => l.userId).filter((v): v is string => !!v);
+      const brokerIds = cleaned.map((l) => l.coBrokerId).filter((v): v is string => !!v);
+      const users = userIds.length ? await trx.selectFrom("users").select(["id", "fullName"]).where("id", "in", userIds).execute() : [];
+      const brokers = brokerIds.length ? await trx.selectFrom("coBrokerAgencies").select(["id", "name"]).where("id", "in", brokerIds).execute() : [];
+      const labelled = cleaned.map((l) => ({
+        ...l,
+        label: users.find((u) => u.id === l.userId)?.fullName ?? brokers.find((b) => b.id === l.coBrokerId)?.name ?? undefined,
+      }));
+      await requestApproval(trx, user, {
+        kind: "split_change",
+        entityType: "commission",
+        entityId: commissionId,
+        payload: { summary: `${deal.reference} · ${formatAedPlain(commission.amount)}`, link: `/deals/${deal.id}`, teamId: deal.teamId, lines: labelled },
+      });
+      return "pending_approval";
+    }
+    await writeSplits(trx, user, commissionId, commission.amount, cleaned);
+    return "applied";
   });
+}
+
+/** Approved split change. */
+export async function applySplitChange(ctx: ApprovalContext) {
+  const commission = await ctx.trx.selectFrom("commissions").select(["id", "amount"]).where("id", "=", ctx.entityId).executeTakeFirst();
+  if (!commission) throw new DomainError("not_found");
+  await assertSplitsChangeable(ctx.trx, commission.id);
+  await writeSplits(ctx.trx, ctx.decider, commission.id, commission.amount, ctx.payload.lines as SplitLineInput[]);
+}
+
+async function assertSplitsChangeable(trx: Trx, commissionId: string) {
+  const locked = await trx
+    .selectFrom("commissionSplits")
+    .select("id")
+    .where("commissionId", "=", commissionId)
+    .where((eb) => eb.or([eb("payoutBatchId", "is not", null), eb("payoutStatus", "in", ["approved", "paid"])]))
+    .executeTakeFirst();
+  if (locked) throw new DomainError("splits_in_payout");
+}
+
+async function writeSplits(trx: Trx, user: CurrentUser, commissionId: string, amount: string, lines: SplitLineInput[]) {
+  const old = await trx.selectFrom("commissionSplits").selectAll().where("commissionId", "=", commissionId).execute();
+  const payable = old.some((s) => s.payoutStatus === "payable");
+  await trx.deleteFrom("commissionSplits").where("commissionId", "=", commissionId).execute();
+  await insertSplits(trx, commissionId, amount, lines);
+  if (payable) {
+    await trx.updateTable("commissionSplits").set({ payoutStatus: "payable" }).where("commissionId", "=", commissionId).execute();
+  }
+  await audit(trx, user, "update", "commission_split", commissionId, { old, new: lines });
+}
+
+function formatAedPlain(amount: string) {
+  return `AED ${Number(amount).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
 export async function markCommissionReceived(user: CurrentUser, commissionId: string, input: { receivedAmount: number; receivedOn: string }) {
