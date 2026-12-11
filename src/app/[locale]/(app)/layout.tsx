@@ -1,0 +1,47 @@
+import { Suspense } from "react";
+import { SidebarNav, type NavItem } from "@/components/sidebar-nav";
+import { can } from "@/lib/auth/permissions";
+import { requireUser } from "@/lib/auth/session";
+import { getI18n } from "@/i18n/server";
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="lg:flex">
+      <Suspense fallback={<aside className="hidden h-screen w-64 shrink-0 border-e border-slate-200 bg-white lg:block" />}>
+        <Sidebar />
+      </Suspense>
+      <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+    </div>
+  );
+}
+
+async function Sidebar() {
+  const user = await requireUser();
+  const { locale, m } = await getI18n();
+  const base = `/${locale}`;
+  const items: NavItem[] = [
+    { href: base, label: m.nav.dashboard },
+    { href: `${base}/leads`, label: m.nav.leads },
+    { href: `${base}/contacts`, label: m.nav.contacts },
+    { href: `${base}/deals`, label: m.nav.deals },
+    { href: `${base}/listings`, label: m.nav.listings },
+    { href: `${base}/projects`, label: m.nav.projects },
+    { href: `${base}/developers`, label: m.nav.developers },
+  ].filter((item) => {
+    if (item.href.endsWith("/leads")) return can(user, "manageLeads");
+    if (item.href.endsWith("/contacts")) return can(user, "manageContacts");
+    if (item.href.endsWith("/deals")) return can(user, "manageDeals") || can(user, "manageCommissions");
+    return true;
+  });
+  if (can(user, "manageUsers")) {
+    items.push({ href: `${base}/admin/users`, label: m.nav.users, section: m.nav.admin });
+    items.push({ href: `${base}/admin/teams`, label: m.nav.teams, section: m.nav.admin });
+  }
+  if (can(user, "manageSettings")) {
+    items.push({ href: `${base}/admin/fee-rules`, label: m.nav.feeRules, section: m.nav.admin });
+  }
+  if (can(user, "viewAuditLog")) {
+    items.push({ href: `${base}/admin/audit`, label: m.nav.auditLog, section: m.nav.admin });
+  }
+  return <SidebarNav items={items} userName={user.fullName} roleLabel={m.enums.userRole[user.role]} />;
+}

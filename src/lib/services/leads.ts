@@ -1,0 +1,349 @@
+import "server-only";
+import { sql } from "kysely";
+import type { FinanceType, LeadSource, LeadStatus, LeadType, PropertyType } from "../db-types";
+import { audit, getDb, withActor, type Trx } from "../db";
+import { can, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
+import { pickAgent, isStale, OPEN_LEAD_STATUSES } from "../domain/lead-routing";
+import { DomainError } from "../errors";
+import { todayInDubai } from "../format";
+import { canAccessContact, createContact, type ContactInput } from "./contacts";
+import { feeRuleOr } from "./fee-rules";
+
+const PAGE_SIZE = 50;
+
+/**
+ * Leads a user may open (`read`) or change (`write`): agents open their team's leads and change their own
+ * plus their team's pool (so they can take leads from it); sales managers their team's; others all.
+ */
+function visibleLeads(user: CurrentUser, mode: AccessMode = "read") {
+  const scope = recordScope(user, mode);
+  return getDb()
+    .selectFrom("leads")
+    .$if(scope === "own", (qb) =>
+      qb.where((eb) =>
+        eb.or([
+          eb("leads.ownerUserId", "=", user.id),
+          ...(user.teamId ? [eb.and([eb("leads.status", "=", "in_pool"), eb("leads.teamId", "=", user.teamId)])] : []),
+        ]),
+      ),
+    )
+    .$if(scope === "team", (qb) =>
+      qb.where((eb) =>
+        eb.or([eb("leads.ownerUserId", "=", user.id), ...(user.teamId ? [eb("leads.teamId", "=", user.teamId)] : [])]),
+      ),
+    );
+}
+
+export async function canAccessLead(user: CurrentUser, leadId: string, mode: AccessMode = "read"): Promise<boolean> {
+  return !!(await visibleLeads(user, mode).select("leads.id").where("leads.id", "=", leadId).executeTakeFirst());
+}
+
+const leadColumns = [
+  "leads.id",
+  "leads.leadType",
+  "leads.source",
+  "leads.sourceReference",
+  "leads.status",
+  "leads.ownerUserId",
+  "leads.teamId",
+  "leads.assignedAt",
+  "leads.lastActivityAt",
+  "leads.budgetMin",
+  "leads.budgetMax",
+  "leads.bedroomsMin",
+  "leads.bedroomsMax",
+  "leads.wantsReady",
+  "leads.wantsOffplan",
+  "leads.finance",
+  "leads.purpose",
+  "leads.lostReason",
+  "leads.createdAt",
+  "leads.contactId",
+] as const;
+
+export type LeadView = "mine" | "pool" | "all";
+
+export async function listLeads(
+  user: CurrentUser,
+  filters: { view: LeadView; status?: LeadStatus; q?: string; page?: number },
+) {
+  const page = Math.max(1, filters.page ?? 1);
+  let q = visibleLeads(user)
+    .innerJoin("contacts", "contacts.id", "leads.contactId")
+    .leftJoin("users as owner", "owner.id", "leads.ownerUserId")
+    .leftJoin("teams", "teams.id", "leads.teamId")
+    .select([...leadColumns, "contacts.fullName", "contacts.fullNameAr", "contacts.primaryPhone", "owner.fullName as ownerName", "teams.name as teamName"]);
+  if (filters.view === "mine") q = q.where("leads.ownerUserId", "=", user.id);
+  if (filters.view === "pool") q = q.where("leads.status", "=", "in_pool");
+  if (filters.status) q = q.where("leads.status", "=", filters.status);
+  if (filters.q) {
+    const term = `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`;
+    q = q.where((eb) => eb.or([eb("contacts.fullName", "ilike", term), eb("contacts.primaryPhone", "ilike", term), eb("contacts.email", "ilike", term)]));
+  }
+  const rows = await q
+    .orderBy(sql`coalesce(leads.last_activity_at, leads.assigned_at, leads.created_at)`, "desc")
+    .limit(PAGE_SIZE + 1)
+    .offset((page - 1) * PAGE_SIZE)
+    .execute();
+  return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE, page };
+}
+
+export async function getLead(user: CurrentUser, id: string) {
+  const lead = await visibleLeads(user)
+    .innerJoin("contacts", "contacts.id", "leads.contactId")
+    .leftJoin("users as owner", "owner.id", "leads.ownerUserId")
+    .leftJoin("teams", "teams.id", "leads.teamId")
+    .select([
+      ...leadColumns,
+      sql<PropertyType[]>`leads.property_types::text[]`.as("propertyTypes"),
+      sql<string[]>`leads.community_ids::text[]`.as("communityIds"),
+      "contacts.fullName",
+      "contacts.fullNameAr",
+      "contacts.primaryPhone",
+      "contacts.whatsappPhone",
+      "contacts.email",
+      "owner.fullName as ownerName",
+      "teams.name as teamName",
+    ])
+    .where("leads.id", "=", id)
+    .executeTakeFirst();
+  return lead ?? null;
+}
+
+export async function leadAssignmentHistory(leadId: string) {
+  return getDb()
+    .selectFrom("leadAssignments")
+    .leftJoin("users as toUser", "toUser.id", "leadAssignments.toUserId")
+    .leftJoin("users as byUser", "byUser.id", "leadAssignments.assignedBy")
+    .select([
+      "leadAssignments.id",
+      "leadAssignments.reason",
+      "leadAssignments.createdAt",
+      "toUser.fullName as toName",
+      "byUser.fullName as byName",
+    ])
+    .where("leadAssignments.leadId", "=", leadId)
+    .orderBy("leadAssignments.createdAt", "desc")
+    .execute();
+}
+
+export type LeadRequirements = {
+  budgetMin?: number;
+  budgetMax?: number;
+  propertyTypes: PropertyType[];
+  bedroomsMin?: number;
+  bedroomsMax?: number;
+  communityIds: string[];
+  wantsReady?: boolean;
+  wantsOffplan?: boolean;
+  finance?: FinanceType;
+  purpose?: string;
+};
+
+function requirementValues(r: LeadRequirements) {
+  return {
+    budgetMin: r.budgetMin === undefined ? null : String(r.budgetMin),
+    budgetMax: r.budgetMax === undefined ? null : String(r.budgetMax),
+    propertyTypes: r.propertyTypes,
+    bedroomsMin: r.bedroomsMin ?? null,
+    bedroomsMax: r.bedroomsMax ?? null,
+    communityIds: r.communityIds,
+    wantsReady: r.wantsReady ?? null,
+    wantsOffplan: r.wantsOffplan ?? null,
+    finance: r.finance ?? null,
+    purpose: r.purpose ?? null,
+  };
+}
+
+/** Picks the next agent in a team by round-robin. */
+async function nextAgentInTeam(trx: Trx, teamId: string): Promise<string | null> {
+  const candidates = await trx
+    .selectFrom("users")
+    .select(["id", "lastLeadAssignedAt", "brn", "brnExpiry"])
+    .where("teamId", "=", teamId)
+    .where("role", "=", "agent")
+    .where("isActive", "=", true)
+    .execute();
+  return pickAgent(candidates, todayInDubai());
+}
+
+/** Sets a lead's owner and records the change. `toUserId` null puts the lead in the team pool. */
+async function setLeadOwner(
+  trx: Trx,
+  actor: CurrentUser | null,
+  leadId: string,
+  fromUserId: string | null,
+  toUserId: string | null,
+  reason: string,
+) {
+  const now = new Date();
+  await trx
+    .updateTable("leads")
+    .set(
+      toUserId
+        ? { ownerUserId: toUserId, assignedAt: now, lastActivityAt: null, status: sql`case when status = 'in_pool' then 'new'::lead_status else status end` }
+        : { ownerUserId: null, status: "in_pool" },
+    )
+    .where("id", "=", leadId)
+    .execute();
+  await trx
+    .insertInto("leadAssignments")
+    .values({ leadId, fromUserId, toUserId, reason, assignedBy: actor?.id ?? null })
+    .execute();
+  if (toUserId) {
+    await trx.updateTable("users").set({ lastLeadAssignedAt: now }).where("id", "=", toUserId).execute();
+    // The new owner also takes over the client if nobody (or the previous lead owner) owned it.
+    const lead = await trx.selectFrom("leads").select("contactId").where("id", "=", leadId).executeTakeFirstOrThrow();
+    await trx
+      .updateTable("contacts")
+      .set({ ownerUserId: toUserId })
+      .where("id", "=", lead.contactId)
+      .where((eb) => eb.or([eb("ownerUserId", "is", null), ...(fromUserId ? [eb("ownerUserId", "=", fromUserId)] : [])]))
+      .execute();
+  }
+}
+
+export type CreateLeadInput = LeadRequirements & {
+  contactId?: string;
+  newContact?: ContactInput & { confirmDuplicate?: boolean };
+  leadType: LeadType;
+  source: LeadSource;
+  sourceReference?: string;
+  /** "me", "auto" (round-robin in team), "pool", or a user id. Agents always get "me". */
+  assignTo?: string;
+  teamId?: string;
+};
+
+export async function createLead(user: CurrentUser, input: CreateLeadInput): Promise<string> {
+  if (!can(user, "manageLeads")) throw new DomainError("forbidden");
+  if (input.contactId && !(await canAccessContact(user, input.contactId, "write"))) throw new DomainError("invalid_reference");
+  const contactId = input.contactId ?? (input.newContact ? await createContact(user, input.newContact) : null);
+  if (!contactId) throw new DomainError("invalid_input");
+
+  return withActor(user, async (trx) => {
+    const assignTo = can(user, "assignLeads") ? (input.assignTo ?? "me") : "me";
+    let teamId = input.teamId ?? user.teamId;
+    let ownerId: string | null = null;
+    if (assignTo === "me") ownerId = user.id;
+    else if (assignTo === "auto") ownerId = teamId ? await nextAgentInTeam(trx, teamId) : null;
+    else if (assignTo !== "pool") {
+      const target = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", assignTo).where("isActive", "=", true).executeTakeFirst();
+      if (!target) throw new DomainError("invalid_reference");
+      if (recordScope(user, "write") === "team" && target.teamId !== user.teamId) throw new DomainError("forbidden");
+      ownerId = target.id;
+      teamId = target.teamId ?? teamId;
+    }
+    const lead = await trx
+      .insertInto("leads")
+      .values({
+        contactId,
+        leadType: input.leadType,
+        source: input.source,
+        sourceReference: input.sourceReference ?? null,
+        status: ownerId ? "new" : "in_pool",
+        teamId: teamId ?? null,
+        ...requirementValues(input),
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await setLeadOwner(trx, user, lead.id, null, ownerId, assignTo === "auto" ? "round_robin" : ownerId ? "manual" : "pool");
+    await audit(trx, user, "insert", "lead", lead.id, { new: { contactId, leadType: input.leadType, ownerId } });
+    return lead.id;
+  });
+}
+
+export async function updateLeadRequirements(user: CurrentUser, leadId: string, r: LeadRequirements) {
+  if (!(await canAccessLead(user, leadId, "write"))) throw new DomainError("forbidden");
+  await withActor(user, async (trx) => {
+    await trx.updateTable("leads").set({ ...requirementValues(r), lastActivityAt: new Date() }).where("id", "=", leadId).execute();
+    await audit(trx, user, "update", "lead", leadId, { new: r });
+  });
+}
+
+export async function changeLeadStatus(user: CurrentUser, leadId: string, status: LeadStatus, lostReason?: string) {
+  const lead = await getLead(user, leadId);
+  if (!lead) throw new DomainError("not_found");
+  if (!(await canAccessLead(user, leadId, "write"))) throw new DomainError("forbidden");
+  if (status === "in_pool") throw new DomainError("invalid_input");
+  if (lead.status === "in_pool") throw new DomainError("forbidden");
+  await withActor(user, async (trx) => {
+    await trx
+      .updateTable("leads")
+      .set({ status, lostReason: status === "lost" ? (lostReason ?? null) : null, lastActivityAt: new Date() })
+      .where("id", "=", leadId)
+      .execute();
+    await audit(trx, user, "update", "lead", leadId, { old: { status: lead.status }, new: { status, lostReason } });
+  });
+}
+
+/** Managers assign a lead to an agent, to the next agent by round-robin ("auto"), or to the pool ("pool"). */
+export async function assignLead(user: CurrentUser, leadId: string, assignTo: string) {
+  if (!can(user, "assignLeads")) throw new DomainError("forbidden");
+  const lead = await getLead(user, leadId);
+  if (!lead) throw new DomainError("not_found");
+  await withActor(user, async (trx) => {
+    let toUserId: string | null = null;
+    if (assignTo === "auto") {
+      if (!lead.teamId) throw new DomainError("invalid_input");
+      toUserId = await nextAgentInTeam(trx, lead.teamId);
+    } else if (assignTo !== "pool") {
+      const target = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", assignTo).where("isActive", "=", true).executeTakeFirst();
+      if (!target) throw new DomainError("invalid_reference");
+      if (recordScope(user, "write") === "team" && target.teamId !== user.teamId) throw new DomainError("forbidden");
+      toUserId = target.id;
+      if (target.teamId && target.teamId !== lead.teamId) {
+        await trx.updateTable("leads").set({ teamId: target.teamId }).where("id", "=", leadId).execute();
+      }
+    }
+    await setLeadOwner(trx, user, leadId, lead.ownerUserId, toUserId, assignTo === "auto" ? "round_robin" : toUserId ? "manual" : "pool");
+    await audit(trx, user, "update", "lead", leadId, { old: { ownerUserId: lead.ownerUserId }, new: { ownerUserId: toUserId } });
+  });
+}
+
+/** An agent takes a lead from their team's pool. */
+export async function takeLeadFromPool(user: CurrentUser, leadId: string) {
+  await withActor(user, async (trx) => {
+    const lead = await trx
+      .selectFrom("leads")
+      .select(["id", "status", "teamId"])
+      .where("id", "=", leadId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!lead || lead.status !== "in_pool") throw new DomainError("not_found");
+    if (recordScope(user) !== "all" && lead.teamId !== user.teamId) throw new DomainError("forbidden");
+    await setLeadOwner(trx, user, leadId, null, user.id, "taken_from_pool");
+  });
+}
+
+/**
+ * Daily job: open leads whose owner logged no activity within the configured days go back to the team pool.
+ * Returns the number of leads moved.
+ */
+export async function reclaimStaleLeads(now = new Date()): Promise<number> {
+  const db = getDb();
+  const daysNew = await feeRuleOr("lead_reclaim_days_new", 3);
+  const daysActive = await feeRuleOr("lead_reclaim_days_active", 14);
+  const candidates = await db
+    .selectFrom("leads")
+    .select(["id", "status", "ownerUserId", "lastActivityAt", "assignedAt", "createdAt"])
+    .where("ownerUserId", "is not", null)
+    .where("status", "in", OPEN_LEAD_STATUSES)
+    .execute();
+  const stale = candidates.filter((l) => isStale(l, now, daysNew, daysActive));
+  for (const lead of stale) {
+    await db.transaction().execute((trx) => setLeadOwner(trx, null, lead.id, lead.ownerUserId, null, "pool_reclaim"));
+  }
+  return stale.length;
+}
+
+/** When a user is deactivated, their open leads go back to the pool. */
+export async function releaseLeadsOf(trx: Trx, actor: CurrentUser, userId: string) {
+  const leads = await trx
+    .selectFrom("leads")
+    .select(["id"])
+    .where("ownerUserId", "=", userId)
+    .where("status", "in", OPEN_LEAD_STATUSES)
+    .execute();
+  for (const lead of leads) await setLeadOwner(trx, actor, lead.id, userId, null, "owner_deactivated");
+  return leads.length;
+}

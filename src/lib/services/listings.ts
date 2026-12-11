@@ -1,0 +1,329 @@
+import "server-only";
+import { sql } from "kysely";
+import type { ListingStatus, OccupancyStatus, PropertyType, TenureType } from "../db-types";
+import { audit, getDb, withActor, type Trx } from "../db";
+import { brnExpired, can, type CurrentUser } from "../auth/permissions";
+import { DomainError } from "../errors";
+import { todayInDubai } from "../format";
+import { canAccessContact } from "./contacts";
+
+const PAGE_SIZE = 50;
+
+/** Listings are company inventory: everyone can see them; seller details are shown only to those who can see the seller. */
+export async function listListings(filters: {
+  q?: string;
+  status?: ListingStatus;
+  communityId?: string;
+  mine?: string;
+  page?: number;
+}) {
+  const page = Math.max(1, filters.page ?? 1);
+  let q = getDb()
+    .selectFrom("listings")
+    .innerJoin("properties", "properties.id", "listings.propertyId")
+    .innerJoin("communities", "communities.id", "properties.communityId")
+    .leftJoin("buildings", "buildings.id", "properties.buildingId")
+    .innerJoin("users as agent", "agent.id", "listings.listingAgentId")
+    .select([
+      "listings.id",
+      "listings.reference",
+      "listings.status",
+      "listings.askingPrice",
+      "listings.isExclusive",
+      "listings.permitExpiry",
+      "listings.sellerAgreementExpiry",
+      "listings.titleEn",
+      "listings.titleAr",
+      "properties.propertyType",
+      "properties.bedrooms",
+      "properties.sizeSqft",
+      "properties.unitNumber",
+      "communities.name as communityName",
+      "communities.nameAr as communityNameAr",
+      "buildings.name as buildingName",
+      "agent.fullName as agentName",
+    ]);
+  if (filters.status) q = q.where("listings.status", "=", filters.status);
+  if (filters.communityId) q = q.where("properties.communityId", "=", filters.communityId);
+  if (filters.mine) q = q.where("listings.listingAgentId", "=", filters.mine);
+  if (filters.q) {
+    const term = `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`;
+    q = q.where((eb) =>
+      eb.or([
+        eb("listings.reference", "ilike", term),
+        eb("listings.titleEn", "ilike", term),
+        eb("buildings.name", "ilike", term),
+        eb("properties.unitNumber", "ilike", term),
+        eb("listings.permitNumber", "ilike", term),
+      ]),
+    );
+  }
+  const rows = await q
+    .orderBy("listings.updatedAt", "desc")
+    .limit(PAGE_SIZE + 1)
+    .offset((page - 1) * PAGE_SIZE)
+    .execute();
+  return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE, page };
+}
+
+export async function getListing(id: string) {
+  return getDb()
+    .selectFrom("listings")
+    .innerJoin("properties", "properties.id", "listings.propertyId")
+    .innerJoin("communities", "communities.id", "properties.communityId")
+    .leftJoin("buildings", "buildings.id", "properties.buildingId")
+    .innerJoin("users as agent", "agent.id", "listings.listingAgentId")
+    .selectAll("listings")
+    .select([
+      "properties.communityId",
+      "properties.buildingId",
+      "properties.unitNumber",
+      "properties.dldPropertyNumber",
+      "properties.titleDeedNumber",
+      "properties.makaniNumber",
+      "properties.propertyType",
+      "properties.bedrooms",
+      "properties.bathrooms",
+      "properties.sizeSqft",
+      "properties.plotSqft",
+      "properties.view",
+      "properties.parkingSpaces",
+      "properties.tenure",
+      "properties.occupancy",
+      "properties.leaseEndDate",
+      "communities.name as communityName",
+      "communities.nameAr as communityNameAr",
+      "buildings.name as buildingName",
+      "agent.fullName as agentName",
+    ])
+    .where("listings.id", "=", id)
+    .executeTakeFirst();
+}
+
+export async function listingSellers(propertyId: string) {
+  return getDb()
+    .selectFrom("propertyOwners")
+    .innerJoin("contacts", "contacts.id", "propertyOwners.contactId")
+    .select(["contacts.id", "contacts.fullName", "contacts.primaryPhone", "propertyOwners.sharePct", "propertyOwners.hasMortgage", "propertyOwners.mortgageBank"])
+    .where("propertyOwners.propertyId", "=", propertyId)
+    .execute();
+}
+
+export async function listingPriceHistory(listingId: string) {
+  return getDb()
+    .selectFrom("listingPriceHistory")
+    .leftJoin("users", "users.id", "listingPriceHistory.changedBy")
+    .select(["listingPriceHistory.id", "listingPriceHistory.price", "listingPriceHistory.changedAt", "users.fullName as changedByName"])
+    .where("listingPriceHistory.listingId", "=", listingId)
+    .orderBy("listingPriceHistory.changedAt", "desc")
+    .execute();
+}
+
+export type PropertyInput = {
+  communityId: string;
+  buildingId?: string;
+  newBuildingName?: string;
+  unitNumber?: string;
+  dldPropertyNumber?: string;
+  titleDeedNumber?: string;
+  makaniNumber?: string;
+  propertyType: PropertyType;
+  bedrooms?: number;
+  bathrooms?: number;
+  sizeSqft?: number;
+  plotSqft?: number;
+  view?: string;
+  parkingSpaces?: number;
+  tenure: TenureType;
+  occupancy?: OccupancyStatus;
+  leaseEndDate?: string;
+};
+
+export type ListingInput = {
+  askingPrice: number;
+  listingAgentId: string;
+  isExclusive: boolean;
+  sellerAgreementSignedOn?: string;
+  sellerAgreementExpiry?: string;
+  permitNumber?: string;
+  permitExpiry?: string;
+  titleEn?: string;
+  titleAr?: string;
+  descriptionEn?: string;
+  descriptionAr?: string;
+};
+
+/** Returns the building id, creating the building if a new name was typed. A chosen building also fixes the community. */
+async function resolveBuilding(trx: Trx, input: PropertyInput): Promise<string | null> {
+  if (input.buildingId) {
+    const b = await trx.selectFrom("buildings").select("communityId").where("id", "=", input.buildingId).executeTakeFirst();
+    if (!b) throw new DomainError("invalid_reference");
+    input.communityId = b.communityId;
+    return input.buildingId;
+  }
+  if (!input.newBuildingName) return null;
+  const row = await trx
+    .insertInto("buildings")
+    .values({ communityId: input.communityId, name: input.newBuildingName })
+    .onConflict((oc) => oc.columns(["communityId", "name"]).doUpdateSet({ name: input.newBuildingName! }))
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  return row.id;
+}
+
+function propertyValues(input: PropertyInput, buildingId: string | null) {
+  return {
+    communityId: input.communityId,
+    buildingId,
+    unitNumber: input.unitNumber ?? null,
+    dldPropertyNumber: input.dldPropertyNumber ?? null,
+    titleDeedNumber: input.titleDeedNumber ?? null,
+    makaniNumber: input.makaniNumber ?? null,
+    propertyType: input.propertyType,
+    bedrooms: input.bedrooms ?? null,
+    bathrooms: input.bathrooms ?? null,
+    sizeSqft: input.sizeSqft === undefined ? null : String(input.sizeSqft),
+    plotSqft: input.plotSqft === undefined ? null : String(input.plotSqft),
+    view: input.view ?? null,
+    parkingSpaces: input.parkingSpaces ?? null,
+    tenure: input.tenure,
+    occupancy: input.occupancy ?? null,
+    leaseEndDate: input.leaseEndDate ?? null,
+  };
+}
+
+function listingValues(input: ListingInput) {
+  return {
+    askingPrice: String(input.askingPrice),
+    listingAgentId: input.listingAgentId,
+    isExclusive: input.isExclusive,
+    sellerAgreementSignedOn: input.sellerAgreementSignedOn ?? null,
+    sellerAgreementExpiry: input.sellerAgreementExpiry ?? null,
+    permitNumber: input.permitNumber ?? null,
+    permitExpiry: input.permitExpiry ?? null,
+    titleEn: input.titleEn ?? null,
+    titleAr: input.titleAr ?? null,
+    descriptionEn: input.descriptionEn ?? null,
+    descriptionAr: input.descriptionAr ?? null,
+  };
+}
+
+async function assertAgentCanList(trx: Trx, agentId: string) {
+  const agent = await trx.selectFrom("users").select(["brn", "brnExpiry", "isActive"]).where("id", "=", agentId).executeTakeFirst();
+  if (!agent?.isActive) throw new DomainError("invalid_reference");
+  if (brnExpired(agent, todayInDubai())) throw new DomainError("agent_brn_expired");
+}
+
+/** Agents can only list for themselves; coordinators and managers can list for any agent. */
+function effectiveAgent(user: CurrentUser, requested: string) {
+  return can(user, "manageAnyListing") ? requested : user.id;
+}
+
+export async function createListing(
+  user: CurrentUser,
+  input: { property: PropertyInput; listing: ListingInput; sellerContactId: string },
+): Promise<string> {
+  if (!can(user, "manageListings")) throw new DomainError("forbidden");
+  if (!(await canAccessContact(user, input.sellerContactId, "write"))) throw new DomainError("invalid_reference");
+  return withActor(user, async (trx) => {
+    const listingAgentId = effectiveAgent(user, input.listing.listingAgentId);
+    await assertAgentCanList(trx, listingAgentId);
+    const buildingId = await resolveBuilding(trx, input.property);
+    const property = await trx
+      .insertInto("properties")
+      .values(propertyValues(input.property, buildingId))
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await trx.insertInto("propertyOwners").values({ propertyId: property.id, contactId: input.sellerContactId }).execute();
+    const listing = await trx
+      .insertInto("listings")
+      .values({
+        ...listingValues({ ...input.listing, listingAgentId }),
+        reference: sql<string>`'L-' || lpad(nextval('listing_ref_seq')::text, 6, '0')`,
+        propertyId: property.id,
+        status: "draft",
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await trx.insertInto("listingPriceHistory").values({ listingId: listing.id, price: String(input.listing.askingPrice), changedBy: user.id }).execute();
+    await audit(trx, user, "insert", "listing", listing.id, { new: { propertyId: property.id, ...input.listing } });
+    return listing.id;
+  });
+}
+
+async function loadEditable(user: CurrentUser, listingId: string) {
+  const listing = await getDb().selectFrom("listings").selectAll().where("id", "=", listingId).executeTakeFirst();
+  if (!listing) throw new DomainError("not_found");
+  if (!can(user, "manageAnyListing") && listing.listingAgentId !== user.id) throw new DomainError("forbidden");
+  return listing;
+}
+
+export async function updateListing(
+  user: CurrentUser,
+  listingId: string,
+  input: { property: PropertyInput; listing: ListingInput },
+) {
+  const existing = await loadEditable(user, listingId);
+  await withActor(user, async (trx) => {
+    const listingAgentId = effectiveAgent(user, input.listing.listingAgentId);
+    if (listingAgentId !== existing.listingAgentId) await assertAgentCanList(trx, listingAgentId);
+    const buildingId = await resolveBuilding(trx, input.property);
+    await trx.updateTable("properties").set(propertyValues(input.property, buildingId)).where("id", "=", existing.propertyId).execute();
+    const values = { ...listingValues({ ...input.listing, listingAgentId }), updatedAt: new Date() };
+    await trx.updateTable("listings").set(values).where("id", "=", listingId).execute();
+    if (Number(existing.askingPrice) !== input.listing.askingPrice) {
+      await trx.insertInto("listingPriceHistory").values({ listingId, price: String(input.listing.askingPrice), changedBy: user.id }).execute();
+    }
+    if (existing.status === "active") assertPublishable({ ...existing, ...values });
+    await audit(trx, user, "update", "listing", listingId, { old: listingValues(existing as unknown as ListingInput), new: values });
+  });
+}
+
+/** Active listings need a signed, unexpired Form A and an unexpired DLD advertising permit. */
+function assertPublishable(l: {
+  sellerAgreementSignedOn: string | null;
+  sellerAgreementExpiry: string | null;
+  permitNumber: string | null;
+  permitExpiry: string | null;
+}) {
+  const today = todayInDubai();
+  if (!l.sellerAgreementSignedOn || !l.sellerAgreementExpiry || !l.permitNumber || !l.permitExpiry) {
+    throw new DomainError("listing_needs_form_a_and_permit");
+  }
+  if (l.sellerAgreementExpiry < today) throw new DomainError("form_a_expired");
+  if (l.permitExpiry < today) throw new DomainError("permit_expired");
+}
+
+export async function changeListingStatus(user: CurrentUser, listingId: string, status: ListingStatus) {
+  const existing = await loadEditable(user, listingId);
+  if (status === "active") assertPublishable(existing);
+  await withActor(user, async (trx) => {
+    await trx.updateTable("listings").set({ status, updatedAt: new Date() }).where("id", "=", listingId).execute();
+    await audit(trx, user, "update", "listing", listingId, { old: { status: existing.status }, new: { status } });
+  });
+}
+
+/** Daily job: active listings whose Form A or permit has expired become "expired". */
+export async function expireListings(): Promise<number> {
+  const today = todayInDubai();
+  const result = await getDb()
+    .updateTable("listings")
+    .set({ status: "expired", updatedAt: new Date() })
+    .where("status", "in", ["active", "under_offer"])
+    .where((eb) => eb.or([eb("permitExpiry", "<", today), eb("sellerAgreementExpiry", "<", today)]))
+    .executeTakeFirst();
+  return Number(result.numUpdatedRows);
+}
+
+/** Listings that can start a secondary deal. */
+export async function listListingsForDeal() {
+  return getDb()
+    .selectFrom("listings")
+    .innerJoin("properties", "properties.id", "listings.propertyId")
+    .innerJoin("communities", "communities.id", "properties.communityId")
+    .leftJoin("buildings", "buildings.id", "properties.buildingId")
+    .select(["listings.id", "listings.reference", "listings.askingPrice", "properties.unitNumber", "buildings.name as buildingName", "communities.name as communityName"])
+    .where("listings.status", "in", ["active", "under_offer"])
+    .orderBy("listings.reference", "desc")
+    .execute();
+}

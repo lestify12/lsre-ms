@@ -1,0 +1,71 @@
+import { uploadDocumentAction } from "@/actions/records";
+import { ActionForm, CheckboxField, DateField, FileField, SelectField } from "@/components/form";
+import { Badge, Card, Empty } from "@/components/ui";
+import type { Locale } from "@/i18n/config";
+import type { Messages } from "@/i18n/messages";
+import { formatDay, formatDateTime } from "@/lib/format";
+import { listDocuments, type DocumentOwnerType, type DocumentType } from "@/lib/services/documents";
+
+export async function DocumentsCard({
+  ownerType,
+  ownerId,
+  m,
+  locale,
+  canUpload,
+  showSensitive = true,
+  types,
+}: {
+  ownerType: DocumentOwnerType;
+  ownerId: string;
+  m: Messages;
+  locale: Locale;
+  canUpload: boolean;
+  /** False hides ID scans and other sensitive files (the user can open the record but not change it). */
+  showSensitive?: boolean;
+  /** Document types offered in the upload form. */
+  types: DocumentType[];
+}) {
+  const docs = (await listDocuments(ownerType, ownerId)).filter((d) => showSensitive || !d.isSensitive);
+  return (
+    <Card title={m.documents.title}>
+      {docs.length === 0 ? (
+        <Empty>{m.documents.none}</Empty>
+      ) : (
+        <ul className="divide-y divide-slate-100 text-sm">
+          {docs.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <div className="min-w-0">
+                <a href={`/api/documents/${d.id}`} className="font-medium text-teal-700 hover:underline">
+                  {m.documents.types[d.docType as DocumentType] ?? d.docType}
+                </a>
+                <div className="truncate text-xs text-slate-500">
+                  {d.fileName} · {d.uploadedByName} · {formatDateTime(d.uploadedAt, locale)}
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {d.expiryDate ? (
+                  <span className="text-xs text-slate-600">
+                    {m.common.expires} {formatDay(d.expiryDate, locale)}
+                  </span>
+                ) : null}
+                {d.isSensitive ? <Badge tone="amber">🔒</Badge> : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {canUpload ? (
+        <ActionForm action={uploadDocumentAction} submitLabel={m.common.upload} resetOnSuccess className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+          <input type="hidden" name="ownerType" value={ownerType} />
+          <input type="hidden" name="ownerId" value={ownerId} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <SelectField name="docType" label={m.documents.docType} options={types.map((t) => ({ value: t, label: m.documents.types[t] }))} />
+            <DateField name="expiryDate" label={m.documents.expiryDate} />
+          </div>
+          <FileField name="file" label={m.documents.file} required />
+          <CheckboxField name="isSensitive" label={m.documents.sensitive} />
+        </ActionForm>
+      ) : null}
+    </Card>
+  );
+}
