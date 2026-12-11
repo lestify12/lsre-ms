@@ -53,7 +53,7 @@ export async function logActivity(
         userId: user.id,
         subject: input.subject ?? null,
         body: input.body ?? null,
-        dueAt: input.dueAt ? new Date(input.dueAt) : null,
+        dueAt: input.dueAt ? dubaiDateTime(input.dueAt) : null,
         completedAt: input.type === "task" ? null : new Date(),
       })
       .returning("id")
@@ -70,4 +70,13 @@ export async function completeActivity(user: CurrentUser, activityId: string) {
     .where("userId", "=", user.id)
     .where("completedAt", "is", null)
     .execute();
+}
+
+/** A date-time from a form. Without a zone (datetime-local fields) it is Dubai time (UTC+4, no daylight saving). */
+export function dubaiDateTime(value: string): Date {
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  if (hasZone) return new Date(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return new Date(`${value}T00:00:00+04:00`);
+  const withSeconds = /T\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
+  return new Date(`${withSeconds}+04:00`);
 }

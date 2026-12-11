@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { MobileTabs } from "@/components/mobile-tabs";
+import { ServiceWorker } from "@/components/service-worker";
 import { SidebarNav, type NavItem } from "@/components/sidebar-nav";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
@@ -11,7 +13,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Suspense fallback={<aside className="hidden h-screen w-64 shrink-0 border-e border-slate-200 bg-white lg:block" />}>
         <Sidebar />
       </Suspense>
-      <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:pb-6">{children}</main>
+      <Suspense fallback={null}>
+        <Tabs />
+      </Suspense>
+      <ServiceWorker />
     </div>
   );
 }
@@ -22,6 +28,7 @@ async function Sidebar() {
   const base = `/${locale}`;
   const items: NavItem[] = [
     { href: base, label: m.nav.dashboard },
+    { href: `${base}/today`, label: m.nav.today },
     { href: `${base}/leads`, label: m.nav.leads },
     { href: `${base}/contacts`, label: m.nav.contacts },
     { href: `${base}/deals`, label: m.nav.deals },
@@ -29,7 +36,7 @@ async function Sidebar() {
     { href: `${base}/projects`, label: m.nav.projects },
     { href: `${base}/developers`, label: m.nav.developers },
   ].filter((item) => {
-    if (item.href.endsWith("/leads")) return can(user, "manageLeads");
+    if (item.href.endsWith("/leads") || item.href.endsWith("/today")) return can(user, "manageLeads");
     if (item.href.endsWith("/contacts")) return can(user, "manageContacts");
     if (item.href.endsWith("/deals")) return can(user, "manageDeals") || can(user, "manageCommissions");
     return true;
@@ -41,6 +48,9 @@ async function Sidebar() {
   }
   if (can(user, "viewReports")) {
     items.push({ href: `${base}/reports`, label: m.nav.reports, section: m.nav.office });
+  }
+  if (can(user, "viewAnalytics")) {
+    items.push({ href: `${base}/analytics`, label: m.nav.analytics, section: m.nav.office });
   }
   if (can(user, "requestExport")) {
     items.push({ href: `${base}/exports`, label: m.nav.exports, section: m.nav.office });
@@ -56,4 +66,22 @@ async function Sidebar() {
     items.push({ href: `${base}/admin/audit`, label: m.nav.auditLog, section: m.nav.admin });
   }
   return <SidebarNav items={items} userName={user.fullName} roleLabel={m.enums.userRole[user.role]} />;
+}
+
+/** Phone tab bar for people who work leads; everyone else uses the menu. */
+async function Tabs() {
+  const user = await requireUser();
+  if (!can(user, "manageLeads")) return null;
+  const { locale, m } = await getI18n();
+  const base = `/${locale}`;
+  return (
+    <MobileTabs
+      items={[
+        { href: `${base}/today`, label: m.nav.today },
+        { href: `${base}/leads`, label: m.nav.leads },
+        { href: `${base}/contacts`, label: m.nav.contacts },
+        { href: `${base}/deals`, label: m.nav.deals },
+      ]}
+    />
+  );
 }
