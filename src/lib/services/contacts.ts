@@ -64,7 +64,7 @@ export async function searchContacts(user: CurrentUser, q: string, limit = 10) {
 }
 
 /** Latest KYC check status per contact, with approved-but-expired shown as expired. */
-function kycStatusSelect() {
+export function kycStatusSelect() {
   return sql<KycStatus | null>`(
     select case when k.status = 'approved' and k.valid_until < current_date then 'expired' else k.status::text end
       from kyc_checks k where k.contact_id = contacts.id order by k.created_at desc limit 1)`;

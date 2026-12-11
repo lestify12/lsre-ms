@@ -142,14 +142,16 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function DescriptionList({ items }: { items: { label: ReactNode; value: ReactNode }[] }) {
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((item, i) => (
-        <div key={i} className="min-w-0">
-          <dt className="text-xs font-medium text-slate-500">{item.label}</dt>
-          <dd className="mt-0.5 break-words text-sm text-slate-900">{item.value ?? "—"}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="@container">
+      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 @xs:grid-cols-2 @2xl:grid-cols-3">
+        {items.map((item, i) => (
+          <div key={i} className="min-w-0">
+            <dt className="text-xs font-medium text-slate-500">{item.label}</dt>
+            <dd className="mt-0.5 break-words text-sm text-slate-900">{item.value ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
