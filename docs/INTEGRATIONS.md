@@ -1,0 +1,76 @@
+# Integrations
+
+How LSRE-MS talks to the outside world. Everything here is off until its token is set in the environment.
+
+## Portal feeds (Property Finder, Bayut, Dubizzle, our website)
+
+Portals pull an XML feed from us on their own schedule.
+
+```
+GET {PUBLIC_BASE_URL}/api/feeds/{portal}?token={FEED_TOKEN}
+```
+
+`portal` is one of `property_finder`, `bayut`, `dubizzle`, `website`. A wrong portal or token returns 404.
+
+**What goes in a feed:** listings that a listing coordinator has published to that portal (listing page →
+Portals card), that are **active**, and whose **advertising permit** and **Form A** have not expired. A
+listing needs at least one photo before it can be published. Each item carries the permit number, price in
+AED, property details, English and Arabic title and description, the listing agent with their BRN, and photo
+links (`/api/media/{id}`, public only while the listing is active).
+
+**Publish status:** `pending` until the portal next pulls the feed, then `published` with the time of the pull.
+Taking a listing off the market unpublishes it straight away. The daily job (`npm run job:daily`) also
+unpublishes anything whose permit or Form A has expired.
+
+**Before go-live:** the XML uses one generic layout for every portal. Each portal's current feed
+specification (field names, property type codes, location IDs, the permit QR code requirement) must be
+confirmed with its account manager, and `feedXml` in `src/lib/services/portals.ts` adjusted per portal.
+Do not scrape portal websites.
+
+## Inbound leads
+
+Portals, the website and ad platforms (Meta and Google lead forms) send leads to one endpoint, usually through
+a connector such as Zapier or Make.
+
+```
+POST {PUBLIC_BASE_URL}/api/leads/inbound
+Authorization: Bearer {LEAD_WEBHOOK_TOKEN}
+Content-Type: application/json
+```
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `name` | yes | Up to 200 characters |
+| `phone` / `email` | one of them | Matched against existing contacts; a new contact is created if none matches |
+| `source` | yes | `property_finder`, `bayut`, `dubizzle`, `website`, `meta_ads`, `google_ads`, `whatsapp`, `walk_in`, `referral`, `developer_event`, `existing_client`, `other` |
+| `type` | no | `secondary_buyer` (default), `secondary_seller`, `offplan_buyer`, `investor` |
+| `reference` | no | The sender's lead ID. A second lead with the same `source` and `reference` is ignored |
+| `listing_reference` | no | Our listing reference (`L-000123`): the lead goes to that listing's agent |
+| `team_id` | no | Team to route to when there is no listing reference |
+| `budget_max`, `bedrooms` | no | Numbers |
+| `message` | no | The enquiry text, shown on the lead |
+
+Responses: `201 {"status":"created","lead_id":…}`, `200 {"status":"duplicate"}`, `401` bad token,
+`422` invalid fields (with `issues`).
+
+Routing: listing reference → that listing's agent; otherwise the next agent of `team_id` in turn; otherwise
+the lead pool.
+
+## CSV lead import
+
+Admins, management and sales managers can upload a CSV in **Leads → Import**, with the same columns as the
+webhook fields above (header row first). Sales managers import into their own team. Each row is handled on its
+own, so one bad row does not stop the rest; the result lists created, reused, duplicate and failed rows.
+
+## WhatsApp
+
+Log-only for now. Contact and lead pages have a WhatsApp button that opens the chat on the agent's phone
+(`wa.me`) and a form to log a short summary of the conversation. There is no WhatsApp Business API connection,
+so messages are not sent or stored automatically.
+
+## Not connected (by decision)
+
+- **Accounting / invoicing:** cancelled for now. Commission is tracked as received in LSRE-MS; invoices stay in
+  the accounting system.
+- **Sanctions screening provider:** compliance screens manually and records the result and reference on the
+  KYC review.

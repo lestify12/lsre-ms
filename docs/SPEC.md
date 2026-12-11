@@ -122,6 +122,7 @@ One deal = one transaction. Two types share a common structure.
 - Reports: commission pipeline (expected vs received), per agent, per team, per developer, aging of unpaid developer commissions.
 
 ### 3.8 Invoicing and VAT
+*Not being built for now (decided in phase 2). Invoices stay in the accounting system; LSRE-MS records commission received.*
 - Tax invoices meeting FTA (Federal Tax Authority) requirements: our TRN, client TRN if any, sequential number, date, VAT at 5% on commission.
 - Invoice types: commission to developer, commission to buyer/seller, co-broker invoice.
 - Credit notes for cancellations.
@@ -167,11 +168,11 @@ Approval requests with requester, approver, status and comments for:
 | System | Purpose | Phase |
 |---|---|---|
 | Microsoft 365 / Google Workspace | Single sign-on | 1 |
-| Property Finder, Bayut, Dubizzle | Publish listings; receive leads | 1–2 |
-| WhatsApp Business API | Log and send messages | 2 |
-| Zoho Books / Xero | Invoices and payments | 2 |
+| Property Finder, Bayut, Dubizzle | Publish listings (XML feeds); receive leads (webhook, CSV) | 2 |
+| WhatsApp | Click-to-chat and logged summaries; Business API later | 2 |
+| Zoho Books / Xero | Invoices and payments | Cancelled for now |
 | DLD / Dubai REST APIs | Permit, title deed and Oqood lookups, where access is granted | 3 |
-| Sanctions screening provider | Automated sanctions/PEP screening | 2 |
+| Sanctions screening provider | Automated sanctions/PEP screening | Not planned: screened manually |
 | Meta / Google lead ads | Lead capture | 2 |
 
 ## 5. Non-functional requirements
@@ -197,13 +198,13 @@ Approval requests with requester, approver, status and comments for:
 Users/roles/SSO, contacts + KYC, leads + activity + assignment, properties and listings with Form A and permit, developers/projects/inventory/payment plans, deals (both types) with stages and gates, commissions and splits, documents, audit log, basic dashboards, Arabic/English.
 
 **Phase 2**
-Portal feeds and lead import, WhatsApp, invoices + accounting sync, payout batches, approvals for all listed cases, sanctions screening provider, AML reports, full reporting.
+Portal feeds and lead import (webhook and CSV), WhatsApp click-to-chat and logging, payout batches, approvals for all listed cases, approved and watermarked contact exports, full reporting. Dropped from phase 2 by decision: invoices and accounting sync, automated sanctions screening (compliance screens manually), WhatsApp Business API. Integration details: [INTEGRATIONS.md](INTEGRATIONS.md).
 
 **Phase 3**
 DLD integrations, agent mobile app, investor portal (clients see their off-plan payment schedule and documents), analytics.
 
 ## 8. Open questions for the team
-1. Accounting system: Zoho Books, Xero or other?
+1. Accounting system: Zoho Books, Xero or other? (Invoicing is on hold.)
 2. Agent commission structure: fixed tiers, or per-deal negotiation? Do listing agent and lead source get a share?
 3. Do we hold Form F deposit cheques in our office, or does the seller's side hold them?
 4. How many agents and teams, and is lead routing by community, language or round-robin?
