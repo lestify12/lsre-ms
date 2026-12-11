@@ -251,7 +251,7 @@ export async function createListing(
   });
 }
 
-async function loadEditable(user: CurrentUser, listingId: string) {
+export async function loadEditable(user: CurrentUser, listingId: string) {
   const listing = await getDb().selectFrom("listings").selectAll().where("id", "=", listingId).executeTakeFirst();
   if (!listing) throw new DomainError("not_found");
   if (!can(user, "manageAnyListing") && listing.listingAgentId !== user.id) throw new DomainError("forbidden");
@@ -280,7 +280,7 @@ export async function updateListing(
 }
 
 /** Active listings need a signed, unexpired Form A and an unexpired DLD advertising permit. */
-function assertPublishable(l: {
+export function assertPublishable(l: {
   sellerAgreementSignedOn: string | null;
   sellerAgreementExpiry: string | null;
   permitNumber: string | null;
@@ -299,6 +299,15 @@ export async function changeListingStatus(user: CurrentUser, listingId: string, 
   if (status === "active") assertPublishable(existing);
   await withActor(user, async (trx) => {
     await trx.updateTable("listings").set({ status, updatedAt: new Date() }).where("id", "=", listingId).execute();
+    if (status !== "active") {
+      // Off every portal straight away (the feed would leave it out at the next pull anyway).
+      await trx
+        .updateTable("listingPublications")
+        .set({ status: "unpublished", lastError: `listing ${status}` })
+        .where("listingId", "=", listingId)
+        .where("status", "in", ["pending", "published"])
+        .execute();
+    }
     await audit(trx, user, "update", "listing", listingId, { old: { status: existing.status }, new: { status } });
   });
 }

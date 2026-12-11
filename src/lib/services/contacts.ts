@@ -9,9 +9,10 @@ import type {
   RiskRating,
   ScreeningResult,
 } from "../db-types";
-import { audit, getDb, withActor } from "../db";
-import { can, canSeeOwnedRecord, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
+import { audit, getDb, withActor, type Trx } from "../db";
+import { can, canSeeOwnedRecord, decidesDirectly, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
+import { requestApproval, type ApprovalContext } from "./approvals";
 import { storeDocument } from "./documents";
 
 const PAGE_SIZE = 50;
@@ -143,7 +144,7 @@ function normalisePhone(phone?: string) {
 }
 
 /** Existing contacts (across the whole company) sharing a phone or email. Names only. */
-async function findPossibleDuplicates(input: { primaryPhone?: string; whatsappPhone?: string; email?: string }, excludeId?: string) {
+export async function findPossibleDuplicates(input: { primaryPhone?: string; whatsappPhone?: string; email?: string }, excludeId?: string) {
   const phones = [normalisePhone(input.primaryPhone), normalisePhone(input.whatsappPhone)].filter(
     (p): p is string => !!p && p.length >= 7,
   );
@@ -211,18 +212,33 @@ export async function updateContact(user: CurrentUser, id: string, input: Contac
   });
 }
 
-/** Managers and admins move a contact to another agent. */
-export async function reassignContact(user: CurrentUser, id: string, ownerUserId: string) {
+/** Gives a client to another agent. Moving a client to another team needs management approval unless management does it. */
+export async function reassignContact(user: CurrentUser, id: string, ownerUserId: string): Promise<"applied" | "pending_approval"> {
   if (!can(user, "assignLeads")) throw new DomainError("forbidden");
   const existing = await getContact(user, id);
   if (!existing) throw new DomainError("not_found");
-  await withActor(user, async (trx) => {
-    await trx.updateTable("contacts").set({ ownerUserId, updatedAt: new Date() }).where("id", "=", id).execute();
-    await audit(trx, user, "update", "contact", id, {
-      old: { ownerUserId: existing.ownerUserId },
-      new: { ownerUserId },
-    });
+  if (!canSeeOwnedRecord(user, existing.ownerUserId, existing.ownerTeamId, "write")) throw new DomainError("forbidden");
+  const target = await getDb().selectFrom("users").select(["id", "teamId", "fullName", "isActive"]).where("id", "=", ownerUserId).executeTakeFirst();
+  if (!target?.isActive) throw new DomainError("invalid_reference");
+  return withActor(user, async (trx) => {
+    if (target.teamId !== existing.ownerTeamId && !decidesDirectly(user)) {
+      await requestApproval(trx, user, {
+        kind: "cross_team_reassign",
+        entityType: "contact",
+        entityId: id,
+        payload: { summary: `${existing.fullName} → ${target.fullName}`, link: `/contacts/${id}`, teamId: existing.ownerTeamId, entity: "contact", toUserId: target.id },
+      });
+      return "pending_approval";
+    }
+    await reassignContactNow(trx, user, id, ownerUserId);
+    return "applied";
   });
+}
+
+export async function reassignContactNow(trx: Trx, user: CurrentUser, id: string, ownerUserId: string) {
+  const existing = await trx.selectFrom("contacts").select("ownerUserId").where("id", "=", id).executeTakeFirstOrThrow();
+  await trx.updateTable("contacts").set({ ownerUserId, updatedAt: new Date() }).where("id", "=", id).execute();
+  await audit(trx, user, "update", "contact", id, { old: { ownerUserId: existing.ownerUserId }, new: { ownerUserId } });
 }
 
 // ---------------------------------------------------------------------------
@@ -369,7 +385,11 @@ export async function requestKyc(
   });
 }
 
-/** Compliance records screening results and approves or rejects. Database rules enforce EDD and sanctions. */
+/**
+ * Compliance records screening results and approves or rejects. Database rules enforce EDD and sanctions.
+ * Approving a high-risk client or a PEP needs senior management sign-off: the review is saved, the check stays
+ * pending, and it is approved when management approves the request. Returns whether that happened.
+ */
 export async function reviewKyc(
   user: CurrentUser,
   kycId: string,
@@ -388,11 +408,13 @@ export async function reviewKyc(
   },
 ) {
   if (!can(user, "reviewKyc")) throw new DomainError("forbidden");
-  await withActor(user, async (trx) => {
+  return withActor(user, async (trx): Promise<"applied" | "pending_approval"> => {
     const existing = await trx.selectFrom("kycChecks").selectAll().where("id", "=", kycId).executeTakeFirst();
     if (!existing) throw new DomainError("not_found");
+    if (existing.status !== "pending") throw new DomainError("approval_decided");
+    const needsSignOff = input.decision === "approved" && (input.risk === "high" || input.isPep);
     const values = {
-      status: input.decision,
+      status: needsSignOff ? ("pending" as const) : input.decision,
       cddLevel: input.cddLevel,
       risk: input.risk,
       isPep: input.isPep,
@@ -410,9 +432,44 @@ export async function reviewKyc(
     await trx.updateTable("kycChecks").set(values).where("id", "=", kycId).execute();
     await audit(trx, user, "update", "kyc_check", kycId, {
       old: { status: existing.status },
-      new: { status: input.decision, risk: input.risk, sanctionsResult: input.sanctionsResult },
+      new: { status: values.status, risk: input.risk, isPep: input.isPep, sanctionsResult: input.sanctionsResult },
     });
+    if (!needsSignOff) return "applied";
+    // Check the approval would be valid now, so the reviewer hears about EDD or sanctions problems straight away.
+    await trx.updateTable("kycChecks").set({ status: "approved" }).where("id", "=", kycId).execute();
+    await trx.updateTable("kycChecks").set({ status: "pending" }).where("id", "=", kycId).execute();
+    const contact = await trx
+      .selectFrom("contacts")
+      .leftJoin("users", "users.id", "contacts.ownerUserId")
+      .select(["contacts.id", "contacts.fullName", "users.teamId"])
+      .where("contacts.id", "=", existing.contactId)
+      .executeTakeFirstOrThrow();
+    await requestApproval(trx, user, {
+      kind: "high_risk_kyc",
+      entityType: "kyc_check",
+      entityId: kycId,
+      payload: {
+        summary: `${contact.fullName} · ${input.isPep ? "PEP" : ""}${input.isPep && input.risk === "high" ? " · " : ""}${input.risk === "high" ? "high risk" : ""}`,
+        link: `/contacts/${contact.id}`,
+        teamId: contact.teamId,
+        risk: input.risk,
+        isPep: input.isPep,
+      },
+      note: input.notes ?? null,
+    });
+    return "pending_approval";
   });
+}
+
+/** Senior management's decision on a high-risk or PEP client. Withdrawing the request leaves the check pending. */
+export async function applyHighRiskKyc(ctx: ApprovalContext) {
+  const check = await ctx.trx.selectFrom("kycChecks").select(["id", "status", "notes"]).where("id", "=", ctx.entityId).executeTakeFirst();
+  if (!check || check.status !== "pending") return;
+  const cancelled = ctx.decider.id === ctx.requester.id && !ctx.approved;
+  if (cancelled) return;
+  const status = ctx.approved ? "approved" : "rejected";
+  await ctx.trx.updateTable("kycChecks").set({ status }).where("id", "=", check.id).execute();
+  await audit(ctx.trx, ctx.decider, "update", "kyc_check", check.id, { old: { status: "pending" }, new: { status, seniorSignOff: ctx.decider.id } });
 }
 
 /** Pending KYC requests for the compliance queue. */

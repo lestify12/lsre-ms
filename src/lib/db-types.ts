@@ -492,6 +492,7 @@ export interface Leads {
   communityIds: Generated<string[]>;
   contactId: string;
   createdAt: Generated<Timestamp>;
+  enquiry: string | null;
   finance: FinanceType | null;
   id: Generated<string>;
   lastActivityAt: Timestamp | null;
@@ -510,9 +511,11 @@ export interface Leads {
 }
 
 export interface ListingMedia {
+  createdAt: Generated<Timestamp>;
   id: Generated<string>;
   kind: Generated<string>;
   listingId: string;
+  mimeType: Generated<string>;
   sortOrder: Generated<number>;
   storageKey: string;
 }
@@ -531,6 +534,8 @@ export interface ListingPublications {
   lastSyncedAt: Timestamp | null;
   listingId: string;
   portal: Portal;
+  requestedAt: Generated<Timestamp>;
+  requestedBy: string | null;
   status: Generated<PublicationStatus>;
 }
 
@@ -580,6 +585,8 @@ export interface PayoutBatches {
   createdBy: string | null;
   id: Generated<string>;
   paidAt: Timestamp | null;
+  paidBy: string | null;
+  paymentReference: string | null;
   periodLabel: string;
 }
 

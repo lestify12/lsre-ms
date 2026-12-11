@@ -1,5 +1,6 @@
 import type { Tone } from "@/components/ui";
 import type {
+  ApprovalStatus,
   CommissionStatus,
   DealStage,
   InventoryStatus,
@@ -7,6 +8,7 @@ import type {
   LeadStatus,
   ListingStatus,
   PaymentStatus,
+  PublicationStatus,
   RiskRating,
 } from "./db-types";
 
@@ -32,3 +34,12 @@ export const paymentTone = (s: PaymentStatus): Tone =>
 
 export const commissionTone = (s: CommissionStatus): Tone =>
   s === "received" ? "green" : s === "invoiced" || s === "eligible" ? "amber" : s === "written_off" ? "red" : "gray";
+
+export const approvalTone = (s: ApprovalStatus): Tone =>
+  s === "approved" ? "green" : s === "rejected" ? "red" : s === "pending" ? "amber" : "gray";
+
+export const publicationTone = (s: PublicationStatus): Tone =>
+  s === "published" ? "green" : s === "pending" ? "amber" : s === "error" ? "red" : "gray";
+
+export const payoutBatchTone = (s: "pending_approval" | "approved" | "rejected" | "paid"): Tone =>
+  s === "paid" ? "green" : s === "approved" ? "teal" : s === "rejected" ? "red" : "amber";

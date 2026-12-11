@@ -71,7 +71,11 @@ export function ActionForm({
         }}
       >
         {state.status === "error" && !inline ? <FormError state={state} /> : null}
-        {state.status === "success" && (state.message ?? successMessage) ? <Alert tone="green">{state.message ?? successMessage}</Alert> : null}
+        {state.status === "success" && state.notice === "pending_approval" ? (
+          <Alert tone="amber">{m.approvals.sentForApproval}</Alert>
+        ) : state.status === "success" && (state.message ?? successMessage) ? (
+          <Alert tone="green"><span className="whitespace-pre-line">{state.message ?? successMessage}</span></Alert>
+        ) : null}
         {children}
         {submitLabel ? (
           <div className={inline ? "" : "flex justify-end"}>
@@ -237,7 +241,21 @@ export function CheckboxField({
   );
 }
 
-export function FileField({ name, label, hint, required, accept }: { name: string; label: ReactNode; hint?: ReactNode; required?: boolean; accept?: string }) {
+export function FileField({
+  name,
+  label,
+  hint,
+  required,
+  accept,
+  multiple,
+}: {
+  name: string;
+  label: ReactNode;
+  hint?: ReactNode;
+  required?: boolean;
+  accept?: string;
+  multiple?: boolean;
+}) {
   return (
     <Field name={name} label={label} hint={hint} required={required}>
       {(id) => (
@@ -246,6 +264,7 @@ export function FileField({ name, label, hint, required, accept }: { name: strin
           name={name}
           type="file"
           accept={accept}
+          multiple={multiple}
           className="block w-full text-sm text-slate-700 file:me-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
         />
       )}

@@ -25,7 +25,8 @@ import { Alert, Badge, Card, DescriptionList, Empty, PageHeader, Table, Td, Th, 
 import { fmt } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { canAccessDeal } from "@/lib/services/access";
-import { can } from "@/lib/auth/permissions";
+import { pendingApprovalsFor } from "@/lib/services/approvals";
+import { can, decidesDirectly } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import type { DealStage } from "@/lib/db-types";
 import { allowedNextStages, EXIT_STAGE, KYC_GATED_STAGES, STAGE_FLOW, TERMINAL_STAGES } from "@/lib/domain/deal-stages";
@@ -73,6 +74,11 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
   const isClosed = TERMINAL_STAGES.includes(deal.stage);
   const canEdit = can(user, "manageDeals") && canWrite && !isClosed;
   const canPay = can(user, "recordPayments") && canWrite;
+  const [pendingSplits, pendingDiscounts] = await Promise.all([
+    pendingApprovalsFor("commission", commissions.map((c) => c.id)),
+    pendingApprovalsFor("deal", [deal.id]),
+  ]);
+  const canChangeSplits = decidesDirectly(user) || (can(user, "manageDeals") && canWrite);
   const canFinance = can(user, "manageCommissions") && canWrite;
   const flow = STAGE_FLOW[deal.dealType];
   const currentIndex = flow.indexOf(deal.stage);
@@ -330,7 +336,12 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                         </tbody>
                       </table>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {can(user, "approveSplits") && c.status !== "written_off" ? (
+                        {pendingSplits.some((p) => p.entityId === c.id) ? (
+                          <div className="w-full">
+                            <Alert tone="amber">{m.approvals.splitChangePending}</Alert>
+                          </div>
+                        ) : null}
+                        {canChangeSplits && c.status !== "written_off" && !pendingSplits.some((p) => p.entityId === c.id) && !c.splits.some((s) => s.payoutStatus === "approved" || s.payoutStatus === "paid") ? (
                           <details className="w-full rounded-md border border-slate-200 p-2">
                             <summary className="cursor-pointer text-sm text-teal-700">{m.deals.editSplits}</summary>
                             <div className="mt-2">
@@ -359,6 +370,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                                     ))}
                                 </div>
                                 <p className="text-xs text-slate-500">{m.deals.splitsHint}</p>
+                                {!decidesDirectly(user) ? <p className="text-xs text-amber-800">{m.approvals.needsApprovalHint}</p> : null}
                               </ActionForm>
                             </div>
                           </details>
@@ -388,7 +400,12 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 })}
               </div>
             )}
-            {canEdit ? (
+            {pendingDiscounts.length > 0 ? (
+              <div className="mt-4">
+                <Alert tone="amber">{m.approvals.discountPending}</Alert>
+              </div>
+            ) : null}
+            {canEdit && pendingDiscounts.length === 0 ? (
               <details className="mt-4 rounded-md border border-slate-200 p-3" open={commissions.length === 0}>
                 <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.deals.addCommission}</summary>
                 <div className="mt-3">

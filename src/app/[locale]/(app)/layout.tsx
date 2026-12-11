@@ -3,6 +3,7 @@ import { SidebarNav, type NavItem } from "@/components/sidebar-nav";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { getI18n } from "@/i18n/server";
+import { countToDecide } from "@/lib/services/approvals";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -33,6 +34,17 @@ async function Sidebar() {
     if (item.href.endsWith("/deals")) return can(user, "manageDeals") || can(user, "manageCommissions");
     return true;
   });
+  const toDecide = await countToDecide(user);
+  items.push({ href: `${base}/approvals`, label: toDecide > 0 ? `${m.nav.approvals} (${toDecide})` : m.nav.approvals, section: m.nav.office });
+  if (can(user, "managePayouts") || can(user, "approvePayouts")) {
+    items.push({ href: `${base}/payouts`, label: m.nav.payouts, section: m.nav.office });
+  }
+  if (can(user, "viewReports")) {
+    items.push({ href: `${base}/reports`, label: m.nav.reports, section: m.nav.office });
+  }
+  if (can(user, "requestExport")) {
+    items.push({ href: `${base}/exports`, label: m.nav.exports, section: m.nav.office });
+  }
   if (can(user, "manageUsers")) {
     items.push({ href: `${base}/admin/users`, label: m.nav.users, section: m.nav.admin });
     items.push({ href: `${base}/admin/teams`, label: m.nav.teams, section: m.nav.admin });

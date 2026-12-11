@@ -36,11 +36,26 @@ const rules = {
   viewProjects: ALL,
   manageDeals: ["admin", "management", "sales_manager", "agent"],
   manageCommissions: ["admin", "management", "finance"],
-  approveSplits: ["admin", "management"],
   recordPayments: ["admin", "management", "sales_manager", "agent", "finance"],
+  // Approvals. Sales managers decide only on their own team's deals; nobody decides on their own request.
+  approveDealChanges: ["admin", "management", "sales_manager"],
+  approvePayouts: ["admin", "management"],
+  approveReassign: ["admin", "management"],
+  approveHighRiskKyc: ["admin", "management"],
+  approveExports: ["admin", "management"],
+  managePayouts: ["admin", "finance"],
+  requestExport: ["admin", "management", "sales_manager", "compliance"],
+  viewReports: ["admin", "management", "sales_manager", "finance", "compliance"],
+  importLeads: ["admin", "management", "sales_manager"],
+  publishListings: ["admin", "management", "listing_coordinator"],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export type Permission = keyof typeof rules;
+
+/** Management and admin make these changes directly; everyone else asks for approval. */
+export function decidesDirectly(user: Pick<CurrentUser, "role">): boolean {
+  return user.role === "admin" || user.role === "management";
+}
 
 export function can(user: Pick<CurrentUser, "role">, permission: Permission): boolean {
   return (rules[permission] as readonly UserRole[]).includes(user.role);

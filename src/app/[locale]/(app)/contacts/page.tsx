@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Pager } from "@/components/pager";
 import { Badge, Card, Empty, LinkButton, NoAccess, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { countryName } from "@/lib/countries";
 import type { ContactKind } from "@/lib/db-types";
@@ -24,7 +25,19 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
 
   return (
     <>
-      <PageHeader title={m.contacts.title} actions={<LinkButton href={`${base}/new`}>{m.contacts.new}</LinkButton>} />
+      <PageHeader
+        title={m.contacts.title}
+        actions={
+          <>
+            {can(user, "requestExport") ? (
+              <LinkButton href={`/${locale}/exports?${new URLSearchParams({ ...(q ? { q } : {}), ...(kind ? { kind } : {}) })}`} variant="secondary">
+                {m.exports.exportThese}
+              </LinkButton>
+            ) : null}
+            <LinkButton href={`${base}/new`}>{m.contacts.new}</LinkButton>
+          </>
+        }
+      />
       <Card>
         <form className="mb-4 flex flex-wrap items-end gap-3" action={base}>
           <input

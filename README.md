@@ -3,6 +3,7 @@
 Internal real estate management system for our Dubai brokerage (secondary sales and off-plan sales).
 
 - [`docs/SPEC.md`](docs/SPEC.md): functional spec: roles, modules, deal stages, compliance rules, phases, open questions.
+- [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md): portal feeds, inbound lead webhook, CSV import, WhatsApp.
 - [`db/migrations/`](db/migrations): PostgreSQL 16 schema, applied in order.
 
 ## What's in phase 1
@@ -18,6 +19,20 @@ Internal real estate management system for our Dubai brokerage (secondary sales 
 | Compliance | Cash and virtual-asset payments at or above the AML threshold create a goAML report task. Expiring IDs and permits appear on the dashboard. Every change is in the audit log. |
 | Admin | Users, teams, commission tiers, fees and thresholds (with effective dates and history), company details, audit log viewer. |
 | Languages | English and Arabic (right-to-left). |
+
+## What's in phase 2
+
+| Area | What it does |
+| --- | --- |
+| Approvals | One queue for commission discounts, split changes, payout batches, moving a lead or client to another team, high-risk or PEP clients, and contact exports. Nothing changes until someone other than the requester approves. Sales managers decide discounts and split changes for their team; management decides the rest. |
+| Payouts | Finance groups payable splits (commission received) into a batch, management approves it, finance marks it paid with a payment reference. Statement download per batch. |
+| Exports | Contact exports need management approval, can be downloaded once within 7 days, carry the user's name and time, and never include ID numbers or KYC details. Agents can't export. |
+| Portals | Publish listings to Property Finder, Bayut, Dubizzle and the website through XML feeds, with listing photos. Expired permits or Form As drop out automatically. |
+| Lead intake | Inbound webhook and CSV import, matched to existing contacts, duplicates skipped, listing enquiries routed to the listing agent. |
+| WhatsApp | Click-to-chat from contacts and leads, with a quick log of what was said. |
+| Reports | Commission pipeline, by agent and team, developer commission aging, revenue by month, leads by source, lead response times, agent ranking, high-risk clients. |
+
+Not built, by decision: invoicing and accounting sync, automated sanctions screening, WhatsApp Business API.
 
 ## Running it locally
 
@@ -60,7 +75,7 @@ Needs Node.js 22+ and PostgreSQL 16.
 | `npm run db:migrate` | Applies new files in `db/migrations/` |
 | `npm run db:seed` | Loads demo data into an empty database (`-- --reset` wipes it first; never in production) |
 | `npm run db:types` | Regenerates `src/lib/db-types.ts` from the database after a migration |
-| `npm run job:daily` | Daily housekeeping: stale leads to the pool, expired listings, expired unit holds, payments now due. Schedule it once a day. |
+| `npm run job:daily` | Daily housekeeping: stale leads to the pool, expired listings, expired unit holds, payments now due, listings that no longer qualify taken off portal feeds. Schedule it once a day. |
 | `npm test` | Unit and integration tests. Integration tests reset the `lsre_test` database (`TEST_DATABASE_URL`). |
 | `npm run test:e2e` | Browser smoke tests against the dev server with dev login and demo data |
 | `npm run typecheck`, `npm run lint` | Type and lint checks |
@@ -73,3 +88,5 @@ Needs Node.js 22+ and PostgreSQL 16.
   users in Admin → Users with the same email addresses.
 - `STORAGE_DIR` holds uploaded documents on the server's disk. Back it up together with the
   database, and keep `DOCUMENT_ENCRYPTION_KEY` safe: sensitive files can't be read without it.
+- Set `PUBLIC_BASE_URL`, `FEED_TOKEN` and `LEAD_WEBHOOK_TOKEN` to turn on portal feeds and inbound leads, and
+  confirm each portal's feed format first (see [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)).

@@ -25,7 +25,7 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
     canAccessLead(user, id, "write"),
     listCommunities(),
     leadAssignmentHistory(id),
-    can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
+    can(user, "assignLeads") ? listAssignableUsers(user, { anyTeam: true }) : Promise.resolve([]),
   ]);
   const inPool = lead.status === "in_pool";
   const isOpen = !["converted", "lost", "in_pool"].includes(lead.status);
@@ -76,6 +76,12 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
                 { label: m.common.createdAt, value: formatDateTime(lead.createdAt, locale) },
               ]}
             />
+            {lead.enquiry ? (
+              <div className="mt-3 border-t border-slate-100 pt-3">
+                <div className="text-xs font-medium text-slate-500">{m.leads.enquiry}</div>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-800">{lead.enquiry}</p>
+              </div>
+            ) : null}
           </Card>
           <Card title={m.leads.requirements}>
             {canEdit ? (
@@ -89,7 +95,7 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
               </fieldset>
             )}
           </Card>
-          <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} />
+          <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} whatsappPhone={lead.whatsappPhone ?? lead.primaryPhone} />
         </div>
         <div className="space-y-6">
           {!inPool && canEdit ? (
