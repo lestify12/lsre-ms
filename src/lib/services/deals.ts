@@ -50,7 +50,7 @@ export function visibleDeals(user: CurrentUser) {
   );
 }
 
-const subjectSelect = sql<string>`coalesce(
+export const subjectSelect = sql<string>`coalesce(
   (select concat_ws(' ', b.name, p.unit_number) from properties p left join buildings b on b.id = p.building_id where p.id = deals.property_id),
   (select concat_ws(' ', pr.name, u.unit_number) from project_units u join projects pr on pr.id = u.project_id where u.id = deals.project_unit_id))`;
 

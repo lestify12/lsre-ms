@@ -68,9 +68,21 @@ Log-only for now. Contact and lead pages have a WhatsApp button that opens the c
 (`wa.me`) and a form to log a short summary of the conversation. There is no WhatsApp Business API connection,
 so messages are not sent or stored automatically.
 
+## Email
+
+Used for investor portal invites and sign-in links only. Messages go into the `mail_outbox` table in the same
+transaction as the change that sends them, then go out over SMTP (`SMTP_URL`, `MAIL_FROM`). A message that fails is
+retried by the daily job, up to 5 attempts; the error is kept on the row.
+
+- Development without `SMTP_URL`: messages are printed to the server log (`[mail] ...`) and marked sent.
+- Production without `SMTP_URL`: messages stay queued and nothing is sent until it is set.
+- Any SMTP service works (Microsoft 365, Google Workspace, Amazon SES in me-central-1). Set SPF and DKIM for the sending domain.
+
 ## Not connected (by decision)
 
 - **Accounting / invoicing:** cancelled for now. Commission is tracked as received in LSRE-MS; invoices stay in
   the accounting system.
 - **Sanctions screening provider:** compliance screens manually and records the result and reference on the
   KYC review.
+- **DLD (Trakheesi, Ejari, Oqood, Dubai REST):** not built until we have DLD API access. Permit numbers, Form A
+  details and Oqood references are entered by hand.

@@ -16,7 +16,7 @@ function collectErrors(page: Page) {
   return errors;
 }
 
-const PAGES = ["", "/leads", "/contacts", "/deals", "/listings", "/projects", "/developers"];
+const PAGES = ["", "/today", "/leads", "/contacts", "/deals", "/listings", "/projects", "/developers"];
 
 for (const locale of ["en", "ar"]) {
   test(`agent pages load (${locale})`, async ({ page }) => {
@@ -53,7 +53,7 @@ test("signed-out users are sent to the login page", async ({ page }) => {
   await expect(page).toHaveURL(/\/en\/login/);
 });
 
-const OFFICE_PAGES = ["/approvals", "/payouts", "/reports", "/exports", "/leads/import"];
+const OFFICE_PAGES = ["/approvals", "/payouts", "/reports", "/analytics", "/exports", "/leads/import"];
 
 for (const locale of ["en", "ar"]) {
   test(`office pages load for management (${locale})`, async ({ page }) => {
@@ -67,3 +67,25 @@ for (const locale of ["en", "ar"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("investor portal: login page loads and the portal needs a client session", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/en/portal");
+  await expect(page).toHaveURL(/\/en\/portal\/login/);
+  await page.fill("input[name=email]", "nobody@example.com");
+  await page.locator("form:has(input[name=email]) button[type=submit]").click();
+  // Same answer whether or not the address has access.
+  await expect(page.getByText(/sign-in link/i).last()).toBeVisible();
+  await page.goto("/en/portal/signin?token=not-a-real-token");
+  await expect(page.locator("main h1")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the app is installable: manifest and service worker are served", async ({ request }) => {
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.status()).toBe(200);
+  expect((await manifest.json()).display).toBe("standalone");
+  const sw = await request.get("/sw.js");
+  expect(sw.status()).toBe(200);
+  expect(sw.headers()["cache-control"]).toContain("no-cache");
+});

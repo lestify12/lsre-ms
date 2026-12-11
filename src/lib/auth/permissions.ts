@@ -47,6 +47,8 @@ const rules = {
   requestExport: ["admin", "management", "sales_manager", "compliance"],
   viewReports: ["admin", "management", "sales_manager", "finance", "compliance"],
   importLeads: ["admin", "management", "sales_manager"],
+  manageClientPortal: ["admin", "management", "sales_manager", "agent"],
+  viewAnalytics: ["admin", "management", "sales_manager"],
   publishListings: ["admin", "management", "listing_coordinator"],
 } as const satisfies Record<string, readonly UserRole[]>;
 

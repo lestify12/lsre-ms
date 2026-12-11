@@ -97,6 +97,7 @@ export async function listDocuments(ownerType: DocumentOwnerType, ownerId: strin
       "documents.fileName",
       "documents.sizeBytes",
       "documents.isSensitive",
+      "documents.sharedWithClient",
       "documents.expiryDate",
       "documents.uploadedAt",
       "users.fullName as uploadedByName",

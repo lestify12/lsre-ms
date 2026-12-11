@@ -7,9 +7,12 @@
  * - releases off-plan unit holds that ran out
  * - marks scheduled payments that are now due
  * - takes listings off the portal feeds when they no longer qualify
+ * - retries queued email (portal invites and sign-in links) and drops expired portal links and sessions
  */
 import { getDb } from "@/lib/db";
 import { todayInDubai } from "@/lib/format";
+import { sendPendingMail } from "@/lib/mail";
+import { purgeExpiredPortalTokens } from "@/lib/services/client-portal";
 import { reclaimStaleLeads } from "@/lib/services/leads";
 import { expireListings } from "@/lib/services/listings";
 import { unpublishInvalid } from "@/lib/services/portals";
@@ -28,6 +31,8 @@ async function main() {
     .where("status", "=", "scheduled")
     .where("dueDate", "<=", todayInDubai())
     .executeTakeFirst();
+  const mail = await sendPendingMail(100);
+  const portal = await purgeExpiredPortalTokens();
   console.log(
     JSON.stringify({
       job: "daily",
@@ -37,6 +42,10 @@ async function main() {
       unitHoldsReleased: holds,
       portalListingsUnpublished: unpublished,
       paymentsNowDue: Number(due.numUpdatedRows),
+      mailSent: mail.sent,
+      mailFailed: mail.failed,
+      portalLinksPurged: portal.links,
+      portalSessionsPurged: portal.sessions,
       ms: Date.now() - started,
     }),
   );

@@ -42,6 +42,9 @@ export const ERROR_CODES = [
   "import_empty",
   "listing_not_active",
   "listing_needs_photos",
+  "portal_needs_deal",
+  "sensitive_not_shared",
+  "portal_link_invalid",
   "file_too_large",
   "file_required",
 ] as const;

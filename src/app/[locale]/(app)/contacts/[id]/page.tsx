@@ -40,6 +40,7 @@ import {
 import { pendingApprovalsFor } from "@/lib/services/approvals";
 import { listAssignableUsers } from "@/lib/services/users";
 import { dealTone, kycTone, leadTone, riskTone } from "@/lib/tones";
+import { PortalAccessCard } from "@/components/records/portal-access-card";
 import { ContactFields } from "../contact-fields";
 
 /** KYC checks of this client waiting for senior management sign-off. */
@@ -241,6 +242,16 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             </Card>
           ) : null}
           <ActivityCard target={{ contactId: contact.id }} m={m} locale={locale} canLog={canEdit} whatsappPhone={contact.whatsappPhone ?? contact.primaryPhone} />
+          {deals.length > 0 || can(user, "manageClientPortal") ? (
+            <PortalAccessCard
+              contactId={contact.id}
+              defaultEmail={contact.email}
+              hasDeal={deals.some((d) => d.role === "buyer" || d.role === "seller")}
+              canManage={can(user, "manageClientPortal") && canWrite}
+              m={m}
+              locale={locale}
+            />
+          ) : null}
           <DocumentsCard
             ownerType="contact"
             ownerId={contact.id}
@@ -248,6 +259,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             locale={locale}
             canUpload={canEdit}
             showSensitive={canWrite}
+            canShare={can(user, "manageClientPortal") && canWrite}
             types={["emirates_id", "passport", "visa", "trade_licence", "title_deed", "other"]}
           />
         </div>

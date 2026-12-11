@@ -3,7 +3,7 @@
 Internal real estate management system for our Dubai brokerage (secondary sales and off-plan sales).
 
 - [`docs/SPEC.md`](docs/SPEC.md): functional spec: roles, modules, deal stages, compliance rules, phases, open questions.
-- [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md): portal feeds, inbound lead webhook, CSV import, WhatsApp.
+- [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md): portal feeds, inbound lead webhook, CSV import, WhatsApp, email.
 - [`db/migrations/`](db/migrations): PostgreSQL 16 schema, applied in order.
 
 ## What's in phase 1
@@ -33,6 +33,16 @@ Internal real estate management system for our Dubai brokerage (secondary sales 
 | Reports | Commission pipeline, by agent and team, developer commission aging, revenue by month, leads by source, lead response times, agent ranking, high-risk clients. |
 
 Not built, by decision: invoicing and accounting sync, automated sanctions screening, WhatsApp Business API.
+
+## What's in phase 3
+
+| Area | What it does |
+| --- | --- |
+| Investor portal | Agents invite a buyer or seller from the client's page. The client signs in with a single-use link sent to their email (no password) and sees their deals, the payments they make, how much of an off-plan price is paid, and only the documents staff chose to share. ID scans and other sensitive files can never be shared. Read-only; every download is in the audit log. Access can be revoked at any time, which signs the client out everywhere. |
+| Agent app | The app installs on a phone from the browser (Add to Home Screen). The Today page lists tasks due, new leads not yet contacted and leads idle for 48 hours, with call and WhatsApp buttons and a quick log that can set a follow-up. A bottom tab bar replaces the side menu on phones. Client data is never cached on the device. |
+| Analytics | For management and sales managers (their own team): leads, closed deals and commission received by month, the lead funnel, median days to close, closed value by lead source, and a forecast of when off-plan developer commission falls due, based on each buyer's payment schedule and the developer's threshold. Every chart has a table view. |
+
+Not built: DLD integrations (Trakheesi, Ejari, Oqood, Dubai REST), which need DLD API access first.
 
 ## Running it locally
 
@@ -90,3 +100,6 @@ Needs Node.js 22+ and PostgreSQL 16.
   database, and keep `DOCUMENT_ENCRYPTION_KEY` safe: sensitive files can't be read without it.
 - Set `PUBLIC_BASE_URL`, `FEED_TOKEN` and `LEAD_WEBHOOK_TOKEN` to turn on portal feeds and inbound leads, and
   confirm each portal's feed format first (see [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)).
+- Set `SMTP_URL` and `MAIL_FROM` so portal invites and sign-in links are emailed. The sending domain needs SPF
+  and DKIM, or the links land in spam. `PUBLIC_BASE_URL` must be the address clients reach the portal on.
+- Run `npm run job:daily` once a day: it also retries queued email and removes expired portal links.

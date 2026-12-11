@@ -613,6 +613,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             locale={locale}
             canUpload={(can(user, "manageDeals") && canWrite) || canPay}
             showSensitive={canWrite}
+            canShare={can(user, "manageClientPortal") && canWrite}
             types={deal.dealType === "secondary" ? ["form_b", "form_f", "form_i", "title_deed", "noc", "receipt", "other"] : ["booking_form", "spa", "oqood", "receipt", "other"]}
           />
         </div>
