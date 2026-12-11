@@ -1,3 +1,4 @@
+import { shareDocumentAction } from "@/actions/portal";
 import { uploadDocumentAction } from "@/actions/records";
 import { ActionForm, CheckboxField, DateField, FileField, SelectField } from "@/components/form";
 import { Badge, Card, Empty } from "@/components/ui";
@@ -13,6 +14,7 @@ export async function DocumentsCard({
   locale,
   canUpload,
   showSensitive = true,
+  canShare = false,
   types,
 }: {
   ownerType: DocumentOwnerType;
@@ -22,6 +24,8 @@ export async function DocumentsCard({
   canUpload: boolean;
   /** False hides ID scans and other sensitive files (the user can open the record but not change it). */
   showSensitive?: boolean;
+  /** Show the "shared with client" switch (investor portal) on files that aren't sensitive. */
+  canShare?: boolean;
   /** Document types offered in the upload form. */
   types: DocumentType[];
 }) {
@@ -49,6 +53,13 @@ export async function DocumentsCard({
                   </span>
                 ) : null}
                 {d.isSensitive ? <Badge tone="amber">🔒</Badge> : null}
+                {d.sharedWithClient ? <Badge tone="green">{m.documents.sharedWithClient}</Badge> : null}
+                {canShare && !d.isSensitive ? (
+                  <ActionForm action={shareDocumentAction} inline submitVariant="ghost" submitLabel={d.sharedWithClient ? m.documents.unshare : m.documents.share}>
+                    <input type="hidden" name="documentId" value={d.id} />
+                    <input type="hidden" name="shared" value={d.sharedWithClient ? "false" : "true"} />
+                  </ActionForm>
+                ) : null}
               </div>
             </li>
           ))}

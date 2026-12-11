@@ -59,3 +59,25 @@ export function formAction<S extends z.ZodType>(
     }
   };
 }
+
+/** Like formAction, for forms used without a staff sign-in (the investor portal). The handler checks access itself. */
+export function publicFormAction<S extends z.ZodType>(
+  options: { schema: S },
+  handler: (input: z.infer<S>) => Promise<ActionState | void>,
+): FormActionFn {
+  return async (_prev, formData) => {
+    try {
+      const parsed = options.schema.safeParse(formDataToObject(formData));
+      if (!parsed.success) {
+        return { status: "error", code: "invalid_input", fieldErrors: fieldErrorsFrom(parsed.error) };
+      }
+      return (await handler(parsed.data)) ?? { status: "success" };
+    } catch (err) {
+      unstable_rethrow(err);
+      const mapped = toErrorCode(err);
+      if (mapped) return { status: "error", ...mapped };
+      console.error("Unexpected action error", err);
+      return { status: "error", code: "unexpected" };
+    }
+  };
+}

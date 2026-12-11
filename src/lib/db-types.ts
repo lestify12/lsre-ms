@@ -178,6 +178,37 @@ export interface Buildings {
   nameAr: string | null;
 }
 
+export interface ClientLoginTokens {
+  accessId: string;
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  id: Generated<string>;
+  tokenHash: string;
+  usedAt: Timestamp | null;
+}
+
+export interface ClientPortalAccess {
+  contactId: string;
+  email: string;
+  id: Generated<string>;
+  invitedAt: Generated<Timestamp>;
+  invitedBy: string;
+  lastLoginAt: Timestamp | null;
+  locale: Generated<string>;
+  revokedAt: Timestamp | null;
+  revokedBy: string | null;
+}
+
+export interface ClientSessions {
+  accessId: string;
+  createdAt: Generated<Timestamp>;
+  endedAt: Timestamp | null;
+  expiresAt: Timestamp;
+  id: Generated<string>;
+  lastSeenAt: Generated<Timestamp>;
+  tokenHash: string;
+}
+
 export interface CoBrokerAgencies {
   contactBrn: string | null;
   contactName: string | null;
@@ -405,6 +436,9 @@ export interface Documents {
   ownerType: string;
   retainUntil: string | null;
   sha256: string | null;
+  sharedAt: Timestamp | null;
+  sharedBy: string | null;
+  sharedWithClient: Generated<boolean>;
   sizeBytes: Int8 | null;
   storageKey: string;
   uploadedAt: Generated<Timestamp>;
@@ -560,6 +594,18 @@ export interface Listings {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface MailOutbox {
+  attempts: Generated<number>;
+  bodyText: string;
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  lastError: string | null;
+  purpose: string;
+  sentAt: Timestamp | null;
+  subject: string;
+  toEmail: string;
+}
+
 export interface PaymentPlanMilestones {
   id: Generated<string>;
   label: string;
@@ -693,6 +739,9 @@ export interface DB {
   approvals: Approvals;
   auditLog: AuditLog;
   buildings: Buildings;
+  clientLoginTokens: ClientLoginTokens;
+  clientPortalAccess: ClientPortalAccess;
+  clientSessions: ClientSessions;
   coBrokerAgencies: CoBrokerAgencies;
   commissions: Commissions;
   commissionSplits: CommissionSplits;
@@ -722,6 +771,7 @@ export interface DB {
   listingPriceHistory: ListingPriceHistory;
   listingPublications: ListingPublications;
   listings: Listings;
+  mailOutbox: MailOutbox;
   paymentPlanMilestones: PaymentPlanMilestones;
   paymentPlans: PaymentPlans;
   payoutBatches: PayoutBatches;
