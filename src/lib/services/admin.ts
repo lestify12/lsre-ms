@@ -174,6 +174,8 @@ export async function listFeeRules() {
 export async function setFeeRule(actor: CurrentUser, input: { key: string; value: number; effectiveFrom: string }) {
   if (!can(actor, "manageSettings")) throw new DomainError("forbidden");
   await withActor(actor, async (trx) => {
+    const later = await trx.selectFrom("feeRules").select("id").where("key", "=", input.key).where("effectiveFrom", ">=", input.effectiveFrom).executeTakeFirst();
+    if (later) throw new DomainError("duplicate");
     const current = await trx
       .selectFrom("feeRules")
       .selectAll()
@@ -183,8 +185,6 @@ export async function setFeeRule(actor: CurrentUser, input: { key: string; value
       .orderBy("effectiveFrom", "desc")
       .executeTakeFirst();
     if (!current) throw new DomainError("invalid_input", input.key);
-    const later = await trx.selectFrom("feeRules").select("id").where("key", "=", input.key).where("effectiveFrom", ">=", input.effectiveFrom).executeTakeFirst();
-    if (later) throw new DomainError("duplicate");
     await trx.updateTable("feeRules").set({ effectiveTo: input.effectiveFrom }).where("id", "=", current.id).execute();
     const row = await trx
       .insertInto("feeRules")
