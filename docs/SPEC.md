@@ -201,7 +201,13 @@ Users/roles/SSO, contacts + KYC, leads + activity + assignment, properties and l
 Portal feeds and lead import (webhook and CSV), WhatsApp click-to-chat and logging, payout batches, approvals for all listed cases, approved and watermarked contact exports, full reporting. Dropped from phase 2 by decision: invoices and accounting sync, automated sanctions screening (compliance screens manually), WhatsApp Business API. Integration details: [INTEGRATIONS.md](INTEGRATIONS.md).
 
 **Phase 3**
-DLD integrations, agent mobile app, investor portal (clients see their off-plan payment schedule and documents), analytics.
+Built: investor portal (clients see their deals, payment schedule and the documents staff share, signing in with a single-use email link), agent mobile app as an installable web app with a Today page, and analytics (monthly trends, funnel, time to close, closed value by source, developer commission forecast). Deferred: DLD integrations (Trakheesi permits, Ejari, Oqood, Dubai REST), until we have DLD API access.
+
+Portal security rules:
+- Only staff can create access, and only for a contact who is a buyer or seller on a deal. One active account per email address.
+- Sign-in links are single-use, stored only as a hash, and expire (invite 72 hours, sign-in 20 minutes). Opening a link shows a "Sign in" button; only pressing it uses the link, so email scanners can't use it up. At most 3 links per client every 15 minutes. Asking for a link never reveals whether an address has access.
+- Sessions last 30 days, end after 7 days without use, and end at once when access is revoked. The cookie is HTTP-only.
+- A client sees only deals they are a buyer or seller on (not cancelled), only payments they make, and only documents marked "shared" that are not sensitive. The database refuses sharing a sensitive document. Each download is audited.
 
 ## 8. Open questions for the team
 1. Accounting system: Zoho Books, Xero or other? (Invoicing is on hold.)
