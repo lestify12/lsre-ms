@@ -12,6 +12,7 @@ export async function DocumentsCard({
   m,
   locale,
   canUpload,
+  showSensitive = true,
   types,
 }: {
   ownerType: DocumentOwnerType;
@@ -19,10 +20,12 @@ export async function DocumentsCard({
   m: Messages;
   locale: Locale;
   canUpload: boolean;
+  /** False hides ID scans and other sensitive files (the user can open the record but not change it). */
+  showSensitive?: boolean;
   /** Document types offered in the upload form. */
   types: DocumentType[];
 }) {
-  const docs = await listDocuments(ownerType, ownerId);
+  const docs = (await listDocuments(ownerType, ownerId)).filter((d) => showSensitive || !d.isSensitive);
   return (
     <Card title={m.documents.title}>
       {docs.length === 0 ? (

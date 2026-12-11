@@ -409,6 +409,7 @@ export const ar: Messages = {
     source: "المصدر",
     duplicateConfirm: "تحققت، هذا شخص أو شركة مختلفة. أنشئها على أي حال.",
     identityDocs: "وثائق الهوية",
+    identityDocsHidden: "تظهر وثائق الهوية فقط لمن يملك صلاحية تعديل هذا العميل.",
     addIdentityDoc: "إضافة وثيقة هوية",
     docType: "نوع الوثيقة",
     docNumber: "رقم الوثيقة",

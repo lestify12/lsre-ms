@@ -443,6 +443,7 @@ export const en = {
     source: "Source",
     duplicateConfirm: "I checked, this is a different person or company. Create it anyway.",
     identityDocs: "Identity documents",
+    identityDocsHidden: "ID documents are shown only to people who can edit this client.",
     addIdentityDoc: "Add identity document",
     docType: "Document type",
     docNumber: "Document number",

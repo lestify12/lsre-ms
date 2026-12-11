@@ -49,7 +49,8 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
   if (!contact) notFound();
   const today = todayInDubai();
   const [idDocs, kycChecks, owners, leads, deals, assignable] = await Promise.all([
-    listIdentityDocuments(id),
+    // ID documents are shown only to people who can change the client.
+    canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write") ? listIdentityDocuments(id) : Promise.resolve([]),
     listKycChecks(id),
     contact.kind === "company" ? listBeneficialOwners(id) : Promise.resolve([]),
     getDb()
@@ -109,7 +110,9 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
           </Card>
 
           <Card title={m.contacts.identityDocs}>
-            {idDocs.length === 0 ? (
+            {!canWrite ? (
+              <Empty>{m.contacts.identityDocsHidden}</Empty>
+            ) : idDocs.length === 0 ? (
               <Empty>{m.common.noResults}</Empty>
             ) : (
               <Table>
@@ -236,6 +239,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             m={m}
             locale={locale}
             canUpload={canEdit}
+            showSensitive={canWrite}
             types={["emirates_id", "passport", "visa", "trade_licence", "title_deed", "other"]}
           />
         </div>

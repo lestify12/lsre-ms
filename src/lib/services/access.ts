@@ -22,17 +22,13 @@ export async function canAccessDeal(user: CurrentUser, dealId: string, mode: Acc
   return !!onDeal;
 }
 
-/** May `user` read documents and activity attached to this record? */
-export function canReadOwner(user: CurrentUser, ownerType: string, ownerId: string): Promise<boolean> {
-  return canReachOwner(user, ownerType, ownerId, "read");
-}
-
-/** May `user` log activity against this record? Same rule as changing it. */
+/** May `user` log activity against this record or open its ID documents? Same rule as changing it. */
 export function canActOnOwner(user: CurrentUser, ownerType: string, ownerId: string): Promise<boolean> {
   return canReachOwner(user, ownerType, ownerId, "write");
 }
 
-async function canReachOwner(user: CurrentUser, ownerType: string, ownerId: string, mode: AccessMode): Promise<boolean> {
+/** May `user` open (`read`) or change (`write`) this record and what is attached to it? */
+export async function canReachOwner(user: CurrentUser, ownerType: string, ownerId: string, mode: AccessMode): Promise<boolean> {
   switch (ownerType) {
     case "contact":
       return canAccessContact(user, ownerId, mode);

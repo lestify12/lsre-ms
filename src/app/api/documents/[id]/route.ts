@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { DomainError } from "@/lib/errors";
-import { canReadOwner } from "@/lib/services/access";
+import { canReachOwner } from "@/lib/services/access";
 import { readDocument } from "@/lib/services/documents";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/documents/[id]">) {
@@ -9,7 +9,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/documents/[
   if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const { id } = await ctx.params;
   try {
-    const doc = await readDocument(user, id, (type, ownerId) => canReadOwner(user, type, ownerId));
+    const doc = await readDocument(user, id, (type, ownerId, mode) => canReachOwner(user, type, ownerId, mode));
     return new NextResponse(new Uint8Array(doc.bytes), {
       headers: {
         "Content-Type": doc.mimeType,

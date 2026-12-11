@@ -96,7 +96,7 @@ export async function dashboardData(user: CurrentUser) {
       .select(["contactIdentityDocuments.id", "contactIdentityDocuments.docType", "contactIdentityDocuments.expiryDate", "contacts.id as contactId", "contacts.fullName"])
       .where("contactIdentityDocuments.expiryDate", "<=", addDays(today, idAlertDays))
       .where("contactIdentityDocuments.expiryDate", ">=", addDays(today, -365))
-      .where("contactIdentityDocuments.contactId", "in", visibleContacts(user).select("contacts.id"))
+      .where("contactIdentityDocuments.contactId", "in", visibleContacts(user, "write").select("contacts.id"))
       // Hide documents that already have a newer replacement.
       .where(({ not, exists, selectFrom }) =>
         not(

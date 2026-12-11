@@ -1,7 +1,7 @@
 import "server-only";
 import { addDays, todayInDubai } from "../format";
 import { audit, getDb, withActor, type Trx } from "../db";
-import type { CurrentUser } from "../auth/permissions";
+import type { AccessMode, CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
 import { getObject, putObject } from "../storage";
 import { feeRuleOr } from "./fee-rules";
@@ -108,16 +108,17 @@ export async function listDocuments(ownerType: DocumentOwnerType, ownerId: strin
 }
 
 /**
- * Loads a document for download if `canAccessOwner` allows access to its owner record.
+ * Loads a document for download if `canAccessOwner` allows access to its owner record. Sensitive documents
+ * (ID scans) need edit access to the owner, so agents cannot download a teammate's client's passport.
  * Every download of a sensitive document is written to the audit log.
  */
 export async function readDocument(
   user: CurrentUser,
   documentId: string,
-  canAccessOwner: (ownerType: string, ownerId: string) => Promise<boolean>,
+  canAccessOwner: (ownerType: string, ownerId: string, mode: AccessMode) => Promise<boolean>,
 ) {
   const doc = await getDb().selectFrom("documents").selectAll().where("id", "=", documentId).executeTakeFirst();
-  if (!doc || !(await canAccessOwner(doc.ownerType, doc.ownerId))) throw new DomainError("not_found");
+  if (!doc || !(await canAccessOwner(doc.ownerType, doc.ownerId, doc.isSensitive ? "write" : "read"))) throw new DomainError("not_found");
   const bytes = await getObject(doc.storageKey, { encrypted: doc.isSensitive });
   if (doc.isSensitive) {
     await audit(getDb(), user, "view_sensitive", "document", doc.id, {
