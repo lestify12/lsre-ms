@@ -123,3 +123,14 @@ test("deals open as a pipeline board with five columns, and the list view still 
   await expect(page.locator("main table")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("leads open as a board by status, and a status filter switches to the list", async ({ page }) => {
+  const errors = collectErrors(page);
+  await signIn(page, "ceo@lsre.example");
+  await page.goto("/en/leads");
+  await expect(page.locator("main section[aria-label]")).toHaveCount(6);
+  await expect(page.locator("main section[aria-label='In team pool'] a[href*='/en/leads/']").first()).toBeVisible();
+  await page.goto("/en/leads?status=new");
+  await expect(page.locator("main table")).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Icon, type IconName } from "@/components/icons";
+import { Board, BoardColumn, COLUMN_ACCENTS, MetaRow, monthDelta, SearchInput, Segmented } from "@/components/board";
+import { Icon } from "@/components/icons";
 import { Pager } from "@/components/pager";
-import { Avatar, Badge, Card, Empty, LinkButton, PageHeader, Stat, StatGroup, Table, Td, Th, cn } from "@/components/ui";
+import { Avatar, Badge, Card, Empty, LinkButton, PageHeader, Stat, StatGroup, Table, Td, Th } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
@@ -11,16 +12,8 @@ import type { DealType, LeadSource } from "@/lib/db-types";
 import { formatAed, formatAedCompact, formatDay, formatNumber } from "@/lib/format";
 import { searchParam } from "@/lib/search-params";
 import { listDeals, type DealListView } from "@/lib/services/deals";
-import { listPipeline, pipelineOverview, PIPELINE_COLUMNS, type PipelineCard, type PipelineColumn } from "@/lib/services/pipeline";
+import { listPipeline, pipelineOverview, PIPELINE_COLUMNS, type PipelineCard } from "@/lib/services/pipeline";
 import { dealTone } from "@/lib/tones";
-
-const COLUMN_STYLE: Record<PipelineColumn, { top: string; dot: string }> = {
-  early: { top: "border-t-violet-400", dot: "bg-violet-500" },
-  offer: { top: "border-t-amber-400", dot: "bg-amber-500" },
-  contract: { top: "border-t-sky-400", dot: "bg-sky-500" },
-  approvals: { top: "border-t-rose-400", dot: "bg-rose-500" },
-  completion: { top: "border-t-emerald-400", dot: "bg-emerald-500" },
-};
 
 export default async function DealsPage({ searchParams }: PageProps<"/[locale]/deals">) {
   const user = await requireUser();
@@ -46,6 +39,8 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
     layout === "list" ? listDeals(user, { view, type, q, page }) : null,
   ]);
 
+  const deltaTexts = { vsLastMonth: (pct: number) => fmt(m.pipeline.vsLastMonth, { pct: formatNumber(pct, locale) }), noLastMonth: m.pipeline.noLastMonth };
+
   return (
     <>
       <PageHeader
@@ -70,8 +65,8 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
           <Stat label={m.pipeline.commission} value={formatAedCompact(overview.expectedCommission, locale)} note={m.pipeline.commissionNote} />
         </StatGroup>
         <StatGroup title={m.pipeline.activity} hint={m.pipeline.activityHint}>
-          <Stat label={m.pipeline.viewings} value={formatNumber(overview.viewings.current, locale)} delta={monthDelta(overview.viewings.change, m, locale)} />
-          <Stat label={m.pipeline.offers} value={formatNumber(overview.offers.current, locale)} delta={monthDelta(overview.offers.change, m, locale)} />
+          <Stat label={m.pipeline.viewings} value={formatNumber(overview.viewings.current, locale)} delta={monthDelta(overview.viewings.change, deltaTexts)} />
+          <Stat label={m.pipeline.offers} value={formatNumber(overview.offers.current, locale)} delta={monthDelta(overview.offers.change, deltaTexts)} />
         </StatGroup>
         <StatGroup title={m.pipeline.speed} hint={m.pipeline.speedHint}>
           <Stat
@@ -89,38 +84,20 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <nav className="flex gap-0.5 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-sm" aria-label={m.deals.stage}>
-            {views.map(([v, label]) => (
-              <Link
-                key={v}
-                href={href({ view: v, layout: undefined, page: undefined })}
-                aria-current={v === view ? "page" : undefined}
-                className={cn("rounded-md px-3 py-1.5 font-medium", v === view ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200" : "text-zinc-500 hover:text-zinc-900")}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
+          <Segmented label={m.deals.stage} items={views.map(([v, label]) => ({ href: href({ view: v, layout: undefined, page: undefined }), label, active: v === view }))} />
           {view === "open" ? (
-            <nav className="flex gap-0.5 rounded-lg border border-zinc-200 bg-zinc-50 p-0.5">
-              <LayoutLink href={href({ layout: undefined, page: undefined })} active={layout === "board"} icon="board" label={m.pipeline.board} />
-              <LayoutLink href={href({ layout: "list", page: undefined })} active={layout === "list"} icon="list" label={m.pipeline.list} />
-            </nav>
+            <Segmented
+              items={[
+                { href: href({ layout: undefined, page: undefined }), label: m.pipeline.board, icon: "board", active: layout === "board" },
+                { href: href({ layout: "list", page: undefined }), label: m.pipeline.list, icon: "list", active: layout === "list" },
+              ]}
+            />
           ) : null}
         </div>
         <form action={base} className="flex flex-wrap gap-2">
           <input type="hidden" name="view" value={view} />
           {layout === "list" && view === "open" ? <input type="hidden" name="layout" value="list" /> : null}
-          <div className="relative">
-            <Icon name="search" className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
-            <input
-              name="q"
-              defaultValue={q ?? ""}
-              placeholder={m.deals.searchPlaceholder}
-              aria-label={m.common.search}
-              className="h-9 w-60 rounded-lg border border-zinc-200 bg-white ps-8 pe-3 text-sm placeholder:text-zinc-400"
-            />
-          </div>
+          <SearchInput defaultValue={q} placeholder={m.deals.searchPlaceholder} label={m.common.search} />
           <select name="type" defaultValue={type ?? ""} aria-label={m.deals.dealType} className="h-9 rounded-lg border border-zinc-200 bg-white px-2 text-sm">
             <option value="">{m.common.all}</option>
             {Object.entries(m.enums.dealType).map(([value, label]) => (
@@ -136,30 +113,21 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
       {board ? (
         <>
           {board.truncated ? <p className="mb-3 text-sm text-amber-700">{m.pipeline.truncated}</p> : null}
-          <div className="-mx-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-            <div className="flex min-w-max items-start gap-3">
-              {PIPELINE_COLUMNS.map((column) => (
-                <section
-                  key={column}
-                  aria-label={m.pipeline.columns[column]}
-                  className={cn("w-80 shrink-0 rounded-2xl border border-t-2 border-zinc-200 bg-zinc-50 p-2", COLUMN_STYLE[column].top)}
-                >
-                  <h2 className="flex items-center gap-2 px-2 pt-1 pb-2.5 text-sm font-semibold text-zinc-900">
-                    <span className={cn("size-2 rounded-full", COLUMN_STYLE[column].dot)} aria-hidden />
-                    {m.pipeline.columns[column]}
-                    <span className="font-normal text-zinc-400 tabular-nums">{formatNumber(board.columns[column].length, locale)}</span>
-                  </h2>
-                  <div className="space-y-2">
-                    {board.columns[column].length === 0 ? (
-                      <p className="rounded-xl border border-dashed border-zinc-200 py-6 text-center text-xs text-zinc-400">{m.pipeline.noDeals}</p>
-                    ) : (
-                      board.columns[column].map((deal) => <DealCard key={deal.id} deal={deal} href={`${base}/${deal.id}`} m={m} locale={locale} />)
-                    )}
-                  </div>
-                </section>
-              ))}
-            </div>
-          </div>
+          <Board>
+            {PIPELINE_COLUMNS.map((column, i) => (
+              <BoardColumn
+                key={column}
+                title={m.pipeline.columns[column]}
+                count={formatNumber(board.columns[column].length, locale)}
+                accent={COLUMN_ACCENTS[i + 1]!}
+                empty={m.pipeline.noDeals}
+              >
+                {board.columns[column].map((deal) => (
+                  <DealCard key={deal.id} deal={deal} href={`${base}/${deal.id}`} m={m} locale={locale} />
+                ))}
+              </BoardColumn>
+            ))}
+          </Board>
         </>
       ) : list ? (
         <Card className="overflow-hidden [&>div]:p-0">
@@ -206,38 +174,6 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
         </Card>
       ) : null}
     </>
-  );
-}
-
-function monthDelta(change: number | null, m: Messages, locale: Locale) {
-  if (change === null) return { text: m.pipeline.noLastMonth, direction: "flat" as const };
-  return {
-    text: fmt(m.pipeline.vsLastMonth, { pct: formatNumber(Math.abs(change), locale) }),
-    direction: change > 0 ? ("up" as const) : change < 0 ? ("down" as const) : ("flat" as const),
-  };
-}
-
-function LayoutLink({ href, active, icon, label }: { href: string; active: boolean; icon: IconName; label: string }) {
-  return (
-    <Link
-      href={href}
-      aria-current={active ? "page" : undefined}
-      title={label}
-      className={cn("flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium", active ? "bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200" : "text-zinc-500 hover:text-zinc-900")}
-    >
-      <Icon name={icon} className="size-4" />
-      {label}
-    </Link>
-  );
-}
-
-function MetaRow({ icon, label, value }: { icon: IconName; label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <Icon name={icon} className="size-3.5 shrink-0 text-zinc-400" />
-      <span className="text-zinc-500">{label}</span>
-      <span className="ms-auto min-w-0 truncate text-end text-zinc-800">{value}</span>
-    </div>
   );
 }
 

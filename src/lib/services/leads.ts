@@ -17,7 +17,7 @@ const PAGE_SIZE = 50;
  * Leads a user may open (`read`) or change (`write`): agents open their team's leads and change their own
  * plus their team's pool (so they can take leads from it); sales managers their team's; others all.
  */
-function visibleLeads(user: CurrentUser, mode: AccessMode = "read") {
+export function visibleLeads(user: CurrentUser, mode: AccessMode = "read") {
   const scope = recordScope(user, mode);
   return getDb()
     .selectFrom("leads")
