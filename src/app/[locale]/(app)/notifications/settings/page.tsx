@@ -20,7 +20,7 @@ export default async function NotificationSettingsPage() {
         title={t.settingsTitle}
         subtitle={t.settingsSubtitle}
         actions={
-          <Link href={`/${locale}/notifications`} className="text-sm font-medium text-teal-700 hover:underline">
+          <Link href={`/${locale}/notifications`} className="text-sm font-medium text-brand-700 hover:underline">
             ← {t.title}
           </Link>
         }
@@ -31,7 +31,7 @@ export default async function NotificationSettingsPage() {
             <ActionForm action={saveNotificationSettingsAction} submitLabel={t.save} successMessage={t.saved}>
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-slate-500">
+                  <tr className="text-xs text-zinc-500">
                     <th className="py-2 text-start font-medium">{t.kind}</th>
                     <th className="w-20 py-2 text-center font-medium">{t.inApp}</th>
                     <th className="w-20 py-2 text-center font-medium">{t.email}</th>
@@ -40,12 +40,12 @@ export default async function NotificationSettingsPage() {
                 </thead>
                 <tbody>
                   {settings.kinds.map((k) => (
-                    <tr key={k.kind} className="border-t border-slate-100">
+                    <tr key={k.kind} className="border-t border-zinc-100">
                       <td className="py-2.5 pe-2">
-                        <div className="font-medium text-slate-900">{t.kinds[k.kind]}</div>
-                        <div className="text-xs text-slate-500">{t.kindHints[k.kind]}</div>
+                        <div className="font-medium text-zinc-900">{t.kinds[k.kind]}</div>
+                        <div className="text-xs text-zinc-500">{t.kindHints[k.kind]}</div>
                       </td>
-                      <td className="text-center text-slate-500" aria-label={t.always}>
+                      <td className="text-center text-zinc-500" aria-label={t.always}>
                         ✓
                       </td>
                       <td className="text-center">
@@ -54,7 +54,7 @@ export default async function NotificationSettingsPage() {
                           name={`email_${k.kind}`}
                           defaultChecked={k.email}
                           aria-label={`${t.email}: ${t.kinds[k.kind]}`}
-                          className="size-5 rounded border-slate-300 text-teal-700"
+                          className="size-5 rounded border-zinc-300 text-brand-700"
                         />
                       </td>
                       <td className="text-center">
@@ -63,7 +63,7 @@ export default async function NotificationSettingsPage() {
                           name={`push_${k.kind}`}
                           defaultChecked={k.push}
                           aria-label={`${t.push}: ${t.kinds[k.kind]}`}
-                          className="size-5 rounded border-slate-300 text-teal-700"
+                          className="size-5 rounded border-zinc-300 text-brand-700"
                         />
                       </td>
                     </tr>
@@ -85,9 +85,9 @@ export default async function NotificationSettingsPage() {
         <Card title={t.thisDevice}>
           {publicKey ? (
             <div className="space-y-3">
-              <p className="text-sm text-slate-600">{t.thisDeviceHint}</p>
+              <p className="text-sm text-zinc-600">{t.thisDeviceHint}</p>
               <PushToggle publicKey={publicKey} />
-              <p className="text-xs text-slate-500">{fmt(t.devices, { n: settings.devices })}</p>
+              <p className="text-xs text-zinc-500">{fmt(t.devices, { n: settings.devices })}</p>
             </div>
           ) : (
             <Alert tone="amber">{t.pushNotConfigured}</Alert>

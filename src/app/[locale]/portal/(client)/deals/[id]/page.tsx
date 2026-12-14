@@ -21,13 +21,13 @@ export default async function PortalDealPage({ params }: PageProps<"/[locale]/po
 
   return (
     <>
-      <Link href={`/${locale}/portal`} className="text-sm text-teal-700 hover:underline">
+      <Link href={`/${locale}/portal`} className="text-sm text-brand-700 hover:underline">
         ← {m.portal.myProperties}
       </Link>
       <div className="mt-2 mb-6 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">{deal.subject ?? deal.reference}</h1>
-          <p className="text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold text-zinc-900">{deal.subject ?? deal.reference}</h1>
+          <p className="text-sm text-zinc-600">
             {[deal.developerName, deal.projectName].filter(Boolean).join(" · ") || m.enums.dealType[deal.dealType]} · {deal.reference}
           </p>
         </div>
@@ -40,7 +40,7 @@ export default async function PortalDealPage({ params }: PageProps<"/[locale]/po
             {deal.paidPct !== null ? (
               <div className="mb-4">
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">{fmt(m.portal.paidOfPrice, { pct: formatPct(deal.paidPct, locale) })}</span>
+                  <span className="text-zinc-600">{fmt(m.portal.paidOfPrice, { pct: formatPct(deal.paidPct, locale) })}</span>
                   <span className="font-medium tabular-nums">{deal.agreedPrice ? formatAed(deal.agreedPrice, locale) : ""}</span>
                 </div>
                 <PaidBar pct={deal.paidPct} label={m.portal.paidOfPriceShort} />
@@ -64,7 +64,7 @@ export default async function PortalDealPage({ params }: PageProps<"/[locale]/po
                     <tr key={p.id}>
                       <Td>
                         <div>{p.milestone ?? m.enums.paymentKind[p.kind]}</div>
-                        {p.payee ? <div className="text-xs text-slate-500">{fmt(m.portal.payTo, { payee: p.payee })}</div> : null}
+                        {p.payee ? <div className="text-xs text-zinc-500">{fmt(m.portal.payTo, { payee: p.payee })}</div> : null}
                       </Td>
                       <Td>{p.dueDate ? formatDay(p.dueDate, locale) : "—"}</Td>
                       <Td className="text-end tabular-nums">{formatAed(p.amountDue, locale)}</Td>
@@ -84,21 +84,21 @@ export default async function PortalDealPage({ params }: PageProps<"/[locale]/po
                 </tbody>
               </Table>
             )}
-            <p className="mt-3 text-xs text-slate-500">{m.portal.paymentsHint}</p>
+            <p className="mt-3 text-xs text-zinc-500">{m.portal.paymentsHint}</p>
           </Card>
 
           <Card title={m.portal.documents}>
             {deal.documents.length === 0 ? (
               <Empty>{m.portal.noDocuments}</Empty>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-zinc-100 text-sm">
                 {deal.documents.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div className="min-w-0">
-                      <a href={`/api/portal/documents/${d.id}`} className="font-medium text-teal-700 hover:underline">
+                      <a href={`/api/portal/documents/${d.id}`} className="font-medium text-brand-700 hover:underline">
                         {m.documents.types[d.docType as DocumentType] ?? d.docType}
                       </a>
-                      <div className="truncate text-xs text-slate-500">
+                      <div className="truncate text-xs text-zinc-500">
                         {d.fileName} · {formatDateTime(d.uploadedAt, locale)}
                       </div>
                     </div>
@@ -113,16 +113,16 @@ export default async function PortalDealPage({ params }: PageProps<"/[locale]/po
           <Card title={m.portal.details}>
             <dl className="space-y-3 text-sm">
               <div>
-                <dt className="text-xs text-slate-500">{m.portal.price}</dt>
+                <dt className="text-xs text-zinc-500">{m.portal.price}</dt>
                 <dd className="font-medium tabular-nums">{deal.agreedPrice ? formatAed(deal.agreedPrice, locale) : "—"}</dd>
               </div>
               <div>
-                <dt className="text-xs text-slate-500">{m.portal.yourRole}</dt>
+                <dt className="text-xs text-zinc-500">{m.portal.yourRole}</dt>
                 <dd>{m.enums.dealPartyRole[deal.role]}</dd>
               </div>
               {deal.expectedHandover ? (
                 <div>
-                  <dt className="text-xs text-slate-500">{m.portal.expectedHandover}</dt>
+                  <dt className="text-xs text-zinc-500">{m.portal.expectedHandover}</dt>
                   <dd>{formatDay(deal.expectedHandover, locale)}</dd>
                 </div>
               ) : null}
@@ -133,11 +133,11 @@ export default async function PortalDealPage({ params }: PageProps<"/[locale]/po
               <div className="space-y-1 text-sm">
                 <div className="font-medium">{deal.agent.fullName}</div>
                 {deal.agent.phone ? (
-                  <a href={`tel:${deal.agent.phone.replace(/\s+/g, "")}`} className="block text-teal-700 hover:underline" dir="ltr">
+                  <a href={`tel:${deal.agent.phone.replace(/\s+/g, "")}`} className="block text-brand-700 hover:underline" dir="ltr">
                     {deal.agent.phone}
                   </a>
                 ) : null}
-                <a href={`mailto:${deal.agent.email}`} className="block text-teal-700 hover:underline">
+                <a href={`mailto:${deal.agent.email}`} className="block text-brand-700 hover:underline">
                   {deal.agent.email}
                 </a>
               </div>

@@ -122,12 +122,12 @@ export function Field({
   const error = errorKey ? (m.validation[errorKey as keyof typeof m.validation] ?? m.validation.invalid) : undefined;
   return (
     <div className={cn("min-w-0", className)}>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-zinc-700">
         {label}
         {required ? <span className="text-red-600"> *</span> : null}
       </label>
       {children(id)}
-      {hint && !error ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+      {hint && !error ? <p className="mt-1 text-xs text-zinc-500">{hint}</p> : null}
       {error ? (
         <p className="mt-1 text-xs text-red-700" role="alert">
           {error}
@@ -138,7 +138,7 @@ export function Field({
 }
 
 const inputClass =
-  "block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600 disabled:bg-slate-100";
+  "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 disabled:bg-zinc-100";
 
 type InputProps = Omit<ComponentProps<"input">, "name" | "id"> & {
   name: string;
@@ -228,13 +228,13 @@ export function CheckboxField({
   className?: string;
 }) {
   return (
-    <label className={cn("flex items-center gap-2 text-sm text-slate-700", className)}>
+    <label className={cn("flex items-center gap-2 text-sm text-zinc-700", className)}>
       <input
         type="checkbox"
         name={name}
         value={value}
         defaultChecked={defaultChecked}
-        className="size-4 rounded border-slate-300 text-teal-700 focus:ring-teal-600"
+        className="size-4 rounded border-zinc-300 text-brand-700 focus:ring-brand-600"
       />
       {label}
     </label>
@@ -265,7 +265,7 @@ export function FileField({
           type="file"
           accept={accept}
           multiple={multiple}
-          className="block w-full text-sm text-slate-700 file:me-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
+          className="block w-full text-sm text-zinc-700 file:me-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-zinc-200"
         />
       )}
     </Field>

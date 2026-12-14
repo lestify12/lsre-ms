@@ -10,7 +10,7 @@ export type TabItem = { href: string; label: string };
 export function MobileTabs({ items }: { items: TabItem[] }) {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         {items.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -21,10 +21,10 @@ export function MobileTabs({ items }: { items: TabItem[] }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-14 items-center justify-center px-1 text-center text-xs font-medium",
-                  active ? "text-teal-700" : "text-slate-600",
+                  active ? "text-brand-700" : "text-zinc-600",
                 )}
               >
-                <span className={cn("rounded-full px-3 py-1", active && "bg-teal-50")}>{item.label}</span>
+                <span className={cn("rounded-full px-3 py-1", active && "bg-brand-50")}>{item.label}</span>
               </Link>
             </li>
           );

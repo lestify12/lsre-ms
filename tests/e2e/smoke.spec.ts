@@ -110,3 +110,16 @@ test("opening a notification marks it read and goes to its page; others' notific
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/en\/notifications$/);
 });
+
+test("deals open as a pipeline board with five columns, and the list view still works", async ({ page }) => {
+  const errors = collectErrors(page);
+  await signIn(page, "ceo@lsre.example");
+  await page.goto("/en/deals");
+  await expect(page.getByRole("heading", { name: "Deals pipeline" })).toBeVisible();
+  await expect(page.locator("main section[aria-label]")).toHaveCount(5);
+  await expect(page.locator("main section[aria-label='Viewing & interest'] a[href*='/en/deals/']").first()).toBeVisible();
+  await page.getByRole("link", { name: "List", exact: true }).click();
+  await expect(page).toHaveURL(/layout=list/);
+  await expect(page.locator("main table")).toBeVisible();
+  expect(errors).toEqual([]);
+});

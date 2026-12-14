@@ -98,7 +98,7 @@ export function PushToggle({ publicKey }: { publicKey: string }) {
           {t.pushWorking}
         </button>
       ) : null}
-      <p className="text-sm text-slate-600" role="status">
+      <p className="text-sm text-zinc-600" role="status">
         {message[state]}
       </p>
     </div>

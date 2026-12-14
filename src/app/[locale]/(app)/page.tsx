@@ -2,13 +2,13 @@ import Link from "next/link";
 import { resolveAmlReportAction } from "@/actions/compliance";
 import { completeActivityAction } from "@/actions/records";
 import { ActionForm, CheckboxField, TextField } from "@/components/form";
-import { Badge, Card, Empty, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, Stat, StatGroup } from "@/components/ui";
 import { fmt } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { STAGE_FLOW } from "@/lib/domain/deal-stages";
-import { formatAed, formatDateTime, formatDay } from "@/lib/format";
+import { formatAed, formatAedCompact, formatDateTime, formatDay } from "@/lib/format";
 import { dashboardData } from "@/lib/services/dashboard";
 import { dealTone } from "@/lib/tones";
 
@@ -23,28 +23,30 @@ export default async function DashboardPage() {
     <>
       <PageHeader title={m.dashboard.title} subtitle={fmt(m.dashboard.greeting, { name: user.fullName })} />
       <div className="space-y-6">
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">
+        <div className="flex flex-wrap gap-3">
           {d.leadStats ? (
-            <>
+            <StatGroup title={m.dashboard.groupLeads} className="min-w-72 flex-[3]">
               <Stat label={m.dashboard.myOpenLeads} value={d.leadStats.open} href={`${base}/leads?view=mine`} />
               <Stat label={m.dashboard.leadsNeedingFollowUp} value={d.leadStats.idle} href={`${base}/leads?view=mine`} tone={Number(d.leadStats.idle) > 0 ? "amber" : undefined} />
               <Stat label={m.dashboard.poolLeads} value={d.poolCount ?? 0} href={`${base}/leads?view=pool`} />
-            </>
+            </StatGroup>
           ) : null}
           {d.dealStats ? (
-            <>
+            <StatGroup title={m.dashboard.groupDeals} className="min-w-72 flex-[2]">
               <Stat label={m.dashboard.openDeals} value={d.dealStats.open} href={`${base}/deals`} />
-              <Stat label={m.dashboard.pipelineValue} value={formatAed(d.dealStats.value ?? 0, locale)} />
-            </>
+              <Stat label={m.dashboard.pipelineValue} value={formatAedCompact(d.dealStats.value ?? 0, locale)} />
+            </StatGroup>
           ) : null}
           {d.commission ? (
-            <>
-              <Stat label={m.dashboard.expectedCommission} value={formatAed(d.commission.expected ?? 0, locale)} />
-              <Stat label={m.dashboard.receivedCommission} value={formatAed(d.commission.received ?? 0, locale)} />
-            </>
+            <StatGroup title={m.dashboard.groupCommission} className="min-w-72 flex-[2]">
+              <Stat label={m.dashboard.expectedCommission} value={formatAedCompact(d.commission.expected ?? 0, locale)} />
+              <Stat label={m.dashboard.receivedCommission} value={formatAedCompact(d.commission.received ?? 0, locale)} />
+            </StatGroup>
           ) : null}
           {can(user, "reviewKyc") ? (
-            <Stat label={m.dashboard.pendingKyc} value={d.pendingKyc.length} tone={d.pendingKyc.length > 0 ? "amber" : undefined} />
+            <StatGroup title={m.dashboard.groupCompliance} className="min-w-44 flex-1">
+              <Stat label={m.dashboard.pendingKyc} value={d.pendingKyc.length} tone={d.pendingKyc.length > 0 ? "amber" : undefined} />
+            </StatGroup>
           ) : null}
         </div>
 
@@ -53,14 +55,14 @@ export default async function DashboardPage() {
             {d.tasks.length === 0 ? (
               <Empty>{m.dashboard.nothingDue}</Empty>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-zinc-100 text-sm">
                 {d.tasks.map((t) => {
                   const href = t.leadId ? `${base}/leads/${t.leadId}` : t.dealId ? `${base}/deals/${t.dealId}` : t.contactId ? `${base}/contacts/${t.contactId}` : null;
                   return (
                     <li key={t.id} className="flex items-center justify-between gap-2 py-2">
                       <div className="min-w-0">
-                        {href ? <Link href={href} className="font-medium text-teal-700 hover:underline">{t.subject ?? m.enums.activityType[t.type]}</Link> : <span className="font-medium">{t.subject}</span>}
-                        <div className="text-xs text-slate-500">
+                        {href ? <Link href={href} className="font-medium text-brand-700 hover:underline">{t.subject ?? m.enums.activityType[t.type]}</Link> : <span className="font-medium">{t.subject}</span>}
+                        <div className="text-xs text-zinc-500">
                           {m.enums.activityType[t.type]}
                           {t.contactName ? ` · ${t.contactName}` : ""} ·{" "}
                           <span className={t.dueAt && t.dueAt < new Date() ? "font-medium text-red-700" : ""}>{t.dueAt ? formatDateTime(t.dueAt, locale) : ""}</span>
@@ -87,13 +89,13 @@ export default async function DashboardPage() {
                     if (rows.length === 0) return null;
                     return (
                       <div key={type}>
-                        <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">{m.enums.dealType[type]}</h3>
+                        <h3 className="mb-1 text-xs font-semibold uppercase text-zinc-500">{m.enums.dealType[type]}</h3>
                         <ul className="space-y-1 text-sm">
                           {rows.map((r) => (
                             <li key={r.stage} className="flex items-center gap-2">
                               <span className="w-44 shrink-0 truncate">{m.enums.dealStage[r.stage]}</span>
-                              <span className="h-2 rounded-full bg-teal-600" style={{ width: `${(r.n / maxStage) * 60}%` }} />
-                              <span className="text-slate-600">{r.n}</span>
+                              <span className="h-2 rounded-full bg-brand-600" style={{ width: `${(r.n / maxStage) * 60}%` }} />
+                              <span className="text-zinc-600">{r.n}</span>
                             </li>
                           ))}
                         </ul>
@@ -103,14 +105,14 @@ export default async function DashboardPage() {
                 </div>
               )}
               {d.recentDeals.length > 0 ? (
-                <div className="mt-4 border-t border-slate-100 pt-3">
-                  <h3 className="mb-2 text-xs font-semibold uppercase text-slate-500">{m.dashboard.recentDeals}</h3>
+                <div className="mt-4 border-t border-zinc-100 pt-3">
+                  <h3 className="mb-2 text-xs font-semibold uppercase text-zinc-500">{m.dashboard.recentDeals}</h3>
                   <ul className="space-y-1 text-sm">
                     {d.recentDeals.map((deal) => (
                       <li key={deal.id} className="flex items-center justify-between gap-2">
-                        <Link href={`${base}/deals/${deal.id}`} className="text-teal-700 hover:underline" dir="ltr">{deal.reference}</Link>
+                        <Link href={`${base}/deals/${deal.id}`} className="text-brand-700 hover:underline" dir="ltr">{deal.reference}</Link>
                         <span className="flex items-center gap-2">
-                          <span className="text-slate-600">{deal.agreedPrice ? formatAed(deal.agreedPrice, locale) : ""}</span>
+                          <span className="text-zinc-600">{deal.agreedPrice ? formatAed(deal.agreedPrice, locale) : ""}</span>
                           <Badge tone={dealTone(deal.stage)}>{m.enums.dealStage[deal.stage]}</Badge>
                         </span>
                       </li>
@@ -126,11 +128,11 @@ export default async function DashboardPage() {
               {d.pendingKyc.length === 0 ? (
                 <Empty>{m.dashboard.nothingDue}</Empty>
               ) : (
-                <ul className="divide-y divide-slate-100 text-sm">
+                <ul className="divide-y divide-zinc-100 text-sm">
                   {d.pendingKyc.map((k) => (
                     <li key={k.id} className="flex justify-between gap-2 py-2">
-                      <Link href={`${base}/contacts/${k.contactId}`} className="font-medium text-teal-700 hover:underline">{k.fullName}</Link>
-                      <span className="text-xs text-slate-500">{m.enums.cddLevel[k.cddLevel]} · {formatDateTime(k.createdAt, locale)}</span>
+                      <Link href={`${base}/contacts/${k.contactId}`} className="font-medium text-brand-700 hover:underline">{k.fullName}</Link>
+                      <span className="text-xs text-zinc-500">{m.enums.cddLevel[k.cddLevel]} · {formatDateTime(k.createdAt, locale)}</span>
                     </li>
                   ))}
                 </ul>
@@ -144,7 +146,7 @@ export default async function DashboardPage() {
                 {d.amlReports.map((r) => (
                   <li key={r.id}>
                     <div>
-                      {r.dealId ? <Link href={`${base}/deals/${r.dealId}`} className="font-medium text-teal-700 hover:underline" dir="ltr">{r.dealReference}</Link> : null} {r.reason}
+                      {r.dealId ? <Link href={`${base}/deals/${r.dealId}`} className="font-medium text-brand-700 hover:underline" dir="ltr">{r.dealReference}</Link> : null} {r.reason}
                     </div>
                     <ActionForm action={resolveAmlReportAction} inline submitLabel={m.common.save} submitVariant="secondary">
                       <input type="hidden" name="reportId" value={r.id} />
@@ -161,10 +163,10 @@ export default async function DashboardPage() {
             {d.expiringIds.length === 0 ? (
               <Empty>{m.dashboard.nothingDue}</Empty>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-zinc-100 text-sm">
                 {d.expiringIds.map((doc) => (
                   <li key={doc.id} className="flex justify-between gap-2 py-2">
-                    <Link href={`${base}/contacts/${doc.contactId}`} className="text-teal-700 hover:underline">{doc.fullName}</Link>
+                    <Link href={`${base}/contacts/${doc.contactId}`} className="text-brand-700 hover:underline">{doc.fullName}</Link>
                     <span className={doc.expiryDate && doc.expiryDate < d.today ? "font-medium text-red-700" : "text-amber-700"}>
                       {m.enums.idDocType[doc.docType]} · {doc.expiryDate ? formatDay(doc.expiryDate, locale) : ""}
                     </span>
@@ -179,10 +181,10 @@ export default async function DashboardPage() {
               {d.expiringListings.length === 0 ? (
                 <Empty>{m.dashboard.nothingDue}</Empty>
               ) : (
-                <ul className="divide-y divide-slate-100 text-sm">
+                <ul className="divide-y divide-zinc-100 text-sm">
                   {d.expiringListings.map((l) => (
                     <li key={l.id} className="flex justify-between gap-2 py-2">
-                      <Link href={`${base}/listings/${l.id}`} className="text-teal-700 hover:underline">
+                      <Link href={`${base}/listings/${l.id}`} className="text-brand-700 hover:underline">
                         <span dir="ltr">{l.reference}</span> {[l.buildingName, l.unitNumber].filter(Boolean).join(" ")}
                       </Link>
                       <span className="text-xs text-amber-700">

@@ -38,12 +38,12 @@ export default async function LeadsPage({ searchParams }: PageProps<"/[locale]/l
         } />
       <Card>
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <nav className="flex gap-1 rounded-lg bg-slate-100 p-1 text-sm">
+          <nav className="flex gap-1 rounded-lg bg-zinc-100 p-1 text-sm">
             {views.map((v) => (
               <Link
                 key={v}
                 href={href({ view: v, page: undefined })}
-                className={cn("rounded-md px-3 py-1.5 font-medium", v === view ? "bg-white text-teal-800 shadow-sm" : "text-slate-600 hover:text-slate-900")}
+                className={cn("rounded-md px-3 py-1.5 font-medium", v === view ? "bg-white text-brand-800 shadow-sm" : "text-zinc-600 hover:text-zinc-900")}
               >
                 {viewLabel[v]}
               </Link>
@@ -51,14 +51,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/[locale]/l
           </nav>
           <form action={base} className="flex flex-wrap gap-2">
             <input type="hidden" name="view" value={view} />
-            <input name="q" defaultValue={q ?? ""} placeholder={m.common.searchContacts} aria-label={m.common.search} className="h-9 w-56 rounded-md border border-slate-300 px-3 text-sm" />
-            <select name="status" defaultValue={status ?? ""} aria-label={m.common.status} className="h-9 rounded-md border border-slate-300 px-2 text-sm">
+            <input name="q" defaultValue={q ?? ""} placeholder={m.common.searchContacts} aria-label={m.common.search} className="h-9 w-56 rounded-md border border-zinc-300 px-3 text-sm" />
+            <select name="status" defaultValue={status ?? ""} aria-label={m.common.status} className="h-9 rounded-md border border-zinc-300 px-2 text-sm">
               <option value="">{m.common.all}</option>
               {Object.entries(m.enums.leadStatus).map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
-            <button className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm">{m.common.filter}</button>
+            <button className="h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm">{m.common.filter}</button>
           </form>
         </div>
         {rows.length === 0 ? (
@@ -81,18 +81,18 @@ export default async function LeadsPage({ searchParams }: PageProps<"/[locale]/l
                 const last = l.lastActivityAt ?? l.assignedAt ?? l.createdAt;
                 const idle = daysBetween(last, now);
                 return (
-                  <tr key={l.id} className="hover:bg-slate-50">
+                  <tr key={l.id} className="hover:bg-zinc-50">
                     <Td>
-                      <Link href={`${base}/${l.id}`} className="font-medium text-teal-700 hover:underline">
+                      <Link href={`${base}/${l.id}`} className="font-medium text-brand-700 hover:underline">
                         {locale === "ar" && l.fullNameAr ? l.fullNameAr : l.fullName}
                       </Link>
-                      <div className="text-xs text-slate-500" dir="ltr">{l.primaryPhone}</div>
+                      <div className="text-xs text-zinc-500" dir="ltr">{l.primaryPhone}</div>
                     </Td>
                     <Td>{m.enums.leadType[l.leadType]}</Td>
                     <Td>{l.budgetMax ? formatAed(l.budgetMax, locale) : "—"}</Td>
                     <Td>{m.enums.leadSource[l.source]}</Td>
                     <Td><Badge tone={leadTone(l.status)}>{m.enums.leadStatus[l.status]}</Badge></Td>
-                    <Td>{l.ownerName ?? <span className="text-slate-500">{l.teamName ?? m.common.unassigned}</span>}</Td>
+                    <Td>{l.ownerName ?? <span className="text-zinc-500">{l.teamName ?? m.common.unassigned}</span>}</Td>
                     <Td>
                       <span className={idle >= 3 && l.status !== "lost" && l.status !== "converted" ? "font-medium text-amber-700" : ""}>
                         {formatDay(last.toISOString(), locale)}

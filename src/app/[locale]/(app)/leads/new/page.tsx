@@ -36,7 +36,7 @@ export default async function NewLeadPage({ searchParams }: PageProps<"/[locale]
             <ContactPicker name="contactId" label={m.leads.existingContact} initial={initialContact ?? null} />
             {!initialContact ? (
               <>
-                <p className="text-sm font-medium text-slate-700">{m.leads.orNewContact}</p>
+                <p className="text-sm font-medium text-zinc-700">{m.leads.orNewContact}</p>
                 <FieldGrid cols={3}>
                   <TextField name="newFullName" label={m.contacts.fullName} />
                   <TextField name="newPhone" label={m.common.phone} type="tel" dir="ltr" placeholder="+971 5x xxx xxxx" />

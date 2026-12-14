@@ -48,9 +48,9 @@ export default async function ImportLeadsPage() {
           </Card>
         </div>
         <Card title={m.leadImport.formatTitle}>
-          <p className="text-sm text-slate-700">{m.leadImport.formatHint}</p>
-          <code className="mt-2 block overflow-x-auto rounded bg-slate-50 p-2 text-xs" dir="ltr">{COLUMNS.join(",")}</code>
-          <ul className="mt-3 list-disc space-y-1 ps-5 text-xs text-slate-600">
+          <p className="text-sm text-zinc-700">{m.leadImport.formatHint}</p>
+          <code className="mt-2 block overflow-x-auto rounded bg-zinc-50 p-2 text-xs" dir="ltr">{COLUMNS.join(",")}</code>
+          <ul className="mt-3 list-disc space-y-1 ps-5 text-xs text-zinc-600">
             <li>{m.leadImport.ruleRequired}</li>
             <li>{m.leadImport.ruleMatch}</li>
             <li>{m.leadImport.ruleDuplicate}</li>

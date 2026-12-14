@@ -27,18 +27,18 @@ async function SignIn({ searchParams }: { searchParams: Promise<Record<string, s
   const { token } = await searchParams;
   const valid = typeof token === "string" && token.length > 20 && (await loginTokenIsValid(token));
   return (
-    <div className="mx-auto mt-8 max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-4 text-lg font-semibold text-slate-900">{m.portal.signInTitle}</h1>
+    <div className="mx-auto mt-8 max-w-md rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
+      <h1 className="mb-4 text-lg font-semibold text-zinc-900">{m.portal.signInTitle}</h1>
       {valid ? (
         <ActionForm action={portalSignInAction} submitLabel={m.portal.continue}>
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="locale" value={locale} />
-          <p className="text-sm text-slate-600">{m.portal.continueHint}</p>
+          <p className="text-sm text-zinc-600">{m.portal.continueHint}</p>
         </ActionForm>
       ) : (
         <div className="space-y-3">
           <Alert tone="amber">{m.errors.portal_link_invalid}</Alert>
-          <Link href={`/${locale}/portal/login`} className="text-sm font-medium text-teal-700 hover:underline">
+          <Link href={`/${locale}/portal/login`} className="text-sm font-medium text-brand-700 hover:underline">
             {m.portal.requestNewLink}
           </Link>
         </div>

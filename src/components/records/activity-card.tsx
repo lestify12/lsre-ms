@@ -46,12 +46,12 @@ export async function ActivityCard({
               <input type="hidden" name="subject" value="WhatsApp" />
               <TextAreaField name="body" label={m.activities.whatsappSummary} rows={2} required />
             </ActionForm>
-            <p className="text-xs text-slate-500">{m.activities.whatsappHint}</p>
+            <p className="text-xs text-zinc-500">{m.activities.whatsappHint}</p>
           </div>
         </details>
       ) : null}
       {canLog ? (
-        <ActionForm action={logActivityAction} submitLabel={m.activities.log} resetOnSuccess className="mb-4 space-y-3 border-b border-slate-100 pb-4">
+        <ActionForm action={logActivityAction} submitLabel={m.activities.log} resetOnSuccess className="mb-4 space-y-3 border-b border-zinc-100 pb-4">
           {hidden}
           <div className="grid grid-cols-2 gap-3">
             <SelectField name="type" label={m.common.type} options={types.map((t) => ({ value: t, label: m.enums.activityType[t] }))} defaultValue="call" />
@@ -69,10 +69,10 @@ export async function ActivityCard({
             <li key={a.id} className="text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={a.type === "task" && !a.completedAt ? "amber" : "gray"}>{m.enums.activityType[a.type]}</Badge>
-                <span className="font-medium text-slate-900">{a.subject}</span>
+                <span className="font-medium text-zinc-900">{a.subject}</span>
               </div>
-              {a.body ? <p className="mt-1 whitespace-pre-wrap text-slate-700">{a.body}</p> : null}
-              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              {a.body ? <p className="mt-1 whitespace-pre-wrap text-zinc-700">{a.body}</p> : null}
+              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
                 <span>
                   {a.userName} · {formatDateTime(a.createdAt, locale)}
                 </span>

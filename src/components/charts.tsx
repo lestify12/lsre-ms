@@ -122,7 +122,7 @@ export function ColumnChart({
                 onPointerLeave={() => setActive(null)}
                 onFocus={() => setActive(i)}
                 onBlur={() => setActive(null)}
-                className="cursor-default outline-none focus-visible:outline-2 focus-visible:outline-teal-600"
+                className="cursor-default outline-none focus-visible:outline-2 focus-visible:outline-brand-600"
               />
             </g>
           );
@@ -131,25 +131,25 @@ export function ColumnChart({
       {shown !== null && data[shown] ? (
         <div
           role="status"
-          className="pointer-events-none absolute top-0 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs shadow-sm"
+          className="pointer-events-none absolute top-0 rounded-md border border-zinc-200 bg-white px-2.5 py-1.5 text-xs shadow-sm"
           style={{ insetInlineStart: `${Math.min(80, Math.max(5, ((pad.left + band * shown + band / 2) / width) * 100 - 8))}%` }}
         >
-          <div className="font-semibold text-slate-900 tabular-nums">{data[shown].display}</div>
-          <div className="text-slate-500">{data[shown].label}</div>
+          <div className="font-semibold text-zinc-900 tabular-nums">{data[shown].display}</div>
+          <div className="text-zinc-500">{data[shown].label}</div>
         </div>
       ) : null}
-      <details className="mt-2 text-xs text-slate-600">
+      <details className="mt-2 text-xs text-zinc-600">
         <summary className="cursor-pointer">{tableLabel}</summary>
         <table id={`${id}-table`} className="mt-2 w-full">
           <thead>
-            <tr className="text-slate-500">
+            <tr className="text-zinc-500">
               <th className="py-1 text-start font-medium">{columnLabel}</th>
               <th className="py-1 text-end font-medium">{valueLabel}</th>
             </tr>
           </thead>
           <tbody>
             {data.map((d) => (
-              <tr key={d.key} className="border-t border-slate-100">
+              <tr key={d.key} className="border-t border-zinc-100">
                 <td className="py-1">{d.label}</td>
                 <td className="py-1 text-end tabular-nums">{d.display}</td>
               </tr>
@@ -172,15 +172,15 @@ export function BarList({ data, title }: { data: BarDatum[]; title: string }) {
         const pct = (d.value / max) * 100;
         return (
           <li key={d.key} className="grid grid-cols-[minmax(6rem,9rem)_1fr] items-center gap-3 text-sm" title={`${d.label}: ${d.display}${d.note ? ` · ${d.note}` : ""}`}>
-            <span className="truncate text-slate-700">{d.label}</span>
+            <span className="truncate text-zinc-700">{d.label}</span>
             <span className="flex min-w-0 items-center gap-2">
               <span
                 className="block h-4 shrink-0 rounded-e-[4px]"
                 style={{ width: `calc(${pct}% * 0.72)`, minWidth: d.value > 0 ? 2 : 0, background: SERIES }}
                 aria-hidden
               />
-              <span className="shrink-0 font-medium text-slate-900 tabular-nums">{d.display}</span>
-              {d.note ? <span className="truncate text-xs text-slate-500">{d.note}</span> : null}
+              <span className="shrink-0 font-medium text-zinc-900 tabular-nums">{d.display}</span>
+              {d.note ? <span className="truncate text-xs text-zinc-500">{d.note}</span> : null}
             </span>
           </li>
         );

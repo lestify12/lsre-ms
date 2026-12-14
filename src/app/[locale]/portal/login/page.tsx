@@ -23,9 +23,9 @@ async function LoginForm() {
   const { locale, m } = await getI18n();
   if (await getCurrentClient()) redirect(`/${locale}/portal`);
   return (
-    <div className="mx-auto mt-8 max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="text-lg font-semibold text-slate-900">{m.portal.signInTitle}</h1>
-      <p className="mt-1 mb-4 text-sm text-slate-600">{m.portal.signInHint}</p>
+    <div className="mx-auto mt-8 max-w-md rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
+      <h1 className="text-lg font-semibold text-zinc-900">{m.portal.signInTitle}</h1>
+      <p className="mt-1 mb-4 text-sm text-zinc-600">{m.portal.signInHint}</p>
       <ActionForm
         action={requestLoginLinkAction}
         submitLabel={m.portal.sendLink}

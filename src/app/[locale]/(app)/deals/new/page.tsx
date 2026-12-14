@@ -48,9 +48,9 @@ export default async function NewDealPage({ searchParams }: PageProps<"/[locale]
   return (
     <>
       <PageHeader title={type === "offplan" ? m.deals.newOffplan : m.deals.newSecondary} />
-      <nav className="mb-4 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm sm:w-fit">
+      <nav className="mb-4 flex gap-1 rounded-lg bg-zinc-100 p-1 text-sm sm:w-fit">
         {(["secondary", "offplan"] as const).map((t) => (
-          <LinkButton key={t} href={keep({ type: t })} variant={t === type ? "primary" : "ghost"} size="sm" className={cn(t !== type && "text-slate-600")}>
+          <LinkButton key={t} href={keep({ type: t })} variant={t === type ? "primary" : "ghost"} size="sm" className={cn(t !== type && "text-zinc-600")}>
             {m.enums.dealType[t]}
           </LinkButton>
         ))}
@@ -62,15 +62,15 @@ export default async function NewDealPage({ searchParams }: PageProps<"/[locale]
             <input type="hidden" name="type" value="offplan" />
             {leadId ? <input type="hidden" name="leadId" value={leadId} /> : null}
             <label className="text-sm">
-              <span className="mb-1 block font-medium text-slate-700">{m.deals.project}</span>
-              <select name="projectId" defaultValue={projectId ?? ""} className="h-9 min-w-64 rounded-md border border-slate-300 px-2 text-sm">
+              <span className="mb-1 block font-medium text-zinc-700">{m.deals.project}</span>
+              <select name="projectId" defaultValue={projectId ?? ""} className="h-9 min-w-64 rounded-md border border-zinc-300 px-2 text-sm">
                 <option value="">{m.common.select}</option>
                 {projects.map((p) => (
                   <option key={p.id} value={p.id}>{p.name} · {p.developerName} ({p.availableCount})</option>
                 ))}
               </select>
             </label>
-            <button className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm">{m.deals.chooseProject}</button>
+            <button className="h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm">{m.deals.chooseProject}</button>
           </form>
         </Card>
       ) : null}
@@ -120,7 +120,7 @@ export default async function NewDealPage({ searchParams }: PageProps<"/[locale]
               label={m.deals.buyer}
               initial={lead ? { id: lead.contactId, fullName: lead.fullName, primaryPhone: lead.primaryPhone, email: lead.email } : null}
             />
-            <p className="mt-2 text-xs text-slate-500">{m.deals.buyerLaterHint}</p>
+            <p className="mt-2 text-xs text-zinc-500">{m.deals.buyerLaterHint}</p>
           </Card>
           <Card title={m.common.details}>
             <FieldGrid cols={3}>
@@ -145,7 +145,7 @@ export default async function NewDealPage({ searchParams }: PageProps<"/[locale]
             </FieldGrid>
           </Card>
           <Card title={m.deals.coBroker}>
-            <p className="mb-3 text-xs text-slate-500">{m.deals.coBrokerHint}</p>
+            <p className="mb-3 text-xs text-zinc-500">{m.deals.coBrokerHint}</p>
             <FieldGrid cols={4}>
               <TextField name="coBrokerName" label={m.deals.coBrokerName} />
               <TextField name="coBrokerOrn" label={m.deals.coBrokerOrn} dir="ltr" />
