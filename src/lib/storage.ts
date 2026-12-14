@@ -10,7 +10,7 @@ import path from "node:path";
  */
 
 function baseDir() {
-  return path.resolve(process.env.STORAGE_DIR ?? "./storage");
+  return path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR ?? "./storage");
 }
 
 function encryptionKey(): Buffer {
@@ -38,13 +38,13 @@ export async function putObject(bytes: Buffer, options: { encrypt: boolean }): P
     body = Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
   }
   const full = resolveKey(key);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, body);
+  await mkdir(/*turbopackIgnore: true*/ path.dirname(full), { recursive: true });
+  await writeFile(/*turbopackIgnore: true*/ full, body);
   return key;
 }
 
 export async function getObject(key: string, options: { encrypted: boolean }): Promise<Buffer> {
-  const body = await readFile(resolveKey(key));
+  const body = await readFile(/*turbopackIgnore: true*/ resolveKey(key));
   if (!options.encrypted) return body;
   const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), body.subarray(0, 12));
   decipher.setAuthTag(body.subarray(12, 28));

@@ -225,30 +225,37 @@ export async function createListing(
 ): Promise<string> {
   if (!can(user, "manageListings")) throw new DomainError("forbidden");
   if (!(await canAccessContact(user, input.sellerContactId, "write"))) throw new DomainError("invalid_reference");
-  return withActor(user, async (trx) => {
-    const listingAgentId = effectiveAgent(user, input.listing.listingAgentId);
-    await assertAgentCanList(trx, listingAgentId);
-    const buildingId = await resolveBuilding(trx, input.property);
-    const property = await trx
-      .insertInto("properties")
-      .values(propertyValues(input.property, buildingId))
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    await trx.insertInto("propertyOwners").values({ propertyId: property.id, contactId: input.sellerContactId }).execute();
-    const listing = await trx
-      .insertInto("listings")
-      .values({
-        ...listingValues({ ...input.listing, listingAgentId }),
-        reference: sql<string>`'L-' || lpad(nextval('listing_ref_seq')::text, 6, '0')`,
-        propertyId: property.id,
-        status: "draft",
-      })
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    await trx.insertInto("listingPriceHistory").values({ listingId: listing.id, price: String(input.listing.askingPrice), changedBy: user.id }).execute();
-    await audit(trx, user, "insert", "listing", listing.id, { new: { propertyId: property.id, ...input.listing } });
-    return listing.id;
-  });
+  return withActor(user, (trx) => insertListing(trx, user, input));
+}
+
+/** Creates a property, its seller and a draft listing inside the caller's transaction (also used by the data import). */
+export async function insertListing(
+  trx: Trx,
+  user: CurrentUser,
+  input: { property: PropertyInput; listing: ListingInput; sellerContactId: string },
+): Promise<string> {
+  const listingAgentId = effectiveAgent(user, input.listing.listingAgentId);
+  await assertAgentCanList(trx, listingAgentId);
+  const buildingId = await resolveBuilding(trx, input.property);
+  const property = await trx
+    .insertInto("properties")
+    .values(propertyValues(input.property, buildingId))
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await trx.insertInto("propertyOwners").values({ propertyId: property.id, contactId: input.sellerContactId }).execute();
+  const listing = await trx
+    .insertInto("listings")
+    .values({
+      ...listingValues({ ...input.listing, listingAgentId }),
+      reference: sql<string>`'L-' || lpad(nextval('listing_ref_seq')::text, 6, '0')`,
+      propertyId: property.id,
+      status: "draft",
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await trx.insertInto("listingPriceHistory").values({ listingId: listing.id, price: String(input.listing.askingPrice), changedBy: user.id }).execute();
+  await audit(trx, user, "insert", "listing", listing.id, { new: { propertyId: property.id, ...input.listing } });
+  return listing.id;
 }
 
 export async function loadEditable(user: CurrentUser, listingId: string) {
