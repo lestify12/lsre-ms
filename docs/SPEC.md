@@ -29,6 +29,8 @@
 | **Listing / admin coordinator** | Create and publish listings, manage permits and portal feeds |
 | **Finance** | Invoices, payments received, commission and payout records, VAT |
 | **Compliance officer** | KYC/AML reviews, screening, goAML reports; read-only on deals |
+| **Marketing manager** | Marketing Center: all social conversations and leads, all posts and campaigns, approves posts (if allowed in Marketing settings), ad analytics |
+| **Marketing agent** | Marketing Center: own and unassigned social conversations and leads, own posts and campaigns |
 
 Rules:
 - Login only through company single sign-on (Microsoft 365 or Google Workspace). Disabling the company account removes access at once.
@@ -162,6 +164,17 @@ Approval requests with requester, approver, status and comments for:
 - Log of every export and every view of sensitive documents.
 - Agents cannot bulk-export; exports require approval and are watermarked with the user's name.
 - Personal data handled under the UAE Personal Data Protection Law (Federal Decree-Law 45/2021).
+
+### 3.14 Marketing Center
+- Social inbox, social leads, content planner, post composer, campaigns, ad analytics, approval center and
+  marketing settings (see the README for what each page does).
+- Social leads are kept apart from CRM leads until a qualified lead is handed to sales, which creates a CRM
+  lead through the normal intake (duplicate client check, routing, owner).
+- Posts and campaigns go through approval (posts: marketing manager, director or admin; campaigns and budget
+  changes: director or admin). Every request and decision is kept in an audit trail.
+- Meta (Instagram, Facebook, WhatsApp Business, Ads Manager) is **not connected**. All sending, publishing and
+  ad activation go through mock providers that make no network calls; results are labelled "Simulated" and
+  sample figures "Demonstration data". See INTEGRATIONS.md.
 
 ## 4. Integrations
 

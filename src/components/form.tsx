@@ -66,7 +66,9 @@ export function ActionForm({
         onSubmit={(event) => {
           event.preventDefault();
           if (confirm && !window.confirm(confirm)) return;
-          const data = new FormData(event.currentTarget);
+          // Include the clicked button's name/value so one form can offer several intents.
+          const submitter = (event.nativeEvent as SubmitEvent).submitter;
+          const data = new FormData(event.currentTarget, submitter instanceof HTMLButtonElement && submitter.name ? submitter : null);
           startTransition(() => formAction(data));
         }}
       >

@@ -1,4 +1,5 @@
 import type { Messages } from "./en";
+import { marketingAr } from "./marketing.ar";
 
 export const ar: Messages = {
   app: {
@@ -156,6 +157,18 @@ export const ar: Messages = {
     portal_link_invalid: "انتهت صلاحية رابط الدخول هذا أو تم استخدامه من قبل.",
     file_too_large: "حجم الملف كبير جداً (الحد الأقصى 15 ميغابايت).",
     file_required: "اختر ملفاً للرفع.",
+    conversation_closed: "هذه المحادثة مغلقة. أعد فتحها للرد.",
+    marketing_not_editable: "لا يمكن تعديل هذا العنصر في حالته الحالية.",
+    marketing_invalid_transition: "هذه الخطوة غير ممكنة من الحالة الحالية.",
+    possible_duplicate_lead: "يبدو أن هذا العميل المحتمل مسجّل مسبقاً. افتحه، أو اختر \"إنشاء على أي حال\" لحفظ سجل منفصل",
+    lead_already_converted: "تم تسليم هذا العميل المحتمل إلى المبيعات مسبقاً.",
+    lead_not_qualified: "يمكن تسليم العملاء المؤهلين فقط (أو في مراحل لاحقة) إلى المبيعات.",
+    lead_needs_contact_detail: "أضف رقم هاتف أو بريداً إلكترونياً قبل التسليم إلى المبيعات.",
+    schedule_in_past: "اختر وقتاً في المستقبل.",
+    post_not_approved: "يجب اعتماد المنشور أولاً.",
+    post_needs_content: "أضف نصاً أو صورة واحدة على الأقل قبل الإرسال.",
+    budget_total_below_daily: "يجب ألا تقل الميزانية الإجمالية عن الميزانية اليومية.",
+    decision_comment_required: "أضف تعليقاً يوضح القرار.",
   },
   validation: {
     required: "مطلوب",
@@ -184,6 +197,8 @@ export const ar: Messages = {
       listing_coordinator: "منسق العروض",
       finance: "المالية",
       compliance: "الامتثال",
+      marketing_manager: "مدير التسويق",
+      marketing_agent: "موظف تسويق",
     },
     contactKind: { individual: "فرد", company: "شركة" },
     idDocType: {
@@ -1293,4 +1308,5 @@ export const ar: Messages = {
     linkSubject: "رابط الدخول الخاص بك",
     linkBody: "عزيزنا {name}،\n\nهذا رابط الدخول إلى بوابة المستثمر:\n{link}\n\nيعمل مرة واحدة وتنتهي صلاحيته خلال {minutes} دقيقة. إذا لم تطلبه، يمكنك تجاهل هذه الرسالة.",
   },
+  marketing: marketingAr,
 };

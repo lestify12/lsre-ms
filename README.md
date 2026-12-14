@@ -44,6 +44,26 @@ Not built, by decision: invoicing and accounting sync, automated sanctions scree
 
 Not built: DLD integrations (Trakheesi, Ejari, Oqood, Dubai REST), which need DLD API access first.
 
+## Marketing Center
+
+A section of the menu for Instagram, Facebook and WhatsApp work, built to be connected to Meta later. **Nothing is connected to Meta in this version:** no API calls are made, replies and publishing are simulated and labelled as such, and the sample figures are marked "Demonstration data".
+
+| Page | What it does |
+| --- | --- |
+| Overview | Social leads, conversations, posts, campaigns, ad spend and cost per lead for 30 days, 90 days or 12 months; leads by platform, by campaign and by month; per-person performance; pending approvals; recent activity. Every figure is computed from the records. |
+| Social inbox | Conversations from all three platforms with filters (unassigned, mine, unread, closed) and search. Reply (simulated), take, assign or transfer, mark read/unread, close/reopen, tags, internal notes, history, create or link a social lead. Phone numbers received from a platform are shown as "Not verified". |
+| Social leads | Leads from DMs, lead forms and manual entry, with the statuses New → Contacted → Qualified → Follow-up → Viewing scheduled → Negotiation → Converted / Lost, priorities, follow-up reminders, duplicate warnings (same email, phone, Instagram or Facebook account), assignment history. A qualified lead is **handed to sales**, which creates a normal CRM lead (or reuses the client) for the sales agent or team. Phone is optional. |
+| Content planner | Month, week and day calendar of Instagram and Facebook posts, with status colours and a list of posts without a date. |
+| Post composer | Caption, hashtags, images or media placeholders, platforms, campaign and preferred time, with a live Instagram and Facebook preview. Saves a draft or submits for approval. |
+| Campaigns | Ad campaigns with objective, platform, target listing or project, audience, budgets and dates. A campaign needs approval before it is ready for publishing; activation, pause and spend are simulated. Budget changes on an approved campaign need approval too. |
+| Ad analytics | Impressions, reach, clicks, leads, spend, cost per lead, conversion rate, deals won, commission and ROAS by month, platform and campaign. Clearly labelled as demonstration data. |
+| Approval center | Approve, reject (comment required) or ask for changes on posts, campaigns and budget changes, with the full audit trail. Nobody decides their own request. |
+| Marketing settings | Admin only. The six Meta integrations and the server settings each one needs, approval and routing rules, and who answers which platform. |
+
+Roles: the new **Marketing manager** and **Marketing agent** roles, plus the existing ones. Directors (management) and admins see everything and approve campaigns; marketing managers see everything and approve posts (can be switched off); marketing agents see their own and unassigned conversations and leads; sales agents see the social leads and conversations assigned to them; sales managers see their team's and unassigned ones. The same rules are checked on the server for every action.
+
+Adapted to brokerage: the spec's hotel-style fields became sales fields (check-in/check-out/guests → buying timeline and bedrooms; "booking opportunity" → hand to sales as a CRM lead; bookings and revenue → deals won and commission earned).
+
 ## Running it locally
 
 Needs Node.js 22+ and PostgreSQL 16.
