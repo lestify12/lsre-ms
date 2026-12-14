@@ -5,6 +5,7 @@ import { SidebarNav, type NavItem } from "@/components/sidebar-nav";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { getI18n } from "@/i18n/server";
+import { unreadCount } from "@/lib/notifications";
 import { countToDecide } from "@/lib/services/approvals";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -41,7 +42,11 @@ async function Sidebar() {
     if (item.href.endsWith("/deals")) return can(user, "manageDeals") || can(user, "manageCommissions");
     return true;
   });
-  const toDecide = await countToDecide(user);
+  const [toDecide, unread] = await Promise.all([countToDecide(user), unreadCount(user.id)]);
+  items.splice(can(user, "manageLeads") ? 2 : 1, 0, {
+    href: `${base}/notifications`,
+    label: unread > 0 ? `${m.nav.notifications} (${unread})` : m.nav.notifications,
+  });
   items.push({ href: `${base}/approvals`, label: toDecide > 0 ? `${m.nav.approvals} (${toDecide})` : m.nav.approvals, section: m.nav.office });
   if (can(user, "managePayouts") || can(user, "approvePayouts")) {
     items.push({ href: `${base}/payouts`, label: m.nav.payouts, section: m.nav.office });
@@ -65,7 +70,7 @@ async function Sidebar() {
   if (can(user, "viewAuditLog")) {
     items.push({ href: `${base}/admin/audit`, label: m.nav.auditLog, section: m.nav.admin });
   }
-  return <SidebarNav items={items} userName={user.fullName} roleLabel={m.enums.userRole[user.role]} />;
+  return <SidebarNav items={items} userName={user.fullName} roleLabel={m.enums.userRole[user.role]} unread={unread} />;
 }
 
 /** Phone tab bar for people who work leads; everyone else uses the menu. */

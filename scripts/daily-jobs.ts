@@ -8,11 +8,19 @@
  * - marks scheduled payments that are now due
  * - takes listings off the portal feeds when they no longer qualify
  * - retries queued email (portal invites and sign-in links) and drops expired portal links and sessions
+ * - notifies agents of overdue client payments, expiring client IDs and expiring permits / Form As
+ * - deletes notifications older than 90 days
  */
 import { getDb } from "@/lib/db";
 import { todayInDubai } from "@/lib/format";
 import { sendPendingMail } from "@/lib/mail";
 import { purgeExpiredPortalTokens } from "@/lib/services/client-portal";
+import {
+  notifyExpiringIds,
+  notifyExpiringPermits,
+  notifyOverduePayments,
+  purgeOldNotifications,
+} from "@/lib/services/notification-jobs";
 import { reclaimStaleLeads } from "@/lib/services/leads";
 import { expireListings } from "@/lib/services/listings";
 import { unpublishInvalid } from "@/lib/services/portals";
@@ -31,6 +39,10 @@ async function main() {
     .where("status", "=", "scheduled")
     .where("dueDate", "<=", todayInDubai())
     .executeTakeFirst();
+  const overdue = await notifyOverduePayments();
+  const ids = await notifyExpiringIds();
+  const permits = await notifyExpiringPermits();
+  const purged = await purgeOldNotifications();
   const mail = await sendPendingMail(100);
   const portal = await purgeExpiredPortalTokens();
   console.log(
@@ -42,6 +54,10 @@ async function main() {
       unitHoldsReleased: holds,
       portalListingsUnpublished: unpublished,
       paymentsNowDue: Number(due.numUpdatedRows),
+      notifiedOverduePayments: overdue,
+      notifiedExpiringIds: ids,
+      notifiedExpiringPermits: permits,
+      notificationsPurged: purged,
       mailSent: mail.sent,
       mailFailed: mail.failed,
       portalLinksPurged: portal.links,

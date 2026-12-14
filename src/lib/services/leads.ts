@@ -5,6 +5,7 @@ import { audit, getDb, withActor, type Trx } from "../db";
 import { can, decidesDirectly, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
 import { pickAgent, isStale, OPEN_LEAD_STATUSES } from "../domain/lead-routing";
 import { DomainError } from "../errors";
+import { notify } from "../notifications";
 import { todayInDubai } from "../format";
 import { requestApproval, type ApprovalContext } from "./approvals";
 import { canAccessContact, createContact, reassignContactNow, type ContactInput } from "./contacts";
@@ -188,10 +189,28 @@ export async function setLeadOwner(
     )
     .where("id", "=", leadId)
     .execute();
-  await trx
+  const assignment = await trx
     .insertInto("leadAssignments")
     .values({ leadId, fromUserId, toUserId, reason, assignedBy: actor?.id ?? null })
-    .execute();
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  if (toUserId && toUserId !== actor?.id) {
+    const info = await trx
+      .selectFrom("leads")
+      .innerJoin("contacts", "contacts.id", "leads.contactId")
+      .select(["contacts.fullName", "leads.source", "leads.enquiry"])
+      .where("leads.id", "=", leadId)
+      .executeTakeFirstOrThrow();
+    await notify(trx, [
+      {
+        userId: toUserId,
+        kind: "lead_assigned",
+        params: { name: info.fullName, source: info.source, enquiry: info.enquiry?.slice(0, 140) ?? "" },
+        link: `/leads/${leadId}`,
+        dedupeKey: `lead:${assignment.id}`,
+      },
+    ]);
+  }
   if (toUserId) {
     await trx.updateTable("users").set({ lastLeadAssignedAt: now }).where("id", "=", toUserId).execute();
     // The new owner also takes over the client if nobody (or the previous lead owner) owned it.

@@ -13,10 +13,13 @@ export function SidebarNav({
   items,
   userName,
   roleLabel,
+  unread = 0,
 }: {
   items: NavItem[];
   userName: string;
   roleLabel: string;
+  /** Unread notifications, shown on the phone header. */
+  unread?: number;
 }) {
   const { m, locale } = useI18n();
   const pathname = usePathname();
@@ -73,6 +76,20 @@ export function SidebarNav({
     <>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 lg:hidden">
         <span className="font-semibold text-teal-800">{m.app.name}</span>
+        <span className="flex-1" />
+        <Link
+          href={`/${locale}/notifications`}
+          className="me-1 flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          aria-label={unread > 0 ? `${m.nav.notifications} (${unread})` : m.nav.notifications}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </svg>
+          {unread > 0 ? (
+            <span className="min-w-5 rounded-full bg-teal-700 px-1.5 text-center text-xs font-semibold text-white tabular-nums">{unread > 99 ? "99+" : unread}</span>
+          ) : null}
+        </Link>
         <button
           type="button"
           aria-expanded={open}

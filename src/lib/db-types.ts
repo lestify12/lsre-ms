@@ -77,6 +77,8 @@ export type ListingStatus = "active" | "draft" | "expired" | "sold" | "under_off
 
 export type MilestoneTrigger = "construction_percent" | "fixed_date" | "months_after_booking" | "months_after_handover" | "on_booking" | "on_handover";
 
+export type NotificationKind = "approval_decided" | "approval_waiting" | "id_expiring" | "lead_assigned" | "payment_overdue" | "permit_expiring" | "task_due";
+
 export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type OccupancyStatus = "owner_occupied" | "tenanted" | "vacant";
@@ -606,6 +608,27 @@ export interface MailOutbox {
   toEmail: string;
 }
 
+export interface Notifications {
+  createdAt: Generated<Timestamp>;
+  dedupeKey: string;
+  id: Generated<string>;
+  kind: NotificationKind;
+  link: string | null;
+  params: Generated<Json>;
+  pushAttempts: Generated<number>;
+  pushedAt: Timestamp | null;
+  pushPending: Generated<boolean>;
+  readAt: Timestamp | null;
+  userId: string;
+}
+
+export interface NotificationSettings {
+  email: boolean;
+  kind: NotificationKind;
+  push: boolean;
+  userId: string;
+}
+
 export interface PaymentPlanMilestones {
   id: Generated<string>;
   label: string;
@@ -707,6 +730,17 @@ export interface PropertyOwners {
   sharePct: Generated<Numeric>;
 }
 
+export interface PushSubscriptions {
+  auth: string;
+  createdAt: Generated<Timestamp>;
+  endpoint: string;
+  id: Generated<string>;
+  lastSuccessAt: Timestamp | null;
+  p256dh: string;
+  userAgent: string | null;
+  userId: string;
+}
+
 export interface Teams {
   createdAt: Generated<Timestamp>;
   id: Generated<string>;
@@ -727,6 +761,7 @@ export interface Users {
   isActive: Generated<boolean>;
   languages: Generated<string[]>;
   lastLeadAssignedAt: Timestamp | null;
+  locale: Generated<string>;
   phone: string | null;
   role: UserRole;
   ssoSubject: string | null;
@@ -772,6 +807,8 @@ export interface DB {
   listingPublications: ListingPublications;
   listings: Listings;
   mailOutbox: MailOutbox;
+  notifications: Notifications;
+  notificationSettings: NotificationSettings;
   paymentPlanMilestones: PaymentPlanMilestones;
   paymentPlans: PaymentPlans;
   payoutBatches: PayoutBatches;
@@ -780,6 +817,7 @@ export interface DB {
   projectUnits: ProjectUnits;
   properties: Properties;
   propertyOwners: PropertyOwners;
+  pushSubscriptions: PushSubscriptions;
   teams: Teams;
   users: Users;
 }

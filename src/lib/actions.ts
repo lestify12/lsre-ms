@@ -6,6 +6,7 @@ import type { ActionState, FormActionFn } from "./action-state";
 import { requireActionUser } from "./auth/session";
 import type { CurrentUser, Permission } from "./auth/permissions";
 import { toErrorCode } from "./errors";
+import { flushOutboundAfterResponse } from "./outbound";
 
 /** Converts FormData to a plain object. Repeated keys become arrays; empty file inputs are dropped. */
 export function formDataToObject(formData: FormData): Record<string, unknown> {
@@ -48,7 +49,10 @@ export function formAction<S extends z.ZodType>(
         return { status: "error", code: "invalid_input", fieldErrors: fieldErrorsFrom(parsed.error) };
       }
       const result = (await handler(parsed.data, user)) ?? { status: "success" };
-      if (result.status === "success") refresh();
+      if (result.status === "success") {
+        refresh();
+        flushOutboundAfterResponse();
+      }
       return result;
     } catch (err) {
       unstable_rethrow(err);
