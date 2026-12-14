@@ -70,13 +70,30 @@ so messages are not sent or stored automatically.
 
 ## Email
 
-Used for investor portal invites and sign-in links only. Messages go into the `mail_outbox` table in the same
+Used for investor portal invites and sign-in links, and for staff notifications that a person chose to get by email. Messages go into the `mail_outbox` table in the same
 transaction as the change that sends them, then go out over SMTP (`SMTP_URL`, `MAIL_FROM`). A message that fails is
-retried by the daily job, up to 5 attempts; the error is kept on the row.
+sent right after the request and retried by the frequent and daily jobs, up to 5 attempts; the error is kept on the row.
 
 - Development without `SMTP_URL`: messages are printed to the server log (`[mail] ...`) and marked sent.
 - Production without `SMTP_URL`: messages stay queued and nothing is sent until it is set.
 - Any SMTP service works (Microsoft 365, Google Workspace, Amazon SES in me-central-1). Set SPF and DKIM for the sending domain.
+
+## Web Push (staff notifications)
+
+Push uses the browser's standard Web Push service (Google, Mozilla, Apple, Microsoft push servers); no account is
+needed. Generate a key pair once with `npm run push:keys` and set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and
+`VAPID_SUBJECT` (a `mailto:` address of whoever runs the system). Changing the keys signs every device out of push;
+people turn it on again under Notifications → Settings.
+
+- Each person turns push on per device. iPhones need the app added to the home screen first (iOS 16.4 or later).
+- The payload holds a title, a short text and a link back into the app. The server needs outbound HTTPS to the push services.
+- A device that the push service reports as gone (404/410) is removed. Sending is tried up to 3 times; messages older than an hour are dropped.
+- Without the VAPID variables, push is off and the settings page says so; in-app and email still work.
+
+## Error alerts
+
+Server errors are logged as one JSON line each (message, digest, route; never the query string or the request body).
+Set `ERROR_WEBHOOK_URL` to a Slack or Microsoft Teams incoming webhook to also post each error there.
 
 ## Not connected (by decision)
 

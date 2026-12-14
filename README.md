@@ -86,11 +86,18 @@ Needs Node.js 22+ and PostgreSQL 16.
 | `npm run db:seed` | Loads demo data into an empty database (`-- --reset` wipes it first; never in production) |
 | `npm run db:types` | Regenerates `src/lib/db-types.ts` from the database after a migration |
 | `npm run job:daily` | Daily housekeeping: stale leads to the pool, expired listings, expired unit holds, payments now due, listings that no longer qualify taken off portal feeds. Schedule it once a day. |
+| `npm run job:frequent` | Every 5 minutes: task reminders, then sends queued push notifications and email |
+| `npm run scheduler` | Runs the frequent job every 5 minutes, the daily job at 02:00 Dubai time and, with `BACKUP_DIR` set, a backup at 01:30. The Compose `jobs` service runs this. |
+| `npm run import -- contacts file.csv --as admin@… [--commit]` | Checks (and with `--commit`, imports) contacts or listings from the old system. See [`docs/GO-LIVE.md`](docs/GO-LIVE.md). |
+| `npm run push:keys` | Generates the VAPID key pair for push notifications |
 | `npm test` | Unit and integration tests. Integration tests reset the `lsre_test` database (`TEST_DATABASE_URL`). |
 | `npm run test:e2e` | Browser smoke tests against the dev server with dev login and demo data |
 | `npm run typecheck`, `npm run lint` | Type and lint checks |
 
 ## Before go-live
+
+The full checklist, including hosting, secrets, backups and data import, is in [`docs/GO-LIVE.md`](docs/GO-LIVE.md). In short:
+
 
 - All regulated fees and thresholds (VAT, DLD fee, AML cash threshold, etc.) are rows in `fee_rules`,
   not hard-coded. Check them against current DLD, RERA and FTA guidance in Admin → Fees & thresholds.
@@ -102,4 +109,6 @@ Needs Node.js 22+ and PostgreSQL 16.
   confirm each portal's feed format first (see [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)).
 - Set `SMTP_URL` and `MAIL_FROM` so portal invites and sign-in links are emailed. The sending domain needs SPF
   and DKIM, or the links land in spam. `PUBLIC_BASE_URL` must be the address clients reach the portal on.
-- Run `npm run job:daily` once a day: it also retries queued email and removes expired portal links.
+- Run `npm run job:daily` once a day (it also retries queued email and removes expired portal links) and
+  `npm run job:frequent` every 5 minutes, or run `npm run scheduler`, which does both.
+- Generate VAPID keys with `npm run push:keys` and set `VAPID_*` to turn on push notifications.

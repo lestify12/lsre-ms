@@ -209,6 +209,15 @@ Portal security rules:
 - Sessions last 30 days, end after 7 days without use, and end at once when access is revoked. The cookie is HTTP-only.
 - A client sees only deals they are a buyer or seller on (not cancelled), only payments they make, and only documents marked "shared" that are not sensitive. The database refuses sharing a sensitive document. Each download is audited.
 
+**Phase 4**
+Built: go-live readiness (Docker deployment, scheduled jobs, nightly backups with a restore test, health check, security headers, error alerts, CSV import of contacts and listings; runbook in [GO-LIVE.md](GO-LIVE.md)) and staff notifications (in-app, email and Web Push, chosen per person and per kind, in English or Arabic). Not chosen: e-signature, marketing campaigns. Still deferred: DLD integrations.
+
+Notification rules:
+- Every notification is shown in the app. Email and push are optional per person and per kind; the defaults are push for leads, tasks and decisions, email and push for approvals waiting, and email for overdue payments and expiring IDs and permits.
+- The same event never notifies the same person twice. Inactive users are never notified. Nobody is notified of their own action.
+- Push and email carry a title and short text only, never ID numbers or documents. Opening one goes through sign-in and the normal permission checks.
+- Push messages older than an hour are dropped instead of sent late. Notifications are kept for 90 days.
+
 ## 8. Open questions for the team
 1. Accounting system: Zoho Books, Xero or other? (Invoicing is on hold.)
 2. Agent commission structure: fixed tiers, or per-deal negotiation? Do listing agent and lead source get a share?

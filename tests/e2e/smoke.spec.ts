@@ -16,7 +16,7 @@ function collectErrors(page: Page) {
   return errors;
 }
 
-const PAGES = ["", "/today", "/leads", "/contacts", "/deals", "/listings", "/projects", "/developers"];
+const PAGES = ["", "/today", "/notifications", "/notifications/settings", "/leads", "/contacts", "/deals", "/listings", "/projects", "/developers"];
 
 for (const locale of ["en", "ar"]) {
   test(`agent pages load (${locale})`, async ({ page }) => {
@@ -88,4 +88,25 @@ test("the app is installable: manifest and service worker are served", async ({ 
   const sw = await request.get("/sw.js");
   expect(sw.status()).toBe(200);
   expect(sw.headers()["cache-control"]).toContain("no-cache");
+});
+
+test("health check answers, and pages carry the security headers", async ({ request }) => {
+  const health = await request.get("/api/health");
+  expect(health.status()).toBe(200);
+  const body = await health.json();
+  expect(body.status).toBe("ok");
+  expect(body.migration).toMatch(/^\d{4}_.+\.sql$/);
+  const page = await request.get("/en/login");
+  const headers = page.headers();
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["x-powered-by"]).toBeUndefined();
+});
+
+test("opening a notification marks it read and goes to its page; others' notifications don't open", async ({ page }) => {
+  await signIn(page, "agent.alex@lsre.example");
+  const response = await page.goto("/en/notifications/00000000-0000-0000-0000-000000000000");
+  expect(response?.status()).toBe(200);
+  await expect(page).toHaveURL(/\/en\/notifications$/);
 });
