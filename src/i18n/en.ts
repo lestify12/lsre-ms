@@ -157,6 +157,8 @@ export const en = {
     codeLabel: "6-digit code",
     verifyCode: "Sign in",
     codeInvalid: "That code is wrong or has expired. Use the newest email, or send a new code.",
+    sending: "Sending…",
+    working: "Signing in…",
     resendCode: "Send a new code",
     otherEmail: "Use a different email",
     codeMailSubject: "Your LSRE sign-in code",

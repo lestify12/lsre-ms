@@ -168,7 +168,7 @@ npx web-push generate-vapid-keys   # VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY
 | `AUTH_SECRET`, `DOCUMENT_ENCRYPTION_KEY`, `FEED_TOKEN`, `LEAD_WEBHOOK_TOKEN`, `CRON_SECRET` | generated above |
 | `AUTH_URL`, `PUBLIC_BASE_URL` | `https://crm.luxesignaturerealestate.com` |
 | `MAIL_FROM` | `Luxe Signature Real Estate <no-reply@luxesignaturerealestate.com>` |
-| `SMTP_URL` | your mail service (GO-LIVE.md section 3) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | your mailbox's outgoing server (step 8) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | generated above |
 | `VAPID_SUBJECT` | `mailto:it@luxesignaturerealestate.com` |
 | `AUTH_MICROSOFT_ENTRA_ID_*` and/or `AUTH_GOOGLE_*` | step 5 |
@@ -185,7 +185,7 @@ addresses that exist (or change them to ones that do).
 LSRE emails them a 6-digit code that works once, for 10 minutes. Only people in **Admin → Users** get a code, and
 the page says the same thing for every address, so it can't be used to find staff emails. After 5 wrong tries a
 code stops working, a person can ask for at most 3 codes in 15 minutes, and after 20 wrong tries in a day codes
-stop for that person until the next day. This is on as soon as `SMTP_URL` is set (step 8); nothing else to set
+stop for that person until the next day. This is on as soon as `SMTP_HOST` (or `SMTP_URL`) is set (step 8); nothing else to set
 up. Security then rests on the staff mailboxes: use strong mailbox passwords, and change a leaver's mailbox
 password (and deactivate them in Admin → Users) on their last day.
 
@@ -277,18 +277,24 @@ Either way, **leave these addresses open**, because people and systems outside t
 ## 8. Email from the domain
 
 **cPanel mailbox for sending.** In cPanel → **Email Accounts → Create**, make `no-reply@luxesignaturerealestate.com`
-with a long password of letters and digits. Under **Connect Devices** for that mailbox, note the **Outgoing
-Server** (often `mail.luxesignaturerealestate.com`) and its **SMTP port** (465). Then in Vercel set:
+with a long password. Under **Connect Devices** for that mailbox, note the **Outgoing Server** (often
+`mail.luxesignaturerealestate.com`) and its **SMTP port** (465). Then in Vercel set:
 
 | Name | Value |
 | --- | --- |
-| `SMTP_URL` | `smtps://no-reply%40luxesignaturerealestate.com:<password>@<outgoing server>:465` (the `@` in the mailbox name is written `%40`) |
+| `SMTP_HOST` | the outgoing server, e.g. `mail.luxesignaturerealestate.com` |
+| `SMTP_PORT` | `465` |
+| `SMTP_USER` | `no-reply@luxesignaturerealestate.com` |
+| `SMTP_PASSWORD` | the mailbox password (as it is; symbols are fine) |
 | `MAIL_FROM` | `LSRE <no-reply@luxesignaturerealestate.com>` |
+
+(One `SMTP_URL` such as `smtps://user%40domain:password@host:465` also works, but every `@`, `#`, `:` or `/` in
+the user or password must then be percent-encoded; the separate settings avoid that.)
 
 Redeploy, then ask for a sign-in code to check that mail arrives (and isn't in spam).
 
 LSRE sends sign-in codes, investor-portal links and notifications as `no-reply@luxesignaturerealestate.com`. So that they
-don't land in spam, the domain needs SPF and DKIM for the mail service in `SMTP_URL` (Microsoft 365 and Google
+don't land in spam, the domain needs SPF and DKIM for the mail service in `SMTP_HOST` (Microsoft 365 and Google
 Workspace both show the exact DNS records to add in their admin centers; in cPanel, **Email → Email
 Deliverability** shows them for your domain), plus a DMARC record, e.g.:
 

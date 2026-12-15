@@ -39,7 +39,7 @@ export async function requestEmailCode(formData: FormData) {
   const email = normalizeEmail(String(formData.get("email") ?? "")).slice(0, 200);
   if (!email.includes("@")) redirect(`/${locale}/login?error=email`);
   await requestStaffCode(email, locale);
-  await sendPendingMail(20);
+  await sendPendingMail(3);
   redirect(codeStepUrl(locale, email, formData.get("resend") ? "&resent=1" : ""));
 }
 

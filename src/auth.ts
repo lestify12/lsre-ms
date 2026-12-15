@@ -8,7 +8,7 @@ import { emailCodeEnabled, verifyStaffCode } from "@/lib/services/staff-login";
 
 /**
  * Sign-in is through the company's Microsoft 365 or Google Workspace accounts, or by a one-time code sent to
- * the person's work email (for mail on cPanel or similar; on when SMTP_URL is set). There is no self sign-up: an administrator must create the user first (Admin → Users),
+ * the person's work email (for mail on cPanel or similar; on when SMTP_HOST or SMTP_URL is set). There is no self sign-up: an administrator must create the user first (Admin → Users),
  * and a deactivated user is refused at once (the session is re-checked on every request).
  */
 

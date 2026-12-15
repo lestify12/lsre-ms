@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { configuredProviders, devLoginEnabled } from "@/auth";
+import { PendingButton } from "@/components/pending-button";
 import { Alert, buttonClass } from "@/components/ui";
 import { devSignIn, emailCodeSignIn, requestEmailCode, signInWithProvider } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -73,7 +74,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
               dir="ltr"
               className={`${inputClass} text-center font-mono text-lg tracking-[0.4em]`}
             />
-            <button className={`${buttonClass("primary")} w-full`}>{m.auth.verifyCode}</button>
+            <PendingButton className={`${buttonClass("primary")} w-full`} label={m.auth.verifyCode} pendingLabel={m.auth.working} />
           </form>
           <div className="flex items-center justify-between gap-2 text-sm">
             <a href={`/${locale}/login`} className="text-zinc-600 underline hover:text-zinc-900">
@@ -83,7 +84,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="email" value={codeEmail} />
               <input type="hidden" name="resend" value="1" />
-              <button className="text-brand-700 underline hover:text-brand-900">{m.auth.resendCode}</button>
+              <PendingButton className="text-brand-700 underline hover:text-brand-900" label={m.auth.resendCode} pendingLabel={m.auth.sending} />
             </form>
           </div>
         </div>
@@ -111,7 +112,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
               {m.auth.workEmail}
             </label>
             <input id="email" name="email" type="email" autoComplete="email" required dir="ltr" className={inputClass} />
-            <button className={`${buttonClass("primary")} w-full`}>{m.auth.sendCode}</button>
+            <PendingButton className={`${buttonClass("primary")} w-full`} label={m.auth.sendCode} pendingLabel={m.auth.sending} />
           </form>
         ) : null}
         {configuredProviders.emailCode && (configuredProviders.microsoft || configuredProviders.google) ? (

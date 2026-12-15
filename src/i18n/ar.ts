@@ -119,6 +119,8 @@ export const ar: Messages = {
     codeLabel: "الرمز (6 أرقام)",
     verifyCode: "تسجيل الدخول",
     codeInvalid: "الرمز غير صحيح أو انتهت صلاحيته. استخدم أحدث رسالة أو اطلب رمزاً جديداً.",
+    sending: "جارٍ الإرسال…",
+    working: "جارٍ تسجيل الدخول…",
     resendCode: "إرسال رمز جديد",
     otherEmail: "استخدام بريد آخر",
     codeMailSubject: "رمز الدخول إلى LSRE",

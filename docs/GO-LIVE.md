@@ -61,7 +61,7 @@ Set these in `.env.production` (never commit it) or the hosting platform's secre
 | `AUTH_SECRET`, `AUTH_URL`, `AUTH_MICROSOFT_ENTRA_ID_*` or `AUTH_GOOGLE_*` | Single sign-on. `AUTH_DEV_LOGIN` must be unset in production |
 | `DOCUMENT_ENCRYPTION_KEY` | Encrypts ID scans. **Store a copy outside the server** (password manager): backups can't be read without it, and it is not in the backups |
 | `PUBLIC_BASE_URL` | The HTTPS address people use, e.g. `https://crm.ourcompany.ae` |
-| `SMTP_URL`, `MAIL_FROM` | Outgoing email (portal links, notifications). Set SPF and DKIM for the sending domain |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (or one `SMTP_URL`), `MAIL_FROM` | Outgoing email (sign-in codes, portal links, notifications). Set SPF and DKIM for the sending domain |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Phone notifications. Generate once with `npm run push:keys`; changing them later turns notifications off on every phone |
 | `FEED_TOKEN`, `LEAD_WEBHOOK_TOKEN` | Portal feeds and inbound leads (see INTEGRATIONS.md) |
 | `ERROR_WEBHOOK_URL` | Optional Teams or Slack webhook for server errors |

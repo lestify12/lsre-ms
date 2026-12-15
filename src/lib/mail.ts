@@ -5,8 +5,8 @@ import { getDb, type Trx } from "./db";
 
 /**
  * Outgoing mail goes through the mail_outbox table: it is written in the same transaction as the change
- * that needs it, then sent. Set SMTP_URL (smtps://user:pass@host:465) and MAIL_FROM to send for real.
- * Without SMTP_URL, development prints each message to the server log; production leaves it queued.
+ * that needs it, then sent. Set SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASSWORD (or one SMTP_URL,
+ * smtps://user:pass@host:465) and MAIL_FROM to send for real. Without them, development prints each message to the server log; production leaves it queued.
  */
 
 export type OutgoingMail = { to: string; subject: string; text: string; purpose: string };
@@ -18,10 +18,33 @@ export async function enqueueMail(trx: Trx, mail: OutgoingMail) {
     .execute();
 }
 
+/** Mail can be sent: SMTP_HOST (with SMTP_USER and SMTP_PASSWORD) or SMTP_URL is set. */
+export function mailConfigured(): boolean {
+  return Boolean(process.env.SMTP_HOST || process.env.SMTP_URL);
+}
+
+// Give up quickly on an unreachable server, so a person waiting for a sign-in code isn't left hanging.
+const TIMEOUTS = { connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000 };
+
 let transporter: Transporter | null = null;
 function getTransporter(): Transporter | null {
-  if (!process.env.SMTP_URL) return null;
-  return (transporter ??= nodemailer.createTransport(process.env.SMTP_URL));
+  if (transporter) return transporter;
+  const host = process.env.SMTP_HOST?.trim();
+  if (host) {
+    // Separate settings, so a password with symbols needs no encoding. Port 465 is TLS from the start;
+    // 587 (or 25) upgrades with STARTTLS.
+    const port = Number(process.env.SMTP_PORT || 465);
+    transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER.trim(), pass: process.env.SMTP_PASSWORD ?? "" } : undefined,
+      ...TIMEOUTS,
+    });
+  } else if (process.env.SMTP_URL) {
+    transporter = nodemailer.createTransport({ url: process.env.SMTP_URL, ...TIMEOUTS });
+  }
+  return transporter;
 }
 
 const MAX_ATTEMPTS = 5;

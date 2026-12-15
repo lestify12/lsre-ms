@@ -5,7 +5,7 @@ import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { getDb } from "../db";
-import { enqueueMail } from "../mail";
+import { enqueueMail, mailConfigured } from "../mail";
 
 /**
  * Staff sign-in by a 6-digit code sent to their work email, for a company whose mail is not on Microsoft 365
@@ -21,9 +21,9 @@ const CODES_PER_15_MIN = 3;
 const ATTEMPTS_PER_CODE = 5;
 const FAILED_PER_DAY = 20;
 
-/** On when mail can be sent: SMTP_URL is set, or in development (codes are printed to the server log). */
+/** On when mail can be sent (SMTP_HOST or SMTP_URL), or in development (codes are printed to the server log). */
 export function emailCodeEnabled(): boolean {
-  return Boolean(process.env.SMTP_URL) || process.env.NODE_ENV !== "production";
+  return mailConfigured() || process.env.NODE_ENV !== "production";
 }
 
 function codeHash(userId: string, code: string): string {
