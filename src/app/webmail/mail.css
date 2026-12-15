@@ -46,3 +46,16 @@ html[data-mail-theme="dark"] .mail-light {
 @media print {
   .no-print { display: none !important; }
 }
+
+/*
+ * Phones zoom the page in when a text box's text is under 16px. On phones and tablets every box the person types
+ * in (search, addresses, subject, the email itself, sign-in) is 16px, so the page stays as it is.
+ */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: 16px !important;
+  }
+}
