@@ -25,7 +25,7 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
     canAccessLead(user, id, "write"),
     listCommunities(),
     leadAssignmentHistory(id),
-    can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
+    can(user, "assignLeads") ? listAssignableUsers(user, { anyTeam: true }) : Promise.resolve([]),
   ]);
   const inPool = lead.status === "in_pool";
   const isOpen = !["converted", "lost", "in_pool"].includes(lead.status);
@@ -68,14 +68,20 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
           <Card title={m.leads.contact}>
             <DescriptionList
               items={[
-                { label: m.common.name, value: <Link className="text-teal-700 hover:underline" href={`/${locale}/contacts/${lead.contactId}`}>{name}</Link> },
-                { label: m.common.phone, value: lead.primaryPhone ? <a href={`tel:${lead.primaryPhone}`} dir="ltr" className="text-teal-700">{lead.primaryPhone}</a> : "—" },
-                { label: m.common.whatsapp, value: whatsapp ? <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="text-teal-700" dir="ltr">wa.me/{whatsapp}</a> : "—" },
+                { label: m.common.name, value: <Link className="text-brand-700 hover:underline" href={`/${locale}/contacts/${lead.contactId}`}>{name}</Link> },
+                { label: m.common.phone, value: lead.primaryPhone ? <a href={`tel:${lead.primaryPhone}`} dir="ltr" className="text-brand-700">{lead.primaryPhone}</a> : "—" },
+                { label: m.common.whatsapp, value: whatsapp ? <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer" className="text-brand-700" dir="ltr">wa.me/{whatsapp}</a> : "—" },
                 { label: m.common.email, value: lead.email },
                 { label: m.leads.source, value: `${m.enums.leadSource[lead.source]}${lead.sourceReference ? ` · ${lead.sourceReference}` : ""}` },
                 { label: m.common.createdAt, value: formatDateTime(lead.createdAt, locale) },
               ]}
             />
+            {lead.enquiry ? (
+              <div className="mt-3 border-t border-zinc-100 pt-3">
+                <div className="text-xs font-medium text-zinc-500">{m.leads.enquiry}</div>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-zinc-800">{lead.enquiry}</p>
+              </div>
+            ) : null}
           </Card>
           <Card title={m.leads.requirements}>
             {canEdit ? (
@@ -89,7 +95,7 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
               </fieldset>
             )}
           </Card>
-          <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} />
+          <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} whatsappPhone={lead.whatsappPhone ?? lead.primaryPhone} />
         </div>
         <div className="space-y-6">
           {!inPool && canEdit ? (
@@ -125,9 +131,9 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
                 />
               </ActionForm>
               {history.length > 0 ? (
-                <div className="mt-4 border-t border-slate-100 pt-3">
-                  <h3 className="mb-2 text-xs font-semibold uppercase text-slate-500">{m.leads.history}</h3>
-                  <ul className="space-y-1 text-xs text-slate-600">
+                <div className="mt-4 border-t border-zinc-100 pt-3">
+                  <h3 className="mb-2 text-xs font-semibold uppercase text-zinc-500">{m.leads.history}</h3>
+                  <ul className="space-y-1 text-xs text-zinc-600">
                     {history.map((h) => (
                       <li key={h.id}>
                         {formatDateTime(h.createdAt, locale)}: {h.toName ?? m.leads.pool} ({h.reason.replace(/_/g, " ")})

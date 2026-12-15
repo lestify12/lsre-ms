@@ -48,18 +48,18 @@ export function ContactPicker({
 
   return (
     <div className="relative min-w-0">
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-zinc-700">
         {label}
         {required ? <span className="text-red-600"> *</span> : null}
       </label>
       <input type="hidden" name={name} value={selected?.id ?? ""} />
       {selected ? (
-        <div className="flex items-center justify-between gap-2 rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+        <div className="flex items-center justify-between gap-2 rounded-md border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm">
           <span className="truncate">
             <span className="font-medium">{selected.fullName}</span>
-            {selected.primaryPhone ? <span className="text-slate-500" dir="ltr"> · {selected.primaryPhone}</span> : null}
+            {selected.primaryPhone ? <span className="text-zinc-500" dir="ltr"> · {selected.primaryPhone}</span> : null}
           </span>
-          <button type="button" className="text-teal-700 hover:underline" onClick={() => setSelected(null)}>
+          <button type="button" className="text-brand-700 hover:underline" onClick={() => setSelected(null)}>
             {m.common.change}
           </button>
         </div>
@@ -77,23 +77,23 @@ export function ContactPicker({
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           className={cn(
-            "block w-full rounded-md border bg-white px-3 py-2 text-sm shadow-sm focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600",
-            errorKey ? "border-red-400" : "border-slate-300",
+            "block w-full rounded-md border bg-white px-3 py-2 text-sm shadow-sm focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600",
+            errorKey ? "border-red-400" : "border-zinc-300",
           )}
         />
       )}
       {open && !selected ? (
-        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-slate-200 bg-white text-sm shadow-lg">
+        <ul className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-zinc-200 bg-white text-sm shadow-lg">
           {query.trim().length < 2 ? (
-            <li className="px-3 py-2 text-slate-500">{m.common.typeToSearch}</li>
+            <li className="px-3 py-2 text-zinc-500">{m.common.typeToSearch}</li>
           ) : results.length === 0 ? (
-            <li className="px-3 py-2 text-slate-500">{m.common.noResults}</li>
+            <li className="px-3 py-2 text-zinc-500">{m.common.noResults}</li>
           ) : (
             results.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
-                  className="w-full px-3 py-2 text-start hover:bg-teal-50"
+                  className="w-full px-3 py-2 text-start hover:bg-brand-50"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setSelected(c);
@@ -101,7 +101,7 @@ export function ContactPicker({
                   }}
                 >
                   <div className="font-medium">{c.fullName}</div>
-                  <div className="text-xs text-slate-500" dir="ltr">
+                  <div className="text-xs text-zinc-500" dir="ltr">
                     {[c.primaryPhone, c.email].filter(Boolean).join(" · ")}
                   </div>
                 </button>

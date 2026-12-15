@@ -22,7 +22,7 @@ import {
 } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
 import { DocumentsCard } from "@/components/records/documents-card";
-import { Badge, Card, DescriptionList, Empty, ExpiryBadge, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
+import { Alert, Badge, Card, DescriptionList, Empty, ExpiryBadge, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import type { Messages } from "@/i18n/messages";
 import type { Locale } from "@/i18n/config";
@@ -37,9 +37,17 @@ import {
   listIdentityDocuments,
   listKycChecks,
 } from "@/lib/services/contacts";
+import { pendingApprovalsFor } from "@/lib/services/approvals";
 import { listAssignableUsers } from "@/lib/services/users";
 import { dealTone, kycTone, leadTone, riskTone } from "@/lib/tones";
+import { PortalAccessCard } from "@/components/records/portal-access-card";
 import { ContactFields } from "../contact-fields";
+
+/** KYC checks of this client waiting for senior management sign-off. */
+async function pendingSignOffs(contactId: string) {
+  const checks = await getDb().selectFrom("kycChecks").select("id").where("contactId", "=", contactId).where("status", "=", "pending").execute();
+  return pendingApprovalsFor("kyc_check", checks.map((c) => c.id));
+}
 
 export default async function ContactPage({ params }: PageProps<"/[locale]/contacts/[id]">) {
   const { id } = await params;
@@ -51,9 +59,10 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
   // Agents can open teammates' clients but change only their own. ID documents and KYC details
   // are shown only to people who can change the client; others see just the KYC status badge.
   const canWrite = canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write");
-  const [idDocs, kycChecks, owners, leads, deals, assignable] = await Promise.all([
+  const [idDocs, kycChecks, signOffs, owners, leads, deals, assignable] = await Promise.all([
     canWrite ? listIdentityDocuments(id) : Promise.resolve([]),
     canWrite ? listKycChecks(id) : Promise.resolve([]),
+    canWrite ? pendingSignOffs(id) : Promise.resolve([]),
     contact.kind === "company" ? listBeneficialOwners(id) : Promise.resolve([]),
     getDb()
       .selectFrom("leads")
@@ -68,7 +77,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
       .where("dealParties.contactId", "=", id)
       .orderBy("deals.createdAt", "desc")
       .execute(),
-    can(user, "assignLeads") ? listAssignableUsers(user) : Promise.resolve([]),
+    can(user, "assignLeads") ? listAssignableUsers(user, { anyTeam: true }) : Promise.resolve([]),
   ]);
   const canEdit = can(user, "manageContacts") && canWrite;
   const hasPending = kycChecks.some((k) => k.status === "pending");
@@ -137,15 +146,15 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
                           <ExpiryBadge expiry={d.expiryDate} today={today} labels={expiryLabels} />
                         </div>
                       </Td>
-                      <Td>{d.documentId ? <a className="text-teal-700 hover:underline" href={`/api/documents/${d.documentId}`}>{m.common.download}</a> : null}</Td>
+                      <Td>{d.documentId ? <a className="text-brand-700 hover:underline" href={`/api/documents/${d.documentId}`}>{m.common.download}</a> : null}</Td>
                     </tr>
                   ))}
                 </tbody>
               </Table>
             )}
             {canEdit ? (
-              <details className="mt-4 border-t border-slate-100 pt-4">
-                <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.contacts.addIdentityDoc}</summary>
+              <details className="mt-4 border-t border-zinc-100 pt-4">
+                <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.contacts.addIdentityDoc}</summary>
                 <ActionForm action={addIdentityDocumentAction} submitLabel={m.common.add} resetOnSuccess className="mt-3 space-y-3">
                   <input type="hidden" name="contactId" value={contact.id} />
                   <FieldGrid cols={3}>
@@ -161,17 +170,17 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             ) : null}
           </Card>
 
-          <KycCard m={m} locale={locale} user={user} canSeeDetails={canWrite} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
+          <KycCard m={m} locale={locale} user={user} canSeeDetails={canWrite} awaitingSignOff={signOffs.map((s) => s.entityId)} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
 
           {contact.kind === "company" ? (
             <Card title={m.contacts.beneficialOwners}>
               {owners.length === 0 ? (
                 <Empty>{m.common.noResults}</Empty>
               ) : (
-                <ul className="divide-y divide-slate-100 text-sm">
+                <ul className="divide-y divide-zinc-100 text-sm">
                   {owners.map((o) => (
                     <li key={o.id} className="flex justify-between py-2">
-                      <Link href={`/${locale}/contacts/${o.contactId}`} className="text-teal-700 hover:underline">{o.fullName}</Link>
+                      <Link href={`/${locale}/contacts/${o.contactId}`} className="text-brand-700 hover:underline">{o.fullName}</Link>
                       <span>
                         {formatPct(o.ownershipPct, locale)} {o.isSignatory ? <Badge tone="blue">{m.contacts.isSignatory}</Badge> : null}
                       </span>
@@ -180,8 +189,8 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
                 </ul>
               )}
               {canEdit ? (
-                <details className="mt-4 border-t border-slate-100 pt-4">
-                  <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.contacts.addBeneficialOwner}</summary>
+                <details className="mt-4 border-t border-zinc-100 pt-4">
+                  <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.contacts.addBeneficialOwner}</summary>
                   <ActionForm action={addBeneficialOwnerAction} submitLabel={m.common.add} resetOnSuccess className="mt-3 space-y-3">
                     <input type="hidden" name="contactId" value={contact.id} />
                     <ContactPicker name="ownerContactId" label={m.common.name} required />
@@ -197,16 +206,16 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             {leads.length === 0 && deals.length === 0 ? (
               <Empty>{m.common.noResults}</Empty>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-zinc-100 text-sm">
                 {leads.map((l) => (
                   <li key={l.id} className="flex items-center justify-between py-2">
-                    <Link href={`/${locale}/leads/${l.id}`} className="text-teal-700 hover:underline">{m.enums.leadType[l.leadType]}</Link>
+                    <Link href={`/${locale}/leads/${l.id}`} className="text-brand-700 hover:underline">{m.enums.leadType[l.leadType]}</Link>
                     <Badge tone={leadTone(l.status)}>{m.enums.leadStatus[l.status]}</Badge>
                   </li>
                 ))}
                 {deals.map((d) => (
                   <li key={`${d.id}-${d.role}`} className="flex items-center justify-between py-2">
-                    <Link href={`/${locale}/deals/${d.id}`} className="text-teal-700 hover:underline">
+                    <Link href={`/${locale}/deals/${d.id}`} className="text-brand-700 hover:underline">
                       {d.reference} · {m.enums.dealPartyRole[d.role]} · {formatAed(d.agreedPrice, locale)}
                     </Link>
                     <Badge tone={dealTone(d.stage)}>{m.enums.dealStage[d.stage]}</Badge>
@@ -232,7 +241,17 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
               </ActionForm>
             </Card>
           ) : null}
-          <ActivityCard target={{ contactId: contact.id }} m={m} locale={locale} canLog={canEdit} />
+          <ActivityCard target={{ contactId: contact.id }} m={m} locale={locale} canLog={canEdit} whatsappPhone={contact.whatsappPhone ?? contact.primaryPhone} />
+          {deals.length > 0 || can(user, "manageClientPortal") ? (
+            <PortalAccessCard
+              contactId={contact.id}
+              defaultEmail={contact.email}
+              hasDeal={deals.some((d) => d.role === "buyer" || d.role === "seller")}
+              canManage={can(user, "manageClientPortal") && canWrite}
+              m={m}
+              locale={locale}
+            />
+          ) : null}
           <DocumentsCard
             ownerType="contact"
             ownerId={contact.id}
@@ -240,6 +259,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
             locale={locale}
             canUpload={canEdit}
             showSensitive={canWrite}
+            canShare={can(user, "manageClientPortal") && canWrite}
             types={["emirates_id", "passport", "visa", "trade_licence", "title_deed", "other"]}
           />
         </div>
@@ -255,6 +275,7 @@ function KycCard({
   locale,
   user,
   canSeeDetails,
+  awaitingSignOff,
   contactId,
   checks,
   hasPending,
@@ -263,6 +284,7 @@ function KycCard({
   locale: Locale;
   user: CurrentUser;
   canSeeDetails: boolean;
+  awaitingSignOff: string[];
   contactId: string;
   checks: KycRow[];
   hasPending: boolean;
@@ -273,13 +295,13 @@ function KycCard({
       {!canSeeDetails ? <Empty>{m.contacts.kycHidden}</Empty> : checks.length === 0 ? <Empty>{m.contacts.noKyc}</Empty> : null}
       <div className="space-y-4">
         {checks.map((k) => (
-          <div key={k.id} className="rounded-md border border-slate-200 p-3">
+          <div key={k.id} className="rounded-md border border-zinc-200 p-3">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <Badge tone={kycTone(k.status)}>{m.enums.kycStatus[k.status]}</Badge>
               <Badge>{m.kyc.cddLevel}: {m.enums.cddLevel[k.cddLevel]}</Badge>
               {k.risk ? <Badge tone={riskTone(k.risk)}>{m.kyc.risk}: {m.enums.riskRating[k.risk]}</Badge> : null}
               {k.isPep ? <Badge tone="red">PEP</Badge> : null}
-              <span className="text-xs text-slate-500">{formatDateTime(k.createdAt, locale)}</span>
+              <span className="text-xs text-zinc-500">{formatDateTime(k.createdAt, locale)}</span>
             </div>
             <DescriptionList
               items={[
@@ -291,10 +313,11 @@ function KycCard({
                 { label: m.kyc.reviewedBy, value: k.reviewerName ? `${k.reviewerName} · ${formatDateTime(k.reviewedAt, locale)}` : "—" },
               ]}
             />
-            {k.notes ? <p className="mt-2 text-sm text-slate-700">{k.notes}</p> : null}
-            {k.status === "pending" && can(user, "reviewKyc") ? (
-              <details className="mt-3 border-t border-slate-100 pt-3" open>
-                <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.kyc.reviewTitle}</summary>
+            {k.notes ? <p className="mt-2 text-sm text-zinc-700">{k.notes}</p> : null}
+            {awaitingSignOff.includes(k.id) ? <Alert tone="amber">{m.approvals.kycSignOffPending}</Alert> : null}
+            {k.status === "pending" && can(user, "reviewKyc") && !awaitingSignOff.includes(k.id) ? (
+              <details className="mt-3 border-t border-zinc-100 pt-3" open>
+                <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.kyc.reviewTitle}</summary>
                 <ActionForm action={reviewKycAction} submitLabel={m.common.save} className="mt-3 space-y-3">
                   <input type="hidden" name="kycId" value={k.id} />
                   <FieldGrid cols={3}>
@@ -319,9 +342,9 @@ function KycCard({
         ))}
       </div>
       {!hasPending && canSeeDetails && can(user, "requestKyc") ? (
-        <details className="mt-4 border-t border-slate-100 pt-4">
-          <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.kyc.request}</summary>
-          <p className="mt-2 text-xs text-slate-500">{m.kyc.requestHint}</p>
+        <details className="mt-4 border-t border-zinc-100 pt-4">
+          <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.kyc.request}</summary>
+          <p className="mt-2 text-xs text-zinc-500">{m.kyc.requestHint}</p>
           <ActionForm action={requestKycAction} submitLabel={m.common.submit} className="mt-3 space-y-3">
             <input type="hidden" name="contactId" value={contactId} />
             <SelectField name="cddLevel" label={m.kyc.cddLevel} defaultValue="standard" options={cddOptions} />

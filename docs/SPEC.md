@@ -29,6 +29,8 @@
 | **Listing / admin coordinator** | Create and publish listings, manage permits and portal feeds |
 | **Finance** | Invoices, payments received, commission and payout records, VAT |
 | **Compliance officer** | KYC/AML reviews, screening, goAML reports; read-only on deals |
+| **Marketing manager** | Marketing Center: all social conversations and leads, all posts and campaigns, approves posts (if allowed in Marketing settings), ad analytics |
+| **Marketing agent** | Marketing Center: own and unassigned social conversations and leads, own posts and campaigns |
 
 Rules:
 - Login only through company single sign-on (Microsoft 365 or Google Workspace). Disabling the company account removes access at once.
@@ -122,6 +124,7 @@ One deal = one transaction. Two types share a common structure.
 - Reports: commission pipeline (expected vs received), per agent, per team, per developer, aging of unpaid developer commissions.
 
 ### 3.8 Invoicing and VAT
+*Not being built for now (decided in phase 2). Invoices stay in the accounting system; LSRE-MS records commission received.*
 - Tax invoices meeting FTA (Federal Tax Authority) requirements: our TRN, client TRN if any, sequential number, date, VAT at 5% on commission.
 - Invoice types: commission to developer, commission to buyer/seller, co-broker invoice.
 - Credit notes for cancellations.
@@ -162,16 +165,27 @@ Approval requests with requester, approver, status and comments for:
 - Agents cannot bulk-export; exports require approval and are watermarked with the user's name.
 - Personal data handled under the UAE Personal Data Protection Law (Federal Decree-Law 45/2021).
 
+### 3.14 Marketing Center
+- Social inbox, social leads, content planner, post composer, campaigns, ad analytics, approval center and
+  marketing settings (see the README for what each page does).
+- Social leads are kept apart from CRM leads until a qualified lead is handed to sales, which creates a CRM
+  lead through the normal intake (duplicate client check, routing, owner).
+- Posts and campaigns go through approval (posts: marketing manager, director or admin; campaigns and budget
+  changes: director or admin). Every request and decision is kept in an audit trail.
+- Meta (Instagram, Facebook, WhatsApp Business, Ads Manager) is **not connected**. All sending, publishing and
+  ad activation go through mock providers that make no network calls; results are labelled "Simulated" and
+  sample figures "Demonstration data". See INTEGRATIONS.md.
+
 ## 4. Integrations
 
 | System | Purpose | Phase |
 |---|---|---|
 | Microsoft 365 / Google Workspace | Single sign-on | 1 |
-| Property Finder, Bayut, Dubizzle | Publish listings; receive leads | 1–2 |
-| WhatsApp Business API | Log and send messages | 2 |
-| Zoho Books / Xero | Invoices and payments | 2 |
+| Property Finder, Bayut, Dubizzle | Publish listings (XML feeds); receive leads (webhook, CSV) | 2 |
+| WhatsApp | Click-to-chat and logged summaries; Business API later | 2 |
+| Zoho Books / Xero | Invoices and payments | Cancelled for now |
 | DLD / Dubai REST APIs | Permit, title deed and Oqood lookups, where access is granted | 3 |
-| Sanctions screening provider | Automated sanctions/PEP screening | 2 |
+| Sanctions screening provider | Automated sanctions/PEP screening | Not planned: screened manually |
 | Meta / Google lead ads | Lead capture | 2 |
 
 ## 5. Non-functional requirements
@@ -197,13 +211,28 @@ Approval requests with requester, approver, status and comments for:
 Users/roles/SSO, contacts + KYC, leads + activity + assignment, properties and listings with Form A and permit, developers/projects/inventory/payment plans, deals (both types) with stages and gates, commissions and splits, documents, audit log, basic dashboards, Arabic/English.
 
 **Phase 2**
-Portal feeds and lead import, WhatsApp, invoices + accounting sync, payout batches, approvals for all listed cases, sanctions screening provider, AML reports, full reporting.
+Portal feeds and lead import (webhook and CSV), WhatsApp click-to-chat and logging, payout batches, approvals for all listed cases, approved and watermarked contact exports, full reporting. Dropped from phase 2 by decision: invoices and accounting sync, automated sanctions screening (compliance screens manually), WhatsApp Business API. Integration details: [INTEGRATIONS.md](INTEGRATIONS.md).
 
 **Phase 3**
-DLD integrations, agent mobile app, investor portal (clients see their off-plan payment schedule and documents), analytics.
+Built: investor portal (clients see their deals, payment schedule and the documents staff share, signing in with a single-use email link), agent mobile app as an installable web app with a Today page, and analytics (monthly trends, funnel, time to close, closed value by source, developer commission forecast). Deferred: DLD integrations (Trakheesi permits, Ejari, Oqood, Dubai REST), until we have DLD API access.
+
+Portal security rules:
+- Only staff can create access, and only for a contact who is a buyer or seller on a deal. One active account per email address.
+- Sign-in links are single-use, stored only as a hash, and expire (invite 72 hours, sign-in 20 minutes). Opening a link shows a "Sign in" button; only pressing it uses the link, so email scanners can't use it up. At most 3 links per client every 15 minutes. Asking for a link never reveals whether an address has access.
+- Sessions last 30 days, end after 7 days without use, and end at once when access is revoked. The cookie is HTTP-only.
+- A client sees only deals they are a buyer or seller on (not cancelled), only payments they make, and only documents marked "shared" that are not sensitive. The database refuses sharing a sensitive document. Each download is audited.
+
+**Phase 4**
+Built: go-live readiness (Docker deployment, scheduled jobs, nightly backups with a restore test, health check, security headers, error alerts, CSV import of contacts and listings; runbook in [GO-LIVE.md](GO-LIVE.md)) and staff notifications (in-app, email and Web Push, chosen per person and per kind, in English or Arabic). Not chosen: e-signature, marketing campaigns. Still deferred: DLD integrations.
+
+Notification rules:
+- Every notification is shown in the app. Email and push are optional per person and per kind; the defaults are push for leads, tasks and decisions, email and push for approvals waiting, and email for overdue payments and expiring IDs and permits.
+- The same event never notifies the same person twice. Inactive users are never notified. Nobody is notified of their own action.
+- Push and email carry a title and short text only, never ID numbers or documents. Opening one goes through sign-in and the normal permission checks.
+- Push messages older than an hour are dropped instead of sent late. Notifications are kept for 90 days.
 
 ## 8. Open questions for the team
-1. Accounting system: Zoho Books, Xero or other?
+1. Accounting system: Zoho Books, Xero or other? (Invoicing is on hold.)
 2. Agent commission structure: fixed tiers, or per-deal negotiation? Do listing agent and lead source get a share?
 3. Do we hold Form F deposit cheques in our office, or does the seller's side hold them?
 4. How many agents and teams, and is lead routing by community, language or round-robin?

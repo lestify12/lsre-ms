@@ -5,7 +5,8 @@ import { z } from "zod";
 import { formAction } from "@/lib/actions";
 import { isLocale } from "@/i18n/config";
 import { changeListingStatus, createListing, updateListing } from "@/lib/services/listings";
-import { checkbox, id, money, oneOf, optDate, optId, optInt, optNum, optOneOf, optText } from "@/lib/validation";
+import { addListingPhotos, makeCoverPhoto, PORTALS, removeListingPhoto, setPublication } from "@/lib/services/portals";
+import { checkbox, id, list, money, oneOf, optDate, optId, optInt, optNum, optOneOf, optText } from "@/lib/validation";
 
 const propertyTypes = ["apartment", "villa", "townhouse", "penthouse", "duplex", "plot", "office", "retail", "warehouse", "other"] as const;
 const statuses = ["draft", "active", "under_offer", "sold", "withdrawn", "expired"] as const;
@@ -79,5 +80,27 @@ export const changeListingStatusAction = formAction(
   { permission: "manageListings", schema: z.object({ listingId: id(), status: oneOf(statuses) }) },
   async (input, user) => {
     await changeListingStatus(user, input.listingId, input.status);
+  },
+);
+
+export const setPublicationAction = formAction(
+  { permission: "publishListings", schema: z.object({ listingId: id(), portal: oneOf(PORTALS), publish: checkbox() }) },
+  async (input, user) => {
+    await setPublication(user, input.listingId, input.portal, input.publish);
+  },
+);
+
+export const addListingPhotosAction = formAction(
+  { permission: "manageListings", schema: z.object({ listingId: id(), photos: list(z.instanceof(File)) }) },
+  async (input, user) => {
+    await addListingPhotos(user, input.listingId, input.photos);
+  },
+);
+
+export const listingPhotoAction = formAction(
+  { permission: "manageListings", schema: z.object({ photoId: id(), op: oneOf(["remove", "cover"] as const) }) },
+  async (input, user) => {
+    if (input.op === "remove") await removeListingPhoto(user, input.photoId);
+    else await makeCoverPhoto(user, input.photoId);
   },
 );

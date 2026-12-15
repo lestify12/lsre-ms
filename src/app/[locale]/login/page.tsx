@@ -33,11 +33,11 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
   const none = !configuredProviders.microsoft && !configuredProviders.google && !configuredProviders.dev;
 
   return (
-    <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
       <div className="mb-6 text-center">
-        <div className="text-2xl font-semibold text-teal-800">{m.app.name}</div>
-        <h1 className="mt-2 text-lg font-medium text-slate-900">{m.auth.signInTitle}</h1>
-        <p className="text-sm text-slate-600">{m.auth.signInSubtitle}</p>
+        <div className="text-2xl font-semibold text-brand-800">{m.app.name}</div>
+        <h1 className="mt-2 text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
+        <p className="text-sm text-zinc-600">{m.auth.signInSubtitle}</p>
       </div>
       <div className="space-y-3">
         {error ? <Alert tone="red">{m.auth.accessDenied}</Alert> : null}
@@ -57,14 +57,14 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
           </form>
         ) : null}
         {devLoginEnabled ? (
-          <form action={devSignIn} className="space-y-2 border-t border-dashed border-slate-300 pt-4">
-            <div className="text-sm font-medium text-slate-700">{m.auth.devLogin}</div>
-            <p className="text-xs text-slate-500">{m.auth.devLoginHint}</p>
+          <form action={devSignIn} className="space-y-2 border-t border-dashed border-zinc-300 pt-4">
+            <div className="text-sm font-medium text-zinc-700">{m.auth.devLogin}</div>
+            <p className="text-xs text-zinc-500">{m.auth.devLoginHint}</p>
             <input type="hidden" name="locale" value={locale} />
             <select
               name="email"
               aria-label={m.auth.devLogin}
-              className="block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="block w-full rounded-md border border-zinc-300 px-3 py-2 text-sm"
             >
               {devUsers.map((u) => (
                 <option key={u.email} value={u.email}>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Offline · LSRE</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f8fafc; color: #0f172a; }
+  main { max-width: 22rem; padding: 1.5rem; text-align: center; }
+  h1 { font-size: 1.25rem; margin: 1rem 0 .5rem; }
+  p { color: #475569; line-height: 1.5; margin: .25rem 0; }
+  button { margin-top: 1.25rem; min-height: 44px; padding: 0 1.25rem; border: 0; border-radius: .375rem; background: #0f766e; color: #fff; font-size: 1rem; }
+  [lang=ar] { font-family: system-ui, "Noto Sans Arabic", sans-serif; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" width="64" height="64" alt="">
+  <h1>You're offline</h1>
+  <p>Check your connection and try again. Nothing is saved on this phone.</p>
+  <p lang="ar" dir="rtl">أنت غير متصل بالإنترنت. تحقق من الاتصال وحاول مرة أخرى.</p>
+  <button type="button" onclick="location.reload()">Try again · إعادة المحاولة</button>
+</main>
+</body>
+</html>

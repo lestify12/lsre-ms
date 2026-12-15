@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Pager } from "@/components/pager";
 import { Badge, Card, Empty, LinkButton, NoAccess, PageHeader, Table, Td, Th, buttonClass } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { countryName } from "@/lib/countries";
 import type { ContactKind } from "@/lib/db-types";
@@ -24,7 +25,19 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
 
   return (
     <>
-      <PageHeader title={m.contacts.title} actions={<LinkButton href={`${base}/new`}>{m.contacts.new}</LinkButton>} />
+      <PageHeader
+        title={m.contacts.title}
+        actions={
+          <>
+            {can(user, "requestExport") ? (
+              <LinkButton href={`/${locale}/exports?${new URLSearchParams({ ...(q ? { q } : {}), ...(kind ? { kind } : {}) })}`} variant="secondary">
+                {m.exports.exportThese}
+              </LinkButton>
+            ) : null}
+            <LinkButton href={`${base}/new`}>{m.contacts.new}</LinkButton>
+          </>
+        }
+      />
       <Card>
         <form className="mb-4 flex flex-wrap items-end gap-3" action={base}>
           <input
@@ -32,9 +45,9 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
             defaultValue={q ?? ""}
             placeholder={m.common.searchContacts}
             aria-label={m.common.search}
-            className="h-10 min-w-64 flex-1 rounded-md border border-slate-300 px-3 text-sm"
+            className="h-10 min-w-64 flex-1 rounded-md border border-zinc-300 px-3 text-sm"
           />
-          <select name="kind" defaultValue={kind ?? ""} aria-label={m.contacts.kind} className="h-10 rounded-md border border-slate-300 px-3 text-sm">
+          <select name="kind" defaultValue={kind ?? ""} aria-label={m.contacts.kind} className="h-10 rounded-md border border-zinc-300 px-3 text-sm">
             <option value="">{m.common.all}</option>
             <option value="individual">{m.enums.contactKind.individual}</option>
             <option value="company">{m.enums.contactKind.company}</option>
@@ -58,9 +71,9 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
             </thead>
             <tbody>
               {rows.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
+                <tr key={c.id} className="hover:bg-zinc-50">
                   <Td>
-                    <Link href={`${base}/${c.id}`} className="font-medium text-teal-700 hover:underline">
+                    <Link href={`${base}/${c.id}`} className="font-medium text-brand-700 hover:underline">
                       {locale === "ar" && c.fullNameAr ? c.fullNameAr : c.fullName}
                     </Link>
                     {c.kind === "company" ? <span className="ms-2"><Badge>{m.enums.contactKind.company}</Badge></span> : null}

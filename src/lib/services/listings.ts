@@ -225,33 +225,40 @@ export async function createListing(
 ): Promise<string> {
   if (!can(user, "manageListings")) throw new DomainError("forbidden");
   if (!(await canAccessContact(user, input.sellerContactId, "write"))) throw new DomainError("invalid_reference");
-  return withActor(user, async (trx) => {
-    const listingAgentId = effectiveAgent(user, input.listing.listingAgentId);
-    await assertAgentCanList(trx, listingAgentId);
-    const buildingId = await resolveBuilding(trx, input.property);
-    const property = await trx
-      .insertInto("properties")
-      .values(propertyValues(input.property, buildingId))
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    await trx.insertInto("propertyOwners").values({ propertyId: property.id, contactId: input.sellerContactId }).execute();
-    const listing = await trx
-      .insertInto("listings")
-      .values({
-        ...listingValues({ ...input.listing, listingAgentId }),
-        reference: sql<string>`'L-' || lpad(nextval('listing_ref_seq')::text, 6, '0')`,
-        propertyId: property.id,
-        status: "draft",
-      })
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    await trx.insertInto("listingPriceHistory").values({ listingId: listing.id, price: String(input.listing.askingPrice), changedBy: user.id }).execute();
-    await audit(trx, user, "insert", "listing", listing.id, { new: { propertyId: property.id, ...input.listing } });
-    return listing.id;
-  });
+  return withActor(user, (trx) => insertListing(trx, user, input));
 }
 
-async function loadEditable(user: CurrentUser, listingId: string) {
+/** Creates a property, its seller and a draft listing inside the caller's transaction (also used by the data import). */
+export async function insertListing(
+  trx: Trx,
+  user: CurrentUser,
+  input: { property: PropertyInput; listing: ListingInput; sellerContactId: string },
+): Promise<string> {
+  const listingAgentId = effectiveAgent(user, input.listing.listingAgentId);
+  await assertAgentCanList(trx, listingAgentId);
+  const buildingId = await resolveBuilding(trx, input.property);
+  const property = await trx
+    .insertInto("properties")
+    .values(propertyValues(input.property, buildingId))
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await trx.insertInto("propertyOwners").values({ propertyId: property.id, contactId: input.sellerContactId }).execute();
+  const listing = await trx
+    .insertInto("listings")
+    .values({
+      ...listingValues({ ...input.listing, listingAgentId }),
+      reference: sql<string>`'L-' || lpad(nextval('listing_ref_seq')::text, 6, '0')`,
+      propertyId: property.id,
+      status: "draft",
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  await trx.insertInto("listingPriceHistory").values({ listingId: listing.id, price: String(input.listing.askingPrice), changedBy: user.id }).execute();
+  await audit(trx, user, "insert", "listing", listing.id, { new: { propertyId: property.id, ...input.listing } });
+  return listing.id;
+}
+
+export async function loadEditable(user: CurrentUser, listingId: string) {
   const listing = await getDb().selectFrom("listings").selectAll().where("id", "=", listingId).executeTakeFirst();
   if (!listing) throw new DomainError("not_found");
   if (!can(user, "manageAnyListing") && listing.listingAgentId !== user.id) throw new DomainError("forbidden");
@@ -280,7 +287,7 @@ export async function updateListing(
 }
 
 /** Active listings need a signed, unexpired Form A and an unexpired DLD advertising permit. */
-function assertPublishable(l: {
+export function assertPublishable(l: {
   sellerAgreementSignedOn: string | null;
   sellerAgreementExpiry: string | null;
   permitNumber: string | null;
@@ -299,6 +306,15 @@ export async function changeListingStatus(user: CurrentUser, listingId: string, 
   if (status === "active") assertPublishable(existing);
   await withActor(user, async (trx) => {
     await trx.updateTable("listings").set({ status, updatedAt: new Date() }).where("id", "=", listingId).execute();
+    if (status !== "active") {
+      // Off every portal straight away (the feed would leave it out at the next pull anyway).
+      await trx
+        .updateTable("listingPublications")
+        .set({ status: "unpublished", lastError: `listing ${status}` })
+        .where("listingId", "=", listingId)
+        .where("status", "in", ["pending", "published"])
+        .execute();
+    }
     await audit(trx, user, "update", "listing", listingId, { old: { status: existing.status }, new: { status } });
   });
 }

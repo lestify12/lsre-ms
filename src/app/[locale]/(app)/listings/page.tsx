@@ -36,24 +36,24 @@ export default async function ListingsPage({ searchParams }: PageProps<"/[locale
       <PageHeader title={m.listings.title} actions={can(user, "manageListings") ? <LinkButton href={`${base}/new`}>{m.listings.new}</LinkButton> : null} />
       <Card>
         <form action={base} className="mb-4 flex flex-wrap items-center gap-2">
-          <input name="q" defaultValue={q ?? ""} placeholder={m.listings.searchPlaceholder} aria-label={m.common.search} className="h-9 w-64 rounded-md border border-slate-300 px-3 text-sm" />
-          <select name="status" defaultValue={status ?? ""} aria-label={m.common.status} className="h-9 rounded-md border border-slate-300 px-2 text-sm">
+          <input name="q" defaultValue={q ?? ""} placeholder={m.listings.searchPlaceholder} aria-label={m.common.search} className="h-9 w-64 rounded-md border border-zinc-300 px-3 text-sm" />
+          <select name="status" defaultValue={status ?? ""} aria-label={m.common.status} className="h-9 rounded-md border border-zinc-300 px-2 text-sm">
             <option value="">{m.common.all}</option>
             {Object.entries(m.enums.listingStatus).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
-          <select name="community" defaultValue={communityId ?? ""} aria-label={m.listings.community} className="h-9 rounded-md border border-slate-300 px-2 text-sm">
+          <select name="community" defaultValue={communityId ?? ""} aria-label={m.listings.community} className="h-9 rounded-md border border-zinc-300 px-2 text-sm">
             <option value="">{m.listings.allCommunities}</option>
             {communities.map((c) => (
               <option key={c.id} value={c.id}>{locale === "ar" && c.nameAr ? c.nameAr : c.name}</option>
             ))}
           </select>
-          <label className="flex items-center gap-1.5 text-sm text-slate-700">
-            <input type="checkbox" name="mine" value="1" defaultChecked={mine} className="rounded border-slate-300" />
+          <label className="flex items-center gap-1.5 text-sm text-zinc-700">
+            <input type="checkbox" name="mine" value="1" defaultChecked={mine} className="rounded border-zinc-300" />
             {m.listings.myListings}
           </label>
-          <button className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm">{m.common.filter}</button>
+          <button className="h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm">{m.common.filter}</button>
         </form>
         {rows.length === 0 ? (
           <Empty>{m.common.noResults}</Empty>
@@ -72,15 +72,15 @@ export default async function ListingsPage({ searchParams }: PageProps<"/[locale
             </thead>
             <tbody>
               {rows.map((l) => (
-                <tr key={l.id} className="hover:bg-slate-50">
+                <tr key={l.id} className="hover:bg-zinc-50">
                   <Td>
-                    <Link href={`${base}/${l.id}`} className="font-medium text-teal-700 hover:underline" dir="ltr">{l.reference}</Link>
+                    <Link href={`${base}/${l.id}`} className="font-medium text-brand-700 hover:underline" dir="ltr">{l.reference}</Link>
                   </Td>
                   <Td>
-                    <div className="font-medium text-slate-900">
+                    <div className="font-medium text-zinc-900">
                       {[l.buildingName, l.unitNumber].filter(Boolean).join(" ") || m.enums.propertyType[l.propertyType]}
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-zinc-500">
                       {locale === "ar" && l.communityNameAr ? l.communityNameAr : l.communityName} · {m.enums.propertyType[l.propertyType]}
                       {l.bedrooms !== null ? ` · ${l.bedrooms === 0 ? m.listings.studio : `${l.bedrooms} ${m.listings.br}`}` : ""}
                       {l.sizeSqft ? ` · ${formatNumber(l.sizeSqft, locale)} ${m.common.sqft}` : ""}

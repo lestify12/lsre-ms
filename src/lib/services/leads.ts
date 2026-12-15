@@ -2,11 +2,13 @@ import "server-only";
 import { sql } from "kysely";
 import type { FinanceType, LeadSource, LeadStatus, LeadType, PropertyType } from "../db-types";
 import { audit, getDb, withActor, type Trx } from "../db";
-import { can, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
+import { can, decidesDirectly, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
 import { pickAgent, isStale, OPEN_LEAD_STATUSES } from "../domain/lead-routing";
 import { DomainError } from "../errors";
+import { notify } from "../notifications";
 import { todayInDubai } from "../format";
-import { canAccessContact, createContact, type ContactInput } from "./contacts";
+import { requestApproval, type ApprovalContext } from "./approvals";
+import { canAccessContact, createContact, reassignContactNow, type ContactInput } from "./contacts";
 import { feeRuleOr } from "./fee-rules";
 
 const PAGE_SIZE = 50;
@@ -15,7 +17,7 @@ const PAGE_SIZE = 50;
  * Leads a user may open (`read`) or change (`write`): agents open their team's leads and change their own
  * plus their team's pool (so they can take leads from it); sales managers their team's; others all.
  */
-function visibleLeads(user: CurrentUser, mode: AccessMode = "read") {
+export function visibleLeads(user: CurrentUser, mode: AccessMode = "read") {
   const scope = recordScope(user, mode);
   return getDb()
     .selectFrom("leads")
@@ -59,6 +61,7 @@ const leadColumns = [
   "leads.lostReason",
   "leads.createdAt",
   "leads.contactId",
+  "leads.enquiry",
 ] as const;
 
 export type LeadView = "mine" | "pool" | "all";
@@ -156,7 +159,7 @@ function requirementValues(r: LeadRequirements) {
 }
 
 /** Picks the next agent in a team by round-robin. */
-async function nextAgentInTeam(trx: Trx, teamId: string): Promise<string | null> {
+export async function nextAgentInTeam(trx: Trx, teamId: string): Promise<string | null> {
   const candidates = await trx
     .selectFrom("users")
     .select(["id", "lastLeadAssignedAt", "brn", "brnExpiry"])
@@ -168,7 +171,7 @@ async function nextAgentInTeam(trx: Trx, teamId: string): Promise<string | null>
 }
 
 /** Sets a lead's owner and records the change. `toUserId` null puts the lead in the team pool. */
-async function setLeadOwner(
+export async function setLeadOwner(
   trx: Trx,
   actor: CurrentUser | null,
   leadId: string,
@@ -186,10 +189,28 @@ async function setLeadOwner(
     )
     .where("id", "=", leadId)
     .execute();
-  await trx
+  const assignment = await trx
     .insertInto("leadAssignments")
     .values({ leadId, fromUserId, toUserId, reason, assignedBy: actor?.id ?? null })
-    .execute();
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  if (toUserId && toUserId !== actor?.id) {
+    const info = await trx
+      .selectFrom("leads")
+      .innerJoin("contacts", "contacts.id", "leads.contactId")
+      .select(["contacts.fullName", "leads.source", "leads.enquiry"])
+      .where("leads.id", "=", leadId)
+      .executeTakeFirstOrThrow();
+    await notify(trx, [
+      {
+        userId: toUserId,
+        kind: "lead_assigned",
+        params: { name: info.fullName, source: info.source, enquiry: info.enquiry?.slice(0, 140) ?? "" },
+        link: `/leads/${leadId}`,
+        dedupeKey: `lead:${assignment.id}`,
+      },
+    ]);
+  }
   if (toUserId) {
     await trx.updateTable("users").set({ lastLeadAssignedAt: now }).where("id", "=", toUserId).execute();
     // The new owner also takes over the client if nobody (or the previous lead owner) owned it.
@@ -276,28 +297,70 @@ export async function changeLeadStatus(user: CurrentUser, leadId: string, status
   });
 }
 
-/** Managers assign a lead to an agent, to the next agent by round-robin ("auto"), or to the pool ("pool"). */
-export async function assignLead(user: CurrentUser, leadId: string, assignTo: string) {
+/**
+ * Managers assign a lead to an agent, to the next agent by round-robin ("auto"), or to the pool ("pool").
+ * Moving a lead to an agent of another team needs management approval unless management does it.
+ */
+export async function assignLead(user: CurrentUser, leadId: string, assignTo: string): Promise<"applied" | "pending_approval"> {
   if (!can(user, "assignLeads")) throw new DomainError("forbidden");
   const lead = await getLead(user, leadId);
   if (!lead) throw new DomainError("not_found");
-  await withActor(user, async (trx) => {
+  if (!(await canAccessLead(user, leadId, "write"))) throw new DomainError("forbidden");
+  return withActor(user, async (trx) => {
     let toUserId: string | null = null;
     if (assignTo === "auto") {
       if (!lead.teamId) throw new DomainError("invalid_input");
       toUserId = await nextAgentInTeam(trx, lead.teamId);
     } else if (assignTo !== "pool") {
-      const target = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", assignTo).where("isActive", "=", true).executeTakeFirst();
+      const target = await trx.selectFrom("users").select(["id", "teamId", "fullName"]).where("id", "=", assignTo).where("isActive", "=", true).executeTakeFirst();
       if (!target) throw new DomainError("invalid_reference");
-      if (recordScope(user, "write") === "team" && target.teamId !== user.teamId) throw new DomainError("forbidden");
-      toUserId = target.id;
-      if (target.teamId && target.teamId !== lead.teamId) {
-        await trx.updateTable("leads").set({ teamId: target.teamId }).where("id", "=", leadId).execute();
+      if (target.teamId !== lead.teamId && !decidesDirectly(user)) {
+        await requestApproval(trx, user, {
+          kind: "cross_team_reassign",
+          entityType: "lead",
+          entityId: leadId,
+          payload: { summary: `${lead.fullName} → ${target.fullName}`, link: `/leads/${leadId}`, teamId: lead.teamId, entity: "lead", toUserId: target.id },
+        });
+        return "pending_approval";
       }
+      toUserId = target.id;
     }
-    await setLeadOwner(trx, user, leadId, lead.ownerUserId, toUserId, assignTo === "auto" ? "round_robin" : toUserId ? "manual" : "pool");
-    await audit(trx, user, "update", "lead", leadId, { old: { ownerUserId: lead.ownerUserId }, new: { ownerUserId: toUserId } });
+    await moveLead(trx, user, leadId, lead.ownerUserId, lead.teamId, toUserId, assignTo === "auto" ? "round_robin" : toUserId ? "manual" : "pool");
+    return "applied";
   });
+}
+
+async function moveLead(
+  trx: Trx,
+  user: CurrentUser,
+  leadId: string,
+  fromUserId: string | null,
+  fromTeamId: string | null,
+  toUserId: string | null,
+  reason: string,
+) {
+  if (toUserId) {
+    const target = await trx.selectFrom("users").select("teamId").where("id", "=", toUserId).executeTakeFirstOrThrow();
+    if (target.teamId && target.teamId !== fromTeamId) {
+      await trx.updateTable("leads").set({ teamId: target.teamId }).where("id", "=", leadId).execute();
+    }
+  }
+  await setLeadOwner(trx, user, leadId, fromUserId, toUserId, reason);
+  await audit(trx, user, "update", "lead", leadId, { old: { ownerUserId: fromUserId }, new: { ownerUserId: toUserId } });
+}
+
+/** Approved move of a lead or client to an agent of another team. */
+export async function applyCrossTeamReassign(ctx: ApprovalContext) {
+  const toUserId = ctx.payload.toUserId as string;
+  const target = await ctx.trx.selectFrom("users").select(["id", "isActive"]).where("id", "=", toUserId).executeTakeFirst();
+  if (!target?.isActive) throw new DomainError("invalid_reference");
+  if (ctx.payload.entity === "contact") {
+    await reassignContactNow(ctx.trx, ctx.decider, ctx.entityId, toUserId);
+    return;
+  }
+  const lead = await ctx.trx.selectFrom("leads").select(["id", "ownerUserId", "teamId"]).where("id", "=", ctx.entityId).executeTakeFirst();
+  if (!lead) throw new DomainError("not_found");
+  await moveLead(ctx.trx, ctx.decider, lead.id, lead.ownerUserId, lead.teamId, toUserId, "manual");
 }
 
 /** An agent takes a lead from their team's pool. */

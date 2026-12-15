@@ -35,10 +35,10 @@ export default async function FeeRulesPage() {
                 return (
                   <tr key={key} className="align-top">
                     <Td>
-                      <div className="font-medium text-slate-900">{current.description}</div>
-                      <div className="font-mono text-xs text-slate-500" dir="ltr">{key}</div>
+                      <div className="font-medium text-zinc-900">{current.description}</div>
+                      <div className="font-mono text-xs text-zinc-500" dir="ltr">{key}</div>
                       {history.length > 1 ? (
-                        <ul className="mt-1 text-xs text-slate-500">
+                        <ul className="mt-1 text-xs text-zinc-500">
                           {history
                             .filter((r) => r.id !== current.id)
                             .map((r) => (

@@ -206,7 +206,8 @@ export const addCommissionAction = formAction(
       .refine((v) => v.ratePct !== undefined || v.amount !== undefined, { path: ["ratePct"], error: "required" }),
   },
   async ({ dealId, ...input }, user) => {
-    await addCommission(user, dealId, input);
+    const outcome = await addCommission(user, dealId, input);
+    return { status: "success", notice: outcome === "pending_approval" ? "pending_approval" : undefined };
   },
 );
 
@@ -215,7 +216,7 @@ const asArray = (v: unknown) => (Array.isArray(v) ? v : v === undefined ? [] : [
 /** Split rows come as parallel arrays: beneficiary key ("company", "user:<id>", "co_broker:<id>") and share %. */
 export const replaceSplitsAction = formAction(
   {
-    permission: "approveSplits",
+    permission: "manageDeals",
     schema: z.object({
       commissionId: id(),
       who: z.preprocess(asArray, z.array(z.string())),
@@ -237,7 +238,8 @@ export const replaceSplitsAction = formAction(
         sharePct: share,
       };
     });
-    await replaceSplits(user, input.commissionId, lines);
+    const outcome = await replaceSplits(user, input.commissionId, lines);
+    return { status: "success", notice: outcome === "pending_approval" ? "pending_approval" : undefined };
   },
 );
 

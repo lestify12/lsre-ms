@@ -25,7 +25,8 @@ import { Alert, Badge, Card, DescriptionList, Empty, PageHeader, Table, Td, Th, 
 import { fmt } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { canAccessDeal } from "@/lib/services/access";
-import { can } from "@/lib/auth/permissions";
+import { pendingApprovalsFor } from "@/lib/services/approvals";
+import { can, decidesDirectly } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import type { DealStage } from "@/lib/db-types";
 import { allowedNextStages, EXIT_STAGE, KYC_GATED_STAGES, STAGE_FLOW, TERMINAL_STAGES } from "@/lib/domain/deal-stages";
@@ -73,6 +74,11 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
   const isClosed = TERMINAL_STAGES.includes(deal.stage);
   const canEdit = can(user, "manageDeals") && canWrite && !isClosed;
   const canPay = can(user, "recordPayments") && canWrite;
+  const [pendingSplits, pendingDiscounts] = await Promise.all([
+    pendingApprovalsFor("commission", commissions.map((c) => c.id)),
+    pendingApprovalsFor("deal", [deal.id]),
+  ]);
+  const canChangeSplits = decidesDirectly(user) || (can(user, "manageDeals") && canWrite);
   const canFinance = can(user, "manageCommissions") && canWrite;
   const flow = STAGE_FLOW[deal.dealType];
   const currentIndex = flow.indexOf(deal.stage);
@@ -121,9 +127,9 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                   key={s}
                   className={cn(
                     "rounded-full px-2.5 py-1",
-                    i < currentIndex && "bg-teal-50 text-teal-800",
-                    i === currentIndex && "bg-teal-700 font-semibold text-white",
-                    (i > currentIndex || currentIndex === -1) && "bg-slate-100 text-slate-500",
+                    i < currentIndex && "bg-brand-50 text-brand-800",
+                    i === currentIndex && "bg-brand-700 font-semibold text-white",
+                    (i > currentIndex || currentIndex === -1) && "bg-zinc-100 text-zinc-500",
                   )}
                 >
                   {stageLabel(s)}
@@ -169,13 +175,13 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                   .filter((s) => checklist.some((c) => c.stage === s))
                   .map((s) => (
                     <div key={s}>
-                      <h3 className={cn("mb-1 text-xs font-semibold uppercase", s === deal.stage ? "text-teal-700" : "text-slate-500")}>{stageLabel(s)}</h3>
+                      <h3 className={cn("mb-1 text-xs font-semibold uppercase", s === deal.stage ? "text-brand-700" : "text-zinc-500")}>{stageLabel(s)}</h3>
                       <ul className="space-y-1">
                         {checklist
                           .filter((c) => c.stage === s)
                           .map((c) => (
                             <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                              <span className={cn(c.doneAt && "text-slate-400 line-through")}>
+                              <span className={cn(c.doneAt && "text-zinc-400 line-through")}>
                                 {c.doneAt ? "✓ " : "○ "}
                                 {m.deals.checklistItems[c.label as keyof typeof m.deals.checklistItems] ?? c.label}
                                 {c.doneAt ? <span className="ms-2 text-xs no-underline">{c.doneByName} · {formatDay(c.doneAt.toISOString().slice(0, 10), locale)}</span> : null}
@@ -198,7 +204,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
           {/* Payments */}
           <Card
             title={m.deals.payments}
-            actions={deal.agreedPrice ? <span className="text-sm text-slate-600">{fmt(m.deals.paidPct, { pct: formatPct(paidPct, locale) })}</span> : null}
+            actions={deal.agreedPrice ? <span className="text-sm text-zinc-600">{fmt(m.deals.paidPct, { pct: formatPct(paidPct, locale) })}</span> : null}
           >
             {payments.length === 0 ? (
               <Empty>{m.common.noResults}</Empty>
@@ -219,7 +225,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                     <tr key={p.id} className="align-top">
                       <Td>
                         {m.enums.paymentKind[p.kind]}
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-zinc-500">
                           {[p.payerName, p.payee ? (m.deals.payees[p.payee as keyof typeof m.deals.payees] ?? p.payee) : null, p.method ? m.enums.paymentMethod[p.method] : null, p.chequeNumber]
                             .filter(Boolean)
                             .join(" · ")}
@@ -227,7 +233,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                         </div>
                       </Td>
                       <Td>{formatAed(p.amountDue, locale)}</Td>
-                      <Td>{Number(p.amountPaid) > 0 ? formatAed(p.amountPaid, locale) : "—"}{p.paidDate ? <div className="text-xs text-slate-500">{formatDay(p.paidDate, locale)}</div> : null}</Td>
+                      <Td>{Number(p.amountPaid) > 0 ? formatAed(p.amountPaid, locale) : "—"}{p.paidDate ? <div className="text-xs text-zinc-500">{formatDay(p.paidDate, locale)}</div> : null}</Td>
                       <Td>
                         <span className={cn(p.dueDate && p.dueDate < today && p.status !== "paid" && "font-medium text-red-700")}>{p.dueDate ? formatDay(p.dueDate, locale) : "—"}</span>
                       </Td>
@@ -236,7 +242,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                         <Td>
                           {p.status !== "paid" && p.status !== "cancelled" && p.status !== "refunded" ? (
                             <details>
-                              <summary className="cursor-pointer text-sm text-teal-700">{m.deals.recordPayment}</summary>
+                              <summary className="cursor-pointer text-sm text-brand-700">{m.deals.recordPayment}</summary>
                               <div className="mt-2 w-64">
                                 <ActionForm action={recordPaymentAction} submitLabel={m.common.save}>
                                   <input type="hidden" name="paymentId" value={p.id} />
@@ -263,8 +269,8 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                     <input type="hidden" name="dealId" value={deal.id} />
                   </ActionForm>
                 ) : null}
-                <details className="rounded-md border border-slate-200 p-3">
-                  <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.deals.addPayment}</summary>
+                <details className="rounded-md border border-zinc-200 p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.deals.addPayment}</summary>
                   <div className="mt-3">
                     <ActionForm action={addPaymentAction} submitLabel={m.common.add} resetOnSuccess successMessage={m.common.saved}>
                       <input type="hidden" name="dealId" value={deal.id} />
@@ -285,7 +291,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                         <TextField name="bank" label={m.deals.bank} />
                       </FieldGrid>
                       <CheckboxField name="heldByCompany" label={m.deals.heldByCompany} />
-                      <p className="text-xs text-slate-500">{m.deals.amlFlag}</p>
+                      <p className="text-xs text-zinc-500">{m.deals.amlFlag}</p>
                     </ActionForm>
                   </div>
                 </details>
@@ -302,13 +308,13 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 {commissions.map((c) => {
                   const total = Number(c.amount) + Number(c.vatAmount);
                   return (
-                    <div key={c.id} className="rounded-md border border-slate-200 p-3">
+                    <div key={c.id} className="rounded-md border border-zinc-200 p-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <div className="font-medium text-slate-900">
-                            {formatAed(c.amount, locale)} <span className="text-sm font-normal text-slate-500">+ {m.deals.vat} {formatAed(c.vatAmount, locale)}</span>
+                          <div className="font-medium text-zinc-900">
+                            {formatAed(c.amount, locale)} <span className="text-sm font-normal text-zinc-500">+ {m.deals.vat} {formatAed(c.vatAmount, locale)}</span>
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-zinc-500">
                             {payerLabel(c)}
                             {c.ratePct ? ` · ${formatPct(c.ratePct, locale)}` : ""}
                             {c.eligibleOn ? ` · ${m.deals.eligibleOn} ${formatDay(c.eligibleOn, locale)}` : ""}
@@ -320,19 +326,24 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                       <table className="mt-3 w-full text-sm">
                         <tbody>
                           {c.splits.map((s) => (
-                            <tr key={s.id} className="border-t border-slate-100">
-                              <td className="py-1">{splitWho(s)} <span className="text-xs text-slate-500">({m.enums.splitBeneficiary[s.beneficiary]})</span></td>
+                            <tr key={s.id} className="border-t border-zinc-100">
+                              <td className="py-1">{splitWho(s)} <span className="text-xs text-zinc-500">({m.enums.splitBeneficiary[s.beneficiary]})</span></td>
                               <td className="py-1 text-end">{formatPct(s.sharePct, locale)}</td>
                               <td className="py-1 text-end">{formatAed(s.amount, locale)}</td>
-                              <td className="py-1 text-end text-xs text-slate-500">{m.enums.payoutStatus[s.payoutStatus]}</td>
+                              <td className="py-1 text-end text-xs text-zinc-500">{m.enums.payoutStatus[s.payoutStatus]}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {can(user, "approveSplits") && c.status !== "written_off" ? (
-                          <details className="w-full rounded-md border border-slate-200 p-2">
-                            <summary className="cursor-pointer text-sm text-teal-700">{m.deals.editSplits}</summary>
+                        {pendingSplits.some((p) => p.entityId === c.id) ? (
+                          <div className="w-full">
+                            <Alert tone="amber">{m.approvals.splitChangePending}</Alert>
+                          </div>
+                        ) : null}
+                        {canChangeSplits && c.status !== "written_off" && !pendingSplits.some((p) => p.entityId === c.id) && !c.splits.some((s) => s.payoutStatus === "approved" || s.payoutStatus === "paid") ? (
+                          <details className="w-full rounded-md border border-zinc-200 p-2">
+                            <summary className="cursor-pointer text-sm text-brand-700">{m.deals.editSplits}</summary>
                             <div className="mt-2">
                               <ActionForm action={replaceSplitsAction} submitLabel={m.common.save} successMessage={m.common.saved}>
                                 <input type="hidden" name="commissionId" value={c.id} />
@@ -342,7 +353,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                                       <input type="hidden" name="who" value={s.userId ? `user:${s.userId}` : s.coBrokerId ? `co_broker:${s.coBrokerId}` : "company"} />
                                       <input type="hidden" name="kind" value={s.beneficiary} />
                                       <span className="flex-1">{splitWho(s)}</span>
-                                      <input name="share" defaultValue={s.sharePct} inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-slate-300 px-2 text-sm" />
+                                      <input name="share" defaultValue={s.sharePct} inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-zinc-300 px-2 text-sm" />
                                       <span>%</span>
                                     </div>
                                   ))}
@@ -353,12 +364,13 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                                         <input type="hidden" name="who" value={`user:${a.userId}`} />
                                         <input type="hidden" name="kind" value="agent" />
                                         <span className="flex-1">{a.fullName}</span>
-                                        <input name="share" defaultValue="0" inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-slate-300 px-2 text-sm" />
+                                        <input name="share" defaultValue="0" inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-zinc-300 px-2 text-sm" />
                                         <span>%</span>
                                       </div>
                                     ))}
                                 </div>
-                                <p className="text-xs text-slate-500">{m.deals.splitsHint}</p>
+                                <p className="text-xs text-zinc-500">{m.deals.splitsHint}</p>
+                                {!decidesDirectly(user) ? <p className="text-xs text-amber-800">{m.approvals.needsApprovalHint}</p> : null}
                               </ActionForm>
                             </div>
                           </details>
@@ -388,9 +400,14 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 })}
               </div>
             )}
-            {canEdit ? (
-              <details className="mt-4 rounded-md border border-slate-200 p-3" open={commissions.length === 0}>
-                <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.deals.addCommission}</summary>
+            {pendingDiscounts.length > 0 ? (
+              <div className="mt-4">
+                <Alert tone="amber">{m.approvals.discountPending}</Alert>
+              </div>
+            ) : null}
+            {canEdit && pendingDiscounts.length === 0 ? (
+              <details className="mt-4 rounded-md border border-zinc-200 p-3" open={commissions.length === 0}>
+                <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.deals.addCommission}</summary>
                 <div className="mt-3">
                   <ActionForm action={addCommissionAction} submitLabel={m.common.add} resetOnSuccess>
                     <input type="hidden" name="dealId" value={deal.id} />
@@ -408,7 +425,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                       <NumberField name="amount" label={m.deals.fixedAmount} hint={m.deals.fixedAmountHint} />
                       {deal.coBrokerAgencyId ? <NumberField name="coBrokerSharePct" label={m.deals.coBrokerShare} defaultValue="50" /> : null}
                     </FieldGrid>
-                    <p className="text-xs text-slate-500">{fmt(m.deals.commissionHint, { vat: formatPct(suggestion.vatPct, locale) })}</p>
+                    <p className="text-xs text-zinc-500">{fmt(m.deals.commissionHint, { vat: formatPct(suggestion.vatPct, locale) })}</p>
                   </ActionForm>
                 </div>
               </details>
@@ -424,8 +441,8 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             <DescriptionList
               items={[
                 deal.dealType === "secondary"
-                  ? { label: m.deals.listing, value: <Link href={`/${locale}/listings/${deal.listingId}`} className="text-teal-700 hover:underline">{deal.listingReference}</Link> }
-                  : { label: m.deals.project, value: <Link href={`/${locale}/projects/${deal.projectId}`} className="text-teal-700 hover:underline">{deal.projectName}</Link> },
+                  ? { label: m.deals.listing, value: <Link href={`/${locale}/listings/${deal.listingId}`} className="text-brand-700 hover:underline">{deal.listingReference}</Link> }
+                  : { label: m.deals.project, value: <Link href={`/${locale}/projects/${deal.projectId}`} className="text-brand-700 hover:underline">{deal.projectName}</Link> },
                 deal.dealType === "secondary"
                   ? { label: m.listings.askingPrice, value: formatAed(deal.askingPrice, locale) }
                   : { label: m.projects.price, value: formatAed(deal.unitPrice, locale) },
@@ -445,7 +462,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             />
             {canEdit ? (
               <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-teal-700">{m.common.edit}</summary>
+                <summary className="cursor-pointer text-sm text-brand-700">{m.common.edit}</summary>
                 <div className="mt-2">
                   <ActionForm action={updateDealTermsAction} submitLabel={m.common.save} successMessage={m.common.saved}>
                     <input type="hidden" name="dealId" value={deal.id} />
@@ -468,8 +485,8 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
               {parties.map((p) => (
                 <li key={`${p.contactId}-${p.role}`} className="flex items-start justify-between gap-2">
                   <div>
-                    <Link href={`/${locale}/contacts/${p.contactId}`} className="font-medium text-teal-700 hover:underline">{p.fullName}</Link>
-                    <div className="text-xs text-slate-500">
+                    <Link href={`/${locale}/contacts/${p.contactId}`} className="font-medium text-brand-700 hover:underline">{p.fullName}</Link>
+                    <div className="text-xs text-zinc-500">
                       {m.enums.dealPartyRole[p.role]}
                       {p.sharePct ? ` · ${formatPct(p.sharePct, locale)}` : ""}
                     </div>
@@ -489,7 +506,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             </ul>
             {canEdit ? (
               <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-teal-700">{m.deals.addParty}</summary>
+                <summary className="cursor-pointer text-sm text-brand-700">{m.deals.addParty}</summary>
                 <div className="mt-2">
                   <ActionForm action={addDealPartyAction} submitLabel={m.common.add} resetOnSuccess>
                     <input type="hidden" name="dealId" value={deal.id} />
@@ -514,8 +531,8 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 <li key={a.userId} className="flex items-center justify-between gap-2">
                   <span>
                     {a.fullName}
-                    {a.isPrimary ? <span className="ms-1 text-xs text-slate-500">({m.deals.primary})</span> : null}
-                    <span className="block text-xs text-slate-500" dir="ltr">BRN {a.brn ?? "—"}</span>
+                    {a.isPrimary ? <span className="ms-1 text-xs text-zinc-500">({m.deals.primary})</span> : null}
+                    <span className="block text-xs text-zinc-500" dir="ltr">BRN {a.brn ?? "—"}</span>
                   </span>
                   {canEdit && !a.isPrimary ? (
                     <ActionForm action={removeDealAgentAction} inline submitLabel="×" submitVariant="ghost">
@@ -544,13 +561,13 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
           {/* RERA forms */}
           <Card title={m.deals.forms}>
             {forms.length === 0 ? (
-              <p className="text-sm text-slate-500">{m.common.noResults}</p>
+              <p className="text-sm text-zinc-500">{m.common.noResults}</p>
             ) : (
               <ul className="space-y-1 text-sm">
                 {forms.map((f) => (
                   <li key={f.id}>
                     {m.enums.reraForm[f.form]}
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-zinc-500">
                       {f.formReference ? ` · ${f.formReference}` : ""}
                       {f.signedOn ? ` · ${m.deals.signedOn} ${formatDay(f.signedOn, locale)}` : ""}
                       {f.expiry ? ` · ${m.common.expires} ${formatDay(f.expiry, locale)}` : ""}
@@ -561,7 +578,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             )}
             {canEdit ? (
               <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-teal-700">{m.deals.addForm}</summary>
+                <summary className="cursor-pointer text-sm text-brand-700">{m.deals.addForm}</summary>
                 <div className="mt-2">
                   <ActionForm action={addDealFormAction} submitLabel={m.common.add} resetOnSuccess>
                     <input type="hidden" name="dealId" value={deal.id} />
@@ -577,11 +594,11 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
 
           {/* History */}
           <Card title={m.deals.stageHistory}>
-            <ul className="space-y-1 text-xs text-slate-600">
+            <ul className="space-y-1 text-xs text-zinc-600">
               {history.map((h) => (
                 <li key={h.id}>
                   {formatDateTime(h.changedAt, locale)}: {h.fromStage ? `${stageLabel(h.fromStage)} → ` : ""}
-                  <span className="font-medium text-slate-800">{stageLabel(h.toStage)}</span>
+                  <span className="font-medium text-zinc-800">{stageLabel(h.toStage)}</span>
                   {h.changedByName ? ` · ${h.changedByName}` : ""}
                   {h.note ? <span className="block ps-3 italic">{h.note}</span> : null}
                 </li>
@@ -596,6 +613,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
             locale={locale}
             canUpload={(can(user, "manageDeals") && canWrite) || canPay}
             showSensitive={canWrite}
+            canShare={can(user, "manageClientPortal") && canWrite}
             types={deal.dealType === "secondary" ? ["form_b", "form_f", "form_i", "title_deed", "noc", "receipt", "other"] : ["booking_form", "spa", "oqood", "receipt", "other"]}
           />
         </div>

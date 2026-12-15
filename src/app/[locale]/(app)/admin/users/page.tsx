@@ -28,12 +28,12 @@ export default async function UsersPage({ searchParams }: PageProps<"/[locale]/a
       <div className="space-y-6">
         <Card>
           <form action={base} className="mb-4 flex flex-wrap items-center gap-2">
-            <input name="q" defaultValue={q ?? ""} placeholder={m.common.search} aria-label={m.common.search} className="h-9 w-56 rounded-md border border-slate-300 px-3 text-sm" />
-            <label className="flex items-center gap-1.5 text-sm text-slate-700">
-              <input type="checkbox" name="inactive" value="1" defaultChecked={showInactive} className="rounded border-slate-300" />
+            <input name="q" defaultValue={q ?? ""} placeholder={m.common.search} aria-label={m.common.search} className="h-9 w-56 rounded-md border border-zinc-300 px-3 text-sm" />
+            <label className="flex items-center gap-1.5 text-sm text-zinc-700">
+              <input type="checkbox" name="inactive" value="1" defaultChecked={showInactive} className="rounded border-zinc-300" />
               {m.admin.showInactive}
             </label>
-            <button className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm">{m.common.filter}</button>
+            <button className="h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm">{m.common.filter}</button>
           </form>
           <Table>
             <thead>
@@ -47,11 +47,11 @@ export default async function UsersPage({ searchParams }: PageProps<"/[locale]/a
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50">
+                <tr key={u.id} className="hover:bg-zinc-50">
                   <Td>
-                    <Link href={`${base}/${u.id}`} className="font-medium text-teal-700 hover:underline">{u.fullName}</Link>
+                    <Link href={`${base}/${u.id}`} className="font-medium text-brand-700 hover:underline">{u.fullName}</Link>
                     {!u.isActive ? <span className="ms-2"><Badge tone="red">{m.admin.deactivated}</Badge></span> : null}
-                    <div className="text-xs text-slate-500" dir="ltr">{u.email}</div>
+                    <div className="text-xs text-zinc-500" dir="ltr">{u.email}</div>
                   </Td>
                   <Td>{m.enums.userRole[u.role]}</Td>
                   <Td>{u.teamName ?? "—"}</Td>

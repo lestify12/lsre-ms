@@ -35,9 +35,9 @@ export default async function DevelopersPage() {
               </thead>
               <tbody>
                 {developers.map((d) => (
-                  <tr key={d.id} className="hover:bg-slate-50">
+                  <tr key={d.id} className="hover:bg-zinc-50">
                     <Td>
-                      <Link href={`/${locale}/developers/${d.id}`} className="font-medium text-teal-700 hover:underline">
+                      <Link href={`/${locale}/developers/${d.id}`} className="font-medium text-brand-700 hover:underline">
                         {locale === "ar" && d.nameAr ? d.nameAr : d.name}
                       </Link>
                     </Td>
