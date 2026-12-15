@@ -3,7 +3,7 @@ import { addDays, todayInDubai } from "../format";
 import { audit, getDb, withActor, type Trx } from "../db";
 import type { AccessMode, CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
-import { getObject, putObject } from "../storage";
+import { maxEncryptedBytes, putObject } from "../storage";
 import { feeRuleOr } from "./fee-rules";
 
 export const DOCUMENT_TYPES = [
@@ -52,8 +52,10 @@ export async function storeDocument(
   if (input.file.size === 0) throw new DomainError("file_required");
   if (input.file.size > MAX_BYTES) throw new DomainError("file_too_large");
   const isSensitive = input.isSensitive || SENSITIVE_TYPES.includes(input.docType);
+  // Encrypted files are decrypted by the app on every download, so on hosting with a response cap they must fit.
+  if (isSensitive && input.file.size > maxEncryptedBytes()) throw new DomainError("encrypted_file_too_large");
   const bytes = Buffer.from(await input.file.arrayBuffer());
-  const storageKey = await putObject(bytes, { encrypt: isSensitive });
+  const storageKey = await putObject(bytes, { encrypt: isSensitive, contentType: input.file.type });
   const { createHash } = await import("node:crypto");
   const retentionYears = await feeRuleOr("aml_record_retention_years", 5, trx);
   const doc = await trx
@@ -109,7 +111,7 @@ export async function listDocuments(ownerType: DocumentOwnerType, ownerId: strin
 }
 
 /**
- * Loads a document for download if `canAccessOwner` allows access to its owner record. Sensitive documents
+ * Finds a document for download if `canAccessOwner` allows access to its owner record. Sensitive documents
  * (ID scans) need edit access to the owner, so agents cannot download a teammate's client's passport.
  * Every download of a sensitive document is written to the audit log.
  */
@@ -120,11 +122,15 @@ export async function readDocument(
 ) {
   const doc = await getDb().selectFrom("documents").selectAll().where("id", "=", documentId).executeTakeFirst();
   if (!doc || !(await canAccessOwner(doc.ownerType, doc.ownerId, doc.isSensitive ? "write" : "read"))) throw new DomainError("not_found");
-  const bytes = await getObject(doc.storageKey, { encrypted: doc.isSensitive });
   if (doc.isSensitive) {
     await audit(getDb(), user, "view_sensitive", "document", doc.id, {
       new: { ownerType: doc.ownerType, ownerId: doc.ownerId, docType: doc.docType },
     });
   }
-  return { bytes, fileName: doc.fileName, mimeType: doc.mimeType ?? "application/octet-stream" };
+  return {
+    storageKey: doc.storageKey,
+    isSensitive: doc.isSensitive,
+    fileName: doc.fileName,
+    mimeType: doc.mimeType ?? "application/octet-stream",
+  };
 }

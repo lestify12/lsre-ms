@@ -194,6 +194,8 @@ export const en = {
     sensitive_not_shared: "ID scans and other sensitive files can't be shared with clients.",
     portal_link_invalid: "This sign-in link has expired or has already been used.",
     file_too_large: "The file is too large (maximum 15 MB).",
+    encrypted_file_too_large: "ID documents (Emirates ID, passport, visa and files marked sensitive) can be at most 4 MB. Scan at a lower resolution or save as a smaller PDF.",
+    upload_failed: "A file didn't finish uploading. Check the connection and try again.",
     file_required: "Choose a file to upload.",
     conversation_closed: "This conversation is closed. Reopen it to reply.",
     marketing_not_editable: "This item can no longer be changed in its current status.",

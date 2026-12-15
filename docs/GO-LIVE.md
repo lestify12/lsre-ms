@@ -2,8 +2,9 @@
 
 How to put LSRE-MS on a server, move existing data in, keep it backed up, and know when something breaks.
 Work through it top to bottom the first time; the checklist at the end is for every go-live and upgrade.
-For the company's own address (crm.luxesignaturerealestate.com: DNS, HTTPS, sign-in, keeping it private and
-creating the first administrator), see [GO-LIVE-DOMAIN.md](GO-LIVE-DOMAIN.md).
+**The recommended setup is Vercel + Supabase on crm.luxesignaturerealestate.com: follow
+[GO-LIVE-DOMAIN.md](GO-LIVE-DOMAIN.md).** This page covers running on your own server with Docker, and, for
+either setup, moving data in and monitoring.
 
 ## 1. Server and hosting
 

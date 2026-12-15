@@ -8,6 +8,7 @@
  * Refuses an email that already belongs to a user (change roles in Admin → Users instead).
  */
 import pg from "pg";
+import { pgConfig } from "../src/lib/db/pg-config";
 
 async function main() {
   const [email, ...nameParts] = process.argv.slice(2);
@@ -18,7 +19,7 @@ async function main() {
   }
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const client = new pg.Client({ connectionString: url });
+  const client = new pg.Client(pgConfig(url));
   await client.connect();
   try {
     await client.query("BEGIN");

@@ -117,19 +117,24 @@ Needs Node.js 22+ and PostgreSQL 16.
 
 ## Before go-live
 
-The full checklist, including hosting, secrets, backups and data import, is in [`docs/GO-LIVE.md`](docs/GO-LIVE.md). In short:
+The recommended hosting is **Vercel + Supabase** on crm.luxesignaturerealestate.com: step by step in
+[`docs/GO-LIVE-DOMAIN.md`](docs/GO-LIVE-DOMAIN.md). Running on your own server with Docker, data import and
+monitoring are in [`docs/GO-LIVE.md`](docs/GO-LIVE.md). In short:
 
 
 - All regulated fees and thresholds (VAT, DLD fee, AML cash threshold, etc.) are rows in `fee_rules`,
   not hard-coded. Check them against current DLD, RERA and FTA guidance in Admin → Fees & thresholds.
 - Register the app in Microsoft Entra ID or Google Cloud, set the `AUTH_*` variables, and create the
   users in Admin → Users with the same email addresses.
-- `STORAGE_DIR` holds uploaded documents on the server's disk. Back it up together with the
-  database, and keep `DOCUMENT_ENCRYPTION_KEY` safe: sensitive files can't be read without it.
+- Uploaded files go to `STORAGE_DIR` on the server's disk, or with `STORAGE_DRIVER=s3` (required on Vercel) to
+  Supabase Storage, where browsers upload them directly. Back them up together with the database, and keep
+  `DOCUMENT_ENCRYPTION_KEY` safe: sensitive files can't be read without it.
 - Set `PUBLIC_BASE_URL`, `FEED_TOKEN` and `LEAD_WEBHOOK_TOKEN` to turn on portal feeds and inbound leads, and
   confirm each portal's feed format first (see [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)).
 - Set `SMTP_URL` and `MAIL_FROM` so portal invites and sign-in links are emailed. The sending domain needs SPF
   and DKIM, or the links land in spam. `PUBLIC_BASE_URL` must be the address clients reach the portal on.
 - Run `npm run job:daily` once a day (it also retries queued email and removes expired portal links) and
-  `npm run job:frequent` every 5 minutes, or run `npm run scheduler`, which does both.
+  `npm run job:frequent` every 5 minutes, or run `npm run scheduler`, which does both. On Vercel, Vercel Cron
+  calls `/api/cron/daily` (`vercel.json`) and Supabase's pg_cron calls `/api/cron/frequent`, both with
+  `CRON_SECRET` (docs/GO-LIVE-DOMAIN.md step 6b).
 - Generate VAPID keys with `npm run push:keys` and set `VAPID_*` to turn on push notifications.

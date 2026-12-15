@@ -7,7 +7,7 @@
 # supabase-ca.crt is Supabase's CA certificate (Project Settings → Database → SSL Configuration → Download
 # certificate), saved next to this file. It is public, not a secret.
 # Set PG_MAJOR to the Supabase project's PostgreSQL major version (e.g. PG_MAJOR=17) so backups work.
-# Full steps: docs/GO-LIVE-DOMAIN.md.
+# Full steps: docs/GO-LIVE-DOMAIN.md, appendix. (The recommended setup is Vercel + Supabase, without this file.)
 
 x-env: &env
   env_file: .env.production

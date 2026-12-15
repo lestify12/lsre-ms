@@ -4,7 +4,7 @@ import type { PostStatus } from "../../db-types";
 import { audit, getDb, withActor, type Trx } from "../../db";
 import { can, type CurrentUser } from "../../auth/permissions";
 import { DomainError } from "../../errors";
-import { getObject, putObject } from "../../storage";
+import { putObject } from "../../storage";
 import { providers } from "../../marketing/providers";
 import { activityFor, logActivity, parseHashtags } from "./common";
 import { approvalsForItem, requestMarketingApproval } from "./approvals";
@@ -68,7 +68,7 @@ async function storeMedia(trx: Trx, user: CurrentUser, postId: string, input: Pi
   for (const image of input.images ?? []) {
     if (!IMAGE_TYPES.includes(image.type)) throw new DomainError("invalid_input", "image_type");
     if (image.size > MAX_IMAGE_BYTES) throw new DomainError("file_too_large");
-    const key = await putObject(Buffer.from(await image.arrayBuffer()), { encrypt: false });
+    const key = await putObject(Buffer.from(await image.arrayBuffer()), { encrypt: false, contentType: image.type });
     await trx
       .insertInto("postMedia")
       .values({ postId, kind: "image", storageKey: key, mimeType: image.type, description: image.name.slice(0, 200), sortOrder: order++, createdBy: user.id })
@@ -359,7 +359,7 @@ export async function readPostImage(user: CurrentUser, mediaId: string) {
   if (!canViewContent(user)) return null;
   const media = await getDb().selectFrom("postMedia").select(["storageKey", "mimeType", "kind"]).where("id", "=", mediaId).executeTakeFirst();
   if (!media || media.kind !== "image" || !media.storageKey) return null;
-  return { bytes: await getObject(media.storageKey, { encrypted: false }), mimeType: media.mimeType ?? "image/jpeg" };
+  return { storageKey: media.storageKey, mimeType: media.mimeType ?? "image/jpeg" };
 }
 
 /** Campaigns a post can be filed under. */
