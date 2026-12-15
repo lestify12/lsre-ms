@@ -21,7 +21,13 @@ if [ -d "$STORAGE_DIR" ] && [ -n "$(ls -A "$STORAGE_DIR")" ]; then
   exit 1
 fi
 
-pg_restore --no-owner --no-privileges --exit-on-error --dbname="$DATABASE_URL" "$src/database.dump"
+# The dump holds the public schema only; the extensions it uses are created here (as in 0001/0002).
+psql "$DATABASE_URL" -qc "create extension if not exists citext; create extension if not exists pg_trgm"
+# Skip "CREATE SCHEMA public" (every database already has it), then restore the rest.
+list="$(mktemp)"
+pg_restore --list "$src/database.dump" | grep -v -E ' SCHEMA - public( |$)' > "$list"
+pg_restore --no-owner --no-privileges --exit-on-error --use-list="$list" --dbname="$DATABASE_URL" "$src/database.dump"
+rm -f "$list"
 mkdir -p "$STORAGE_DIR"
 if [ -f "$src/storage.tar.gz" ]; then tar -C "$STORAGE_DIR" -xzf "$src/storage.tar.gz"; fi
 echo "Restored $src"

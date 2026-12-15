@@ -27,10 +27,28 @@ async function main() {
       await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [file]);
       console.log("done");
     }
+    await lockOutDataApi(client);
     console.log("Migrations up to date.");
   } finally {
     await client.end();
   }
+}
+
+/**
+ * Turns on row-level security, with no policies, for every table in the public schema. LSRE connects as the
+ * tables' owner, which RLS doesn't apply to, so nothing changes for the app. On Supabase it stops the Data API
+ * (the anon and authenticated roles) from reading or writing any table, even if the Data API is left on.
+ * Runs after every migration, so new tables are covered too.
+ */
+async function lockOutDataApi(client: pg.Client) {
+  const { rows } = await client.query<{ name: string }>(
+    `SELECT c.relname AS name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity`,
+  );
+  for (const { name } of rows) {
+    await client.query(`ALTER TABLE public.${client.escapeIdentifier(name)} ENABLE ROW LEVEL SECURITY`);
+  }
+  if (rows.length) console.log(`Row-level security turned on for ${rows.length} tables.`);
 }
 
 main().catch((err) => {

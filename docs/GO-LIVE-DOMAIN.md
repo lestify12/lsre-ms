@@ -25,14 +25,62 @@ HTTPS certificates are published in public logs, and bots scan every subdomain t
   `https://crm.luxesignaturerealestate.com/robots.txt` disallows everything.
 - Section 7 adds an optional extra layer, so outsiders can't even reach the sign-in page.
 
-## 1. Choose the server
+## 1. Database on Supabase, app on a small server
 
-Follow GO-LIVE.md section 1. In short: one Linux server with Docker (2 vCPU, 4 GB RAM, 50 GB disk), in a UAE
-region such as AWS `me-central-1` or Azure UAE North, with a **fixed public IP address** (AWS: an Elastic IP;
-Azure: a static public IP). Write the IP down; it goes into DNS in step 2.
+LSRE runs as two parts:
 
-Firewall: allow ports **80 and 443** from anywhere (80 is only used to obtain and renew the HTTPS certificate),
-and port 22 from the office IP only. Nothing else.
+- **The database on Supabase.** Supabase runs PostgreSQL for you: backups, updates and monitoring included.
+- **The app on a small Linux server (VPS).** Supabase only hosts the database; the web app, the background jobs
+  (scheduled posts, reminders, nightly backups) and uploaded files (listing photos, documents, post images) need
+  a server that is always on. One with 2 vCPU, 4 GB RAM and 50 GB disk is enough, from any provider (e.g. Vultr,
+  DigitalOcean, Hetzner, Akamai/Linode, or a GoDaddy VPS), with Ubuntu 24.04 and a **fixed public IP address**.
+
+Put both **in the same region**: every page makes several database queries, so a long distance between them
+makes every page slow. Supabase has no UAE region; **Mumbai** (`ap-south-1`) is the closest to Dubai, so choose
+Mumbai for the Supabase project and a Mumbai server (Vultr, Akamai/Linode) or the nearest one your provider has.
+If client data must stay inside the UAE (UAE PDPL; ask the company's legal adviser about documents and KYC
+details), a hosted database outside the country isn't allowed; then use one UAE server with the built-in
+database instead (`docker-compose.yml`, GO-LIVE.md).
+
+### 1a. Create the Supabase project
+
+1. At supabase.com, create an organization on the **Pro** plan. The free plan pauses a project after a week
+   without use and has no daily backups, neither of which suits a company system.
+2. **New project:** name `lsre`, region **Mumbai** (or the one you chose), and a long generated database
+   password. Keep the password in the company password manager.
+3. **Turn off the Data API.** LSRE doesn't use it, and it would otherwise offer the tables over the internet
+   to anyone with the project's public key. Project Settings → **Data API** → turn off **Enable Data API**.
+   (As a second guard, LSRE's migrations turn on row-level security on every table, which blocks the Data API
+   even if it is turned back on.)
+4. Project Settings → **Database**:
+   - **SSL Configuration:** turn on **Enforce SSL on incoming connections**, and **Download certificate**.
+     Save the file as `supabase-ca.crt` next to `docker-compose.supabase.yml` on the server.
+   - **Network Restrictions:** allow only the server's IP address from 1b (e.g. `203.0.113.10/32`), so
+     nobody else can even try the password.
+5. Note the PostgreSQL major version the project runs (SQL Editor → `select version();`, e.g. 17). It goes into
+   `PG_MAJOR` below, so the nightly backup tool matches it.
+6. Click **Connect** (top of the project) → **Session pooler** and copy the connection string. Use the session
+   pooler, not "Direct connection": the direct address is IPv6-only, which most servers and Docker don't use.
+
+In `.env.production`, `DATABASE_URL` is that string with the password filled in and the certificate added at the
+end, on one line:
+
+```dotenv
+DATABASE_URL=postgres://postgres.<project-ref>:<password>@<pooler host>:5432/postgres?sslmode=verify-full&sslrootcert=/run/certs/supabase-ca.crt
+```
+
+If the password has characters such as `@`, `:`, `/` or `#`, replace them in the URL (`@` → `%40`, `:` → `%3A`,
+`/` → `%2F`, `#` → `%23`), or generate one with letters and digits only.
+
+### 1b. The server
+
+Install Docker and Caddy (step 3) on the server. Firewall: allow ports **80 and 443** from anywhere (80 is only
+used to obtain and renew the HTTPS certificate), and port 22 from the office IP only. Nothing else. Write the
+server's IP down; it goes into GoDaddy in step 2 and into Supabase's network restrictions above.
+
+The files people upload stay on this server (in the `storage` Docker volume), not in Supabase. The `jobs` service
+backs them up together with the database every night at 01:30 into `./backups`; copy that folder off the server
+(GO-LIVE.md section 5). Supabase also keeps its own daily backups of the database.
 
 ## 2. Point crm.luxesignaturerealestate.com at the server
 
@@ -105,8 +153,8 @@ isn't pointing at this server yet, or port 80 is closed.
 
 ## 4. Settings for this address
 
-In `.env.production` (GO-LIVE.md section 3), use these values for the address. Everything else is as in that
-section.
+In `.env.production` (GO-LIVE.md section 3), use these values for the address, and `DATABASE_URL` from step 1a.
+Everything else is as in that section.
 
 ```dotenv
 AUTH_URL=https://crm.luxesignaturerealestate.com
@@ -157,11 +205,24 @@ on it.
 
 ## 6. Start it and create the first administrator
 
-Deploy as in GO-LIVE.md section 2 (build, migrate, start `app` and `jobs`). The database starts empty, with no
-users, so create the first administrator with **their exact work email**:
+On the server, in the folder with the code, `.env.production`, `supabase-ca.crt` and
+`docker-compose.supabase.yml`, with `PG_MAJOR` set to the project's version from step 1a:
 
 ```bash
-docker compose run --rm migrate node --import tsx scripts/create-admin.ts it@luxesignaturerealestate.com "Full Name"
+export PG_MAJOR=17
+docker compose -f docker-compose.supabase.yml build
+docker compose -f docker-compose.supabase.yml run --rm migrate      # creates the tables in Supabase
+docker compose -f docker-compose.supabase.yml up -d app jobs
+curl -fsS http://127.0.0.1:3000/api/health
+```
+
+Wherever GO-LIVE.md says `docker compose …`, use `docker compose -f docker-compose.supabase.yml …`, and skip its
+`POSTGRES_PASSWORD` and `db` steps. Run the `migrate` line again after every upgrade.
+
+The database starts empty, with no users, so create the first administrator with **their exact work email**:
+
+```bash
+docker compose -f docker-compose.supabase.yml run --rm migrate node --import tsx scripts/create-admin.ts it@luxesignaturerealestate.com "Full Name"
 ```
 
 (Without Docker: `npm run admin:create -- it@luxesignaturerealestate.com "Full Name"`.)
@@ -243,4 +304,6 @@ browser (that would expose the token). The fields are in [INTEGRATIONS.md](INTEG
 - [ ] `https://crm.luxesignaturerealestate.com/robots.txt` shows `Disallow: /`
 - [ ] The public website has no link to the CRM (menus, footer, sitemap.xml)
 - [ ] An investor-portal invite email arrives, isn't in spam, and its link opens the portal
+- [ ] Supabase: the Data API is off, SSL is enforced, and network restrictions allow only the server's IP
+- [ ] The first nightly backup appears in `./backups` (after 01:30 Dubai time) and is copied off the server
 - [ ] Then the rest of the checklist in GO-LIVE.md section 8

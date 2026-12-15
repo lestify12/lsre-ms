@@ -1,0 +1,54 @@
+# The app and background jobs on one server, with the database on Supabase (no local `db` service).
+#   cp .env.example .env.production      # DATABASE_URL = the Supabase "Session pooler" string, see below
+#   docker compose -f docker-compose.supabase.yml run --rm migrate
+#   docker compose -f docker-compose.supabase.yml up -d
+# DATABASE_URL in .env.production, all on one line (from Supabase: Connect → Session pooler):
+#   postgres://postgres.<project-ref>:<password>@<pooler-host>:5432/postgres?sslmode=verify-full&sslrootcert=/run/certs/supabase-ca.crt
+# supabase-ca.crt is Supabase's CA certificate (Project Settings → Database → SSL Configuration → Download
+# certificate), saved next to this file. It is public, not a secret.
+# Set PG_MAJOR to the Supabase project's PostgreSQL major version (e.g. PG_MAJOR=17) so backups work.
+# Full steps: docs/GO-LIVE-DOMAIN.md.
+
+x-env: &env
+  env_file: .env.production
+
+x-tools: &tools
+  build:
+    context: .
+    target: tools
+    args: { PG_MAJOR: "${PG_MAJOR:-17}" }
+
+services:
+  app:
+    build: { context: ., target: app }
+    restart: unless-stopped
+    <<: *env
+    environment:
+      STORAGE_DIR: /data/storage
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - storage:/data/storage
+      - ./supabase-ca.crt:/run/certs/supabase-ca.crt:ro
+
+  jobs:
+    <<: [*tools, *env]
+    restart: unless-stopped
+    environment:
+      STORAGE_DIR: /data/storage
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: "30"
+    volumes:
+      - storage:/data/storage
+      - ./backups:/backups
+      - ./supabase-ca.crt:/run/certs/supabase-ca.crt:ro
+
+  migrate:
+    <<: [*tools, *env]
+    profiles: ["tools"]
+    command: ["node", "--import", "tsx", "scripts/migrate.ts"]
+    volumes:
+      - ./supabase-ca.crt:/run/certs/supabase-ca.crt:ro
+
+volumes:
+  storage:
