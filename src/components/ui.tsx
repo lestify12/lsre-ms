@@ -67,14 +67,14 @@ export function Card({
   id?: string;
 }) {
   return (
-    <section id={id} className={cn("rounded-xl border border-zinc-200 bg-white", className)}>
+    <section id={id} data-card className={cn("rounded-xl border border-zinc-200 bg-white", className)}>
       {title || actions ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3">
+        <div data-card-head className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 px-4 py-3">
           {title ? <h2 className="text-[0.9375rem] font-semibold text-zinc-900">{title}</h2> : <span />}
           {actions}
         </div>
       ) : null}
-      <div className="p-4">{children}</div>
+      <div data-card-body className="p-4">{children}</div>
     </section>
   );
 }

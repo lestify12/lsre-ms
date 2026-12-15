@@ -39,6 +39,7 @@ export const ar: Messages = {
     saving: "جارٍ الحفظ…",
     saved: "تم الحفظ",
     cancel: "إلغاء",
+    close: "إغلاق",
     create: "إنشاء",
     edit: "تعديل",
     add: "إضافة",

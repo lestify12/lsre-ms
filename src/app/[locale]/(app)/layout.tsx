@@ -11,7 +11,7 @@ import { countMarketingToDecide } from "@/lib/services/marketing/approvals";
 import { canViewContent } from "@/lib/services/marketing/content";
 import { unreadConversations } from "@/lib/services/marketing/inbox";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default function AppLayout({ children, drawer }: { children: React.ReactNode; drawer: React.ReactNode }) {
   return (
     <div className="lg:flex">
       <Suspense fallback={<aside className="hidden h-screen w-60 shrink-0 border-e border-zinc-200 bg-white lg:block" />}>
@@ -26,6 +26,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Suspense fallback={null}>
         <Tabs />
       </Suspense>
+      {/* A form opened over a list ("New contact" and the like) slides in here. */}
+      {drawer}
       <ServiceWorker />
     </div>
   );

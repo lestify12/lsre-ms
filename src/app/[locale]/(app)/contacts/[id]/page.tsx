@@ -9,6 +9,7 @@ import {
   updateContactAction,
 } from "@/actions/contacts";
 import { ContactPicker } from "@/components/contact-picker";
+import { FormDrawer } from "@/components/drawer";
 import {
   ActionForm,
   CheckboxField,
@@ -101,24 +102,58 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card title={m.common.details}>
-            {canEdit ? (
-              <ActionForm action={updateContactAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                <input type="hidden" name="contactId" value={contact.id} />
-                <ContactFields m={m} locale={locale} c={contact} />
-              </ActionForm>
-            ) : (
-              <DescriptionList
-                items={[
-                  { label: m.common.phone, value: <span dir="ltr">{contact.primaryPhone}</span> },
-                  { label: m.common.email, value: contact.email },
-                  { label: m.contacts.nationality, value: countryName(contact.nationality, locale) },
-                ]}
-              />
-            )}
+          <Card
+            title={m.common.details}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.common.edit} title={`${m.common.edit} · ${displayName}`} size="xl">
+                  <ActionForm action={updateContactAction} submitLabel={m.common.save}>
+                    <input type="hidden" name="contactId" value={contact.id} />
+                    <ContactFields m={m} locale={locale} c={contact} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
+            <DescriptionList
+              items={[
+                { label: m.common.phone, value: <span dir="ltr">{contact.primaryPhone}</span> },
+                { label: m.common.whatsapp, value: contact.whatsappPhone ? <span dir="ltr">{contact.whatsappPhone}</span> : "—" },
+                { label: m.common.email, value: contact.email ?? "—" },
+                { label: m.contacts.nationality, value: countryName(contact.nationality, locale) || "—" },
+                ...(canWrite
+                  ? [
+                      { label: m.contacts.dateOfBirth, value: contact.dateOfBirth ? formatDay(contact.dateOfBirth, locale) : "—" },
+                      { label: m.contacts.isUaeResident, value: contact.isUaeResident ? m.common.yes : m.common.no },
+                      { label: m.contacts.trn, value: contact.trn ? <span dir="ltr">{contact.trn}</span> : "—" },
+                    ]
+                  : []),
+                { label: m.contacts.source, value: contact.source ? m.enums.leadSource[contact.source] : "—" },
+              ]}
+            />
+            {contact.notes && canWrite ? <p className="mt-3 border-t border-zinc-100 pt-3 text-sm whitespace-pre-line text-zinc-700">{contact.notes}</p> : null}
           </Card>
 
-          <Card title={m.contacts.identityDocs}>
+          <Card
+            title={m.contacts.identityDocs}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.contacts.addIdentityDoc}>
+                  <ActionForm action={addIdentityDocumentAction} submitLabel={m.common.add}>
+                    <input type="hidden" name="contactId" value={contact.id} />
+                    <FieldGrid>
+                      <SelectField name="docType" label={m.contacts.docType} required options={Object.entries(m.enums.idDocType).map(([value, label]) => ({ value, label }))} />
+                      <TextField name="docNumber" label={m.contacts.docNumber} required dir="ltr" />
+                      <SelectField name="issuingCountry" label={m.contacts.issuingCountry} placeholder={m.common.select} options={countryOptions(locale)} />
+                      <DateField name="issueDate" label={m.contacts.issueDate} />
+                      <DateField name="expiryDate" label={m.contacts.expiryDate} />
+                    </FieldGrid>
+                    <FileField name="file" label={m.contacts.scan} accept="image/*,application/pdf" />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             {!canWrite ? (
               <Empty>{m.contacts.identityDocsHidden}</Empty>
             ) : idDocs.length === 0 ? (
@@ -152,28 +187,26 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
                 </tbody>
               </Table>
             )}
-            {canEdit ? (
-              <details className="mt-4 border-t border-zinc-100 pt-4">
-                <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.contacts.addIdentityDoc}</summary>
-                <ActionForm action={addIdentityDocumentAction} submitLabel={m.common.add} resetOnSuccess className="mt-3 space-y-3">
-                  <input type="hidden" name="contactId" value={contact.id} />
-                  <FieldGrid cols={3}>
-                    <SelectField name="docType" label={m.contacts.docType} required options={Object.entries(m.enums.idDocType).map(([value, label]) => ({ value, label }))} />
-                    <TextField name="docNumber" label={m.contacts.docNumber} required dir="ltr" />
-                    <SelectField name="issuingCountry" label={m.contacts.issuingCountry} placeholder={m.common.select} options={countryOptions(locale)} />
-                    <DateField name="issueDate" label={m.contacts.issueDate} />
-                    <DateField name="expiryDate" label={m.contacts.expiryDate} />
-                  </FieldGrid>
-                  <FileField name="file" label={m.contacts.scan} accept="image/*,application/pdf" />
-                </ActionForm>
-              </details>
-            ) : null}
           </Card>
 
           <KycCard m={m} locale={locale} user={user} canSeeDetails={canWrite} awaitingSignOff={signOffs.map((s) => s.entityId)} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
 
           {contact.kind === "company" ? (
-            <Card title={m.contacts.beneficialOwners}>
+            <Card
+              title={m.contacts.beneficialOwners}
+              actions={
+                canEdit ? (
+                  <FormDrawer label={m.contacts.addBeneficialOwner}>
+                    <ActionForm action={addBeneficialOwnerAction} submitLabel={m.common.add}>
+                      <input type="hidden" name="contactId" value={contact.id} />
+                      <ContactPicker name="ownerContactId" label={m.common.name} required />
+                      <NumberField name="ownershipPct" label={m.contacts.ownershipPct} required />
+                      <CheckboxField name="isSignatory" label={m.contacts.isSignatory} />
+                    </ActionForm>
+                  </FormDrawer>
+                ) : null
+              }
+            >
               {owners.length === 0 ? (
                 <Empty>{m.common.noResults}</Empty>
               ) : (
@@ -188,17 +221,6 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
                   ))}
                 </ul>
               )}
-              {canEdit ? (
-                <details className="mt-4 border-t border-zinc-100 pt-4">
-                  <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.contacts.addBeneficialOwner}</summary>
-                  <ActionForm action={addBeneficialOwnerAction} submitLabel={m.common.add} resetOnSuccess className="mt-3 space-y-3">
-                    <input type="hidden" name="contactId" value={contact.id} />
-                    <ContactPicker name="ownerContactId" label={m.common.name} required />
-                    <NumberField name="ownershipPct" label={m.contacts.ownershipPct} required />
-                    <CheckboxField name="isSignatory" label={m.contacts.isSignatory} />
-                  </ActionForm>
-                </details>
-              ) : null}
             </Card>
           ) : null}
 
@@ -228,17 +250,24 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
 
         <div className="space-y-6">
           {can(user, "assignLeads") ? (
-            <Card title={m.contacts.reassign}>
-              <ActionForm action={reassignContactAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                <input type="hidden" name="contactId" value={contact.id} />
-                <SelectField
-                  name="ownerUserId"
-                  label={m.common.owner}
-                  defaultValue={contact.ownerUserId ?? ""}
-                  placeholder={m.common.select}
-                  options={assignable.map((u) => ({ value: u.id, label: u.teamName ? `${u.fullName} (${u.teamName})` : u.fullName }))}
-                />
-              </ActionForm>
+            <Card
+              title={m.common.owner}
+              actions={
+                <FormDrawer label={m.contacts.reassign} size="md">
+                  <ActionForm action={reassignContactAction} submitLabel={m.common.save}>
+                    <input type="hidden" name="contactId" value={contact.id} />
+                    <SelectField
+                      name="ownerUserId"
+                      label={m.common.owner}
+                      defaultValue={contact.ownerUserId ?? ""}
+                      placeholder={m.common.select}
+                      options={assignable.map((u) => ({ value: u.id, label: u.teamName ? `${u.fullName} (${u.teamName})` : u.fullName }))}
+                    />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <p className="text-sm text-zinc-800">{contact.ownerName ?? m.common.unassigned}</p>
             </Card>
           ) : null}
           <ActivityCard target={{ contactId: contact.id }} m={m} locale={locale} canLog={canEdit} whatsappPhone={contact.whatsappPhone ?? contact.primaryPhone} />
@@ -291,7 +320,22 @@ function KycCard({
 }) {
   const cddOptions = Object.entries(m.enums.cddLevel).map(([value, label]) => ({ value, label }));
   return (
-    <Card title={m.kyc.title}>
+    <Card
+      title={m.kyc.title}
+      actions={
+        !hasPending && canSeeDetails && can(user, "requestKyc") ? (
+          <FormDrawer label={m.kyc.request} description={m.kyc.requestHint}>
+            <ActionForm action={requestKycAction} submitLabel={m.common.submit}>
+              <input type="hidden" name="contactId" value={contactId} />
+              <SelectField name="cddLevel" label={m.kyc.cddLevel} defaultValue="standard" options={cddOptions} />
+              <TextAreaField name="sourceOfFunds" label={m.kyc.sourceOfFunds} />
+              <TextAreaField name="sourceOfWealth" label={m.kyc.sourceOfWealth} />
+              <TextAreaField name="notes" label={m.common.notes} />
+            </ActionForm>
+          </FormDrawer>
+        ) : null
+      }
+    >
       {!canSeeDetails ? <Empty>{m.contacts.kycHidden}</Empty> : checks.length === 0 ? <Empty>{m.contacts.noKyc}</Empty> : null}
       <div className="space-y-4">
         {checks.map((k) => (
@@ -316,9 +360,9 @@ function KycCard({
             {k.notes ? <p className="mt-2 text-sm text-zinc-700">{k.notes}</p> : null}
             {awaitingSignOff.includes(k.id) ? <Alert tone="amber">{m.approvals.kycSignOffPending}</Alert> : null}
             {k.status === "pending" && can(user, "reviewKyc") && !awaitingSignOff.includes(k.id) ? (
-              <details className="mt-3 border-t border-zinc-100 pt-3" open>
-                <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.kyc.reviewTitle}</summary>
-                <ActionForm action={reviewKycAction} submitLabel={m.common.save} className="mt-3 space-y-3">
+              <div className="mt-3 border-t border-zinc-100 pt-3">
+                <FormDrawer label={m.kyc.reviewTitle} variant="primary" size="xl">
+                  <ActionForm action={reviewKycAction} submitLabel={m.common.save}>
                   <input type="hidden" name="kycId" value={k.id} />
                   <FieldGrid cols={3}>
                     <SelectField name="decision" label={m.kyc.decision} required options={[{ value: "approved", label: m.kyc.approve }, { value: "rejected", label: m.kyc.reject }]} />
@@ -335,25 +379,13 @@ function KycCard({
                     <TextAreaField name="sourceOfWealth" label={m.kyc.sourceOfWealth} defaultValue={k.sourceOfWealth ?? ""} />
                   </FieldGrid>
                   <TextAreaField name="notes" label={m.common.notes} defaultValue={k.notes ?? ""} />
-                </ActionForm>
-              </details>
+                  </ActionForm>
+                </FormDrawer>
+              </div>
             ) : null}
           </div>
         ))}
       </div>
-      {!hasPending && canSeeDetails && can(user, "requestKyc") ? (
-        <details className="mt-4 border-t border-zinc-100 pt-4">
-          <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.kyc.request}</summary>
-          <p className="mt-2 text-xs text-zinc-500">{m.kyc.requestHint}</p>
-          <ActionForm action={requestKycAction} submitLabel={m.common.submit} className="mt-3 space-y-3">
-            <input type="hidden" name="contactId" value={contactId} />
-            <SelectField name="cddLevel" label={m.kyc.cddLevel} defaultValue="standard" options={cddOptions} />
-            <TextAreaField name="sourceOfFunds" label={m.kyc.sourceOfFunds} />
-            <TextAreaField name="sourceOfWealth" label={m.kyc.sourceOfWealth} />
-            <TextAreaField name="notes" label={m.common.notes} />
-          </ActionForm>
-        </details>
-      ) : null}
     </Card>
   );
 }

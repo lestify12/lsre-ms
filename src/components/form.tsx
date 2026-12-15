@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { useI18n } from "@/i18n/client";
+import { useDrawer } from "./drawer";
 import { idleState, type ActionState, type FormActionFn } from "@/lib/action-state";
 import { Alert, buttonClass, cn } from "./ui";
 
@@ -57,9 +58,16 @@ export function ActionForm({
   const pending = submitting || uploading;
   const formRef = useRef<HTMLFormElement>(null);
 
+  const drawer = useDrawer();
+  // A message from the server (e.g. "sent for approval") is worth reading; a plain "Saved" is not.
+  const hasMessage = state.status === "success" && Boolean(state.notice === "pending_approval" || state.message || (!drawer && successMessage));
+
   useEffect(() => {
-    if (state.status === "success" && resetOnSuccess) formRef.current?.reset();
-  }, [state, resetOnSuccess]);
+    if (state.status !== "success") return;
+    // In a drawer: done, so close it, unless there is something to read (then the person closes it).
+    if (drawer && !hasMessage) drawer.close();
+    else if (resetOnSuccess) formRef.current?.reset();
+  }, [state, resetOnSuccess, drawer, hasMessage]);
 
   return (
     <FormContext value={{ state, pending }}>
@@ -97,7 +105,13 @@ export function ActionForm({
         ) : null}
         {children}
         {submitLabel ? (
-          <div className={inline ? "" : "flex justify-end"}>
+          <div
+            className={cn(
+              inline ? "" : "flex justify-end",
+              // In a drawer the button stays at the bottom, in view, however long the form is.
+              drawer && !inline && "sticky -bottom-5 z-10 -mx-5 -mb-5 border-t border-zinc-200 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+            )}
+          >
             <button type="submit" disabled={pending} className={buttonClass(submitVariant, inline ? "sm" : "md")}>
               {pending ? m.common.saving : submitLabel}
             </button>
@@ -323,12 +337,30 @@ export function FileField({
 /** Grid wrapper for form fields. */
 export function FieldGrid({ children, cols = 2 }: { children: ReactNode; cols?: 2 | 3 | 4 }) {
   return (
+    // Columns follow the room the form has (a page or a drawer), not the screen.
+    <div className="@container">
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-4",
+          cols === 2 && "@md:grid-cols-2",
+          cols === 3 && "@md:grid-cols-2 @3xl:grid-cols-3",
+          cols === 4 && "@md:grid-cols-2 @4xl:grid-cols-4",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A row of submit buttons for a form with several (e.g. "Save draft" and "Submit"). In a drawer it stays at the bottom. */
+export function FormActions({ children }: { children: ReactNode }) {
+  const drawer = useDrawer();
+  return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-4",
-        cols === 2 && "sm:grid-cols-2",
-        cols === 3 && "sm:grid-cols-2 lg:grid-cols-3",
-        cols === 4 && "sm:grid-cols-2 lg:grid-cols-4",
+        "flex flex-wrap justify-end gap-2",
+        drawer && "sticky -bottom-5 z-10 -mx-5 -mb-5 border-t border-zinc-200 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
       )}
     >
       {children}

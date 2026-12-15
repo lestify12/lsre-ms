@@ -77,6 +77,7 @@ export const en = {
     saving: "Saving…",
     saved: "Saved",
     cancel: "Cancel",
+    close: "Close",
     create: "Create",
     edit: "Edit",
     add: "Add",
