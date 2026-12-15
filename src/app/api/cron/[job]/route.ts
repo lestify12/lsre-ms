@@ -1,11 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runDailyJobs, runFrequentJobs } from "@/lib/jobs";
+import { runMailProbe } from "@/lib/mail-probe";
 
 // The jobs touch many rows; allow them up to 5 minutes (the Vercel Pro default).
 export const maxDuration = 300;
 
-const JOBS = { frequent: runFrequentJobs, daily: runDailyJobs } as const;
+// mailcheck: temporary connection test to the mail server (see mail-probe.ts).
+const JOBS = { frequent: runFrequentJobs, daily: runDailyJobs, mailcheck: runMailProbe } as const;
 
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
