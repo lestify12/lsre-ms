@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createPayoutBatchAction } from "@/actions/approvals";
-import { ActionForm, TextField } from "@/components/form";
+import { FormDrawer } from "@/components/drawer";
+import { ActionForm, FieldGrid, TextField } from "@/components/form";
 import { Badge, Card, Empty, NoAccess, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
@@ -21,21 +22,23 @@ export default async function PayoutsPage() {
     <>
       <PageHeader title={m.payouts.title} subtitle={m.payouts.subtitle} />
       <div className="space-y-6">
-        <Card title={`${m.payouts.payable} · ${formatAed(payableTotal, locale)}`}>
-          {payable.length === 0 ? (
-            <Empty>{m.payouts.nothingPayable}</Empty>
-          ) : canCreate ? (
-            <ActionForm action={createPayoutBatchAction} submitLabel={m.payouts.createBatch} resetOnSuccess>
-              <PayableTable rows={payable} locale={locale} m={m} selectable />
-              <div className="grid gap-3 sm:grid-cols-2">
-                <TextField name="periodLabel" label={m.payouts.period} defaultValue={todayInDubai().slice(0, 7)} required />
-                <TextField name="note" label={m.common.notes} />
-              </div>
-              <p className="text-xs text-zinc-500">{m.payouts.createHint}</p>
-            </ActionForm>
-          ) : (
-            <PayableTable rows={payable} locale={locale} m={m} />
-          )}
+        <Card
+          title={`${m.payouts.payable} · ${formatAed(payableTotal, locale)}`}
+          actions={
+            canCreate && payable.length > 0 ? (
+              <FormDrawer label={m.payouts.createBatch} variant="primary" description={m.payouts.createHint} size="xl">
+                <ActionForm action={createPayoutBatchAction} submitLabel={m.payouts.createBatch}>
+                  <FieldGrid>
+                    <TextField name="periodLabel" label={m.payouts.period} defaultValue={todayInDubai().slice(0, 7)} required />
+                    <TextField name="note" label={m.common.notes} />
+                  </FieldGrid>
+                  <PayableTable rows={payable} locale={locale} m={m} selectable />
+                </ActionForm>
+              </FormDrawer>
+            ) : null
+          }
+        >
+          {payable.length === 0 ? <Empty>{m.payouts.nothingPayable}</Empty> : <PayableTable rows={payable} locale={locale} m={m} />}
         </Card>
         <Card title={m.payouts.batches}>
           {batches.length === 0 ? (

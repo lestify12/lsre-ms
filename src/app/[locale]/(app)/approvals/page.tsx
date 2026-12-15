@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cancelApprovalAction, decideApprovalAction } from "@/actions/approvals";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, TextField } from "@/components/form";
 import { Badge, Card, Empty, PageHeader, cn } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
@@ -66,17 +67,21 @@ export default async function ApprovalsPage({ searchParams }: PageProps<"/[local
                     ) : null}
                   </div>
                   {canDecide ? (
-                    <div className="mt-3 flex flex-wrap items-end gap-3">
-                      <ActionForm action={decideApprovalAction} inline submitLabel={m.approvals.approve}>
-                        <input type="hidden" name="approvalId" value={a.id} />
-                        <input type="hidden" name="decision" value="approved" />
-                        <TextField name="note" label={m.approvals.note} />
-                      </ActionForm>
-                      <ActionForm action={decideApprovalAction} inline submitLabel={m.approvals.reject} submitVariant="danger">
-                        <input type="hidden" name="approvalId" value={a.id} />
-                        <input type="hidden" name="decision" value="rejected" />
-                        <TextField name="note" label={m.approvals.reason} />
-                      </ActionForm>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <FormDrawer label={m.approvals.approve} variant="primary" description={a.payload.summary} size="md">
+                        <ActionForm action={decideApprovalAction} submitLabel={m.approvals.approve}>
+                          <input type="hidden" name="approvalId" value={a.id} />
+                          <input type="hidden" name="decision" value="approved" />
+                          <TextField name="note" label={m.approvals.note} />
+                        </ActionForm>
+                      </FormDrawer>
+                      <FormDrawer label={m.approvals.reject} variant="danger" description={a.payload.summary} size="md">
+                        <ActionForm action={decideApprovalAction} submitLabel={m.approvals.reject} submitVariant="danger">
+                          <input type="hidden" name="approvalId" value={a.id} />
+                          <input type="hidden" name="decision" value="rejected" />
+                          <TextField name="note" label={m.approvals.reason} />
+                        </ActionForm>
+                      </FormDrawer>
                     </div>
                   ) : null}
                 </li>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { markBatchPaidAction } from "@/actions/approvals";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, TextField } from "@/components/form";
 import { Alert, Badge, Card, DescriptionList, Empty, NoAccess, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
@@ -81,7 +82,19 @@ export default async function PayoutBatchPage({ params }: PageProps<"/[locale]/p
               <li className="flex justify-between gap-2 border-t border-zinc-100 pt-1 font-medium"><span>{m.payouts.total}</span><span>{formatAed(grand, locale)}</span></li>
             </ul>
           </Card>
-          <Card title={m.common.details}>
+          <Card
+            title={m.common.details}
+            actions={
+              batch.status === "approved" && can(user, "managePayouts") ? (
+                <FormDrawer label={m.payouts.markPaid} variant="primary" title={`${m.payouts.markPaid} · ${batch.periodLabel}`} description={`${m.payouts.total}: ${formatAed(grand, locale)}`} size="md">
+                  <ActionForm action={markBatchPaidAction} submitLabel={m.payouts.markPaid} confirm={m.payouts.markPaidConfirm}>
+                    <input type="hidden" name="batchId" value={batch.id} />
+                    <TextField name="paymentReference" label={m.payouts.paymentReference} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <DescriptionList
               items={[
                 { label: m.payouts.approvedBy, value: batch.approverName ? `${batch.approverName} · ${formatDateTime(batch.decidedAt, locale)}` : "—" },
@@ -90,14 +103,6 @@ export default async function PayoutBatchPage({ params }: PageProps<"/[locale]/p
                 { label: m.payouts.paymentReference, value: batch.paymentReference },
               ]}
             />
-            {batch.status === "approved" && can(user, "managePayouts") ? (
-              <div className="mt-4 border-t border-zinc-100 pt-4">
-                <ActionForm action={markBatchPaidAction} submitLabel={m.payouts.markPaid} confirm={m.payouts.markPaidConfirm}>
-                  <input type="hidden" name="batchId" value={batch.id} />
-                  <TextField name="paymentReference" label={m.payouts.paymentReference} />
-                </ActionForm>
-              </div>
-            ) : null}
           </Card>
         </div>
       </div>

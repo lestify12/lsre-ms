@@ -18,6 +18,7 @@ import {
   updateDealTermsAction,
 } from "@/actions/deals";
 import { ContactPicker } from "@/components/contact-picker";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, CheckboxField, DateField, FieldGrid, NumberField, SelectField, TextField } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
 import { DocumentsCard } from "@/components/records/documents-card";
@@ -120,8 +121,35 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           {/* Stage */}
-          <Card title={m.deals.stage}>
-            <ol className="mb-4 flex flex-wrap gap-1 text-xs">
+          <Card
+            title={m.deals.stage}
+            actions={
+              canEdit && nextStages.length > 0 ? (
+                <FormDrawer label={m.deals.moveStage} variant="primary">
+                  <ActionForm action={moveDealStageAction} submitLabel={m.deals.moveStage}>
+                    <input type="hidden" name="dealId" value={deal.id} />
+                    {kycMissing.length > 0 || !hasBuyer ? (
+                      <Alert tone="amber">
+                        {!hasBuyer ? m.errors.buyer_required : `${m.deals.gated}: ${kycMissing.map((p) => p.fullName).join(", ")}`}
+                      </Alert>
+                    ) : null}
+                    <SelectField
+                      name="stage"
+                      label={m.deals.moveTo}
+                      defaultValue={nextStages[0]}
+                      options={nextStages.map((s) => ({
+                        value: s,
+                        label: `${stageLabel(s)}${KYC_GATED_STAGES.includes(s) && kycMissing.length > 0 ? " 🔒" : ""}`,
+                      }))}
+                    />
+                    <TextField name="exitReason" label={m.deals.exitReason} hint={fmt(m.deals.exitReasonHint, { stage: stageLabel(exitStage) })} />
+                    <TextField name="note" label={m.common.notes} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
+            <ol className="flex flex-wrap gap-1 text-xs">
               {flow.map((s, i) => (
                 <li
                   key={s}
@@ -136,32 +164,12 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 </li>
               ))}
             </ol>
-            {canEdit && nextStages.length > 0 ? (
-              <>
-                {kycMissing.length > 0 || !hasBuyer ? (
-                  <div className="mb-3">
-                    <Alert tone="amber">
-                      {!hasBuyer ? m.errors.buyer_required : `${m.deals.gated}: ${kycMissing.map((p) => p.fullName).join(", ")}`}
-                    </Alert>
-                  </div>
-                ) : null}
-                <ActionForm action={moveDealStageAction} submitLabel={m.deals.moveStage}>
-                  <input type="hidden" name="dealId" value={deal.id} />
-                  <FieldGrid cols={3}>
-                    <SelectField
-                      name="stage"
-                      label={m.deals.moveTo}
-                      defaultValue={nextStages[0]}
-                      options={nextStages.map((s) => ({
-                        value: s,
-                        label: `${stageLabel(s)}${KYC_GATED_STAGES.includes(s) && kycMissing.length > 0 ? " 🔒" : ""}`,
-                      }))}
-                    />
-                    <TextField name="exitReason" label={m.deals.exitReason} hint={fmt(m.deals.exitReasonHint, { stage: stageLabel(exitStage) })} />
-                    <TextField name="note" label={m.common.notes} />
-                  </FieldGrid>
-                </ActionForm>
-              </>
+            {canEdit && nextStages.length > 0 && (kycMissing.length > 0 || !hasBuyer) ? (
+              <div className="mt-4">
+                <Alert tone="amber">
+                  {!hasBuyer ? m.errors.buyer_required : `${m.deals.gated}: ${kycMissing.map((p) => p.fullName).join(", ")}`}
+                </Alert>
+              </div>
             ) : null}
           </Card>
 
@@ -204,7 +212,36 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
           {/* Payments */}
           <Card
             title={m.deals.payments}
-            actions={deal.agreedPrice ? <span className="text-sm text-zinc-600">{fmt(m.deals.paidPct, { pct: formatPct(paidPct, locale) })}</span> : null}
+            actions={
+              <div className="flex flex-wrap items-center gap-3">
+                {deal.agreedPrice ? <span className="text-sm text-zinc-600">{fmt(m.deals.paidPct, { pct: formatPct(paidPct, locale) })}</span> : null}
+                {canPay && !isClosed ? (
+                  <FormDrawer label={m.deals.addPayment} size="xl">
+                    <ActionForm action={addPaymentAction} submitLabel={m.common.add}>
+                      <input type="hidden" name="dealId" value={deal.id} />
+                      <FieldGrid cols={3}>
+                        <SelectField name="kind" label={m.deals.kind} defaultValue={deal.dealType === "secondary" ? "security_deposit" : "eoi_deposit"} options={kindOptions} />
+                        <SelectField name="payerContactId" label={m.deals.payer} placeholder={m.common.select} options={partyOptions} />
+                        <SelectField
+                          name="payee"
+                          label={m.deals.payee}
+                          placeholder={m.common.select}
+                          options={Object.entries(m.deals.payees).map(([value, label]) => ({ value, label }))}
+                        />
+                        <NumberField name="amountDue" label={m.deals.amountDue} required />
+                        <DateField name="dueDate" label={m.deals.dueDate} />
+                        <NumberField name="amountPaid" label={m.deals.amountPaid} />
+                        <SelectField name="method" label={m.deals.method} placeholder={m.common.select} options={methodOptions} />
+                        <TextField name="chequeNumber" label={m.deals.chequeNumber} />
+                        <TextField name="bank" label={m.deals.bank} />
+                      </FieldGrid>
+                      <CheckboxField name="heldByCompany" label={m.deals.heldByCompany} />
+                      <p className="text-xs text-zinc-500">{m.deals.amlFlag}</p>
+                    </ActionForm>
+                  </FormDrawer>
+                ) : null}
+              </div>
+            }
           >
             {payments.length === 0 ? (
               <Empty>{m.common.noResults}</Empty>
@@ -241,19 +278,22 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                       {canPay ? (
                         <Td>
                           {p.status !== "paid" && p.status !== "cancelled" && p.status !== "refunded" ? (
-                            <details>
-                              <summary className="cursor-pointer text-sm text-brand-700">{m.deals.recordPayment}</summary>
-                              <div className="mt-2 w-64">
-                                <ActionForm action={recordPaymentAction} submitLabel={m.common.save}>
-                                  <input type="hidden" name="paymentId" value={p.id} />
-                                  <NumberField name="amountPaid" label={m.deals.amountPaid} required defaultValue={p.amountDue} />
-                                  <DateField name="paidDate" label={m.deals.paidDate} defaultValue={today} />
-                                  <SelectField name="method" label={m.deals.method} placeholder={m.common.select} defaultValue={p.method ?? ""} options={methodOptions} />
-                                  <TextField name="chequeNumber" label={m.deals.chequeNumber} defaultValue={p.chequeNumber ?? ""} />
-                                  <CheckboxField name="bounced" label={m.deals.bounced} />
-                                </ActionForm>
-                              </div>
-                            </details>
+                            <FormDrawer
+                              label={m.deals.recordPayment}
+                              title={`${m.deals.recordPayment} · ${m.enums.paymentKind[p.kind]}`}
+                              description={`${m.deals.amountDue}: ${formatAed(p.amountDue, locale)}`}
+                              size="md"
+                              className="whitespace-nowrap"
+                            >
+                              <ActionForm action={recordPaymentAction} submitLabel={m.common.save}>
+                                <input type="hidden" name="paymentId" value={p.id} />
+                                <NumberField name="amountPaid" label={m.deals.amountPaid} required defaultValue={p.amountDue} />
+                                <DateField name="paidDate" label={m.deals.paidDate} defaultValue={today} />
+                                <SelectField name="method" label={m.deals.method} placeholder={m.common.select} defaultValue={p.method ?? ""} options={methodOptions} />
+                                <TextField name="chequeNumber" label={m.deals.chequeNumber} defaultValue={p.chequeNumber ?? ""} />
+                                <CheckboxField name="bounced" label={m.deals.bounced} />
+                              </ActionForm>
+                            </FormDrawer>
                           ) : null}
                         </Td>
                       ) : null}
@@ -262,45 +302,43 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 </tbody>
               </Table>
             )}
-            {canPay && !isClosed ? (
-              <div className="mt-4 space-y-3">
-                {deal.dealType === "offplan" && deal.paymentPlanId && !hasSchedule ? (
-                  <ActionForm action={generateScheduleAction} submitLabel={m.deals.generateSchedule} submitVariant="secondary" successMessage={m.deals.scheduleGenerated} inline>
-                    <input type="hidden" name="dealId" value={deal.id} />
-                  </ActionForm>
-                ) : null}
-                <details className="rounded-md border border-zinc-200 p-3">
-                  <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.deals.addPayment}</summary>
-                  <div className="mt-3">
-                    <ActionForm action={addPaymentAction} submitLabel={m.common.add} resetOnSuccess successMessage={m.common.saved}>
-                      <input type="hidden" name="dealId" value={deal.id} />
-                      <FieldGrid cols={3}>
-                        <SelectField name="kind" label={m.deals.kind} defaultValue={deal.dealType === "secondary" ? "security_deposit" : "eoi_deposit"} options={kindOptions} />
-                        <SelectField name="payerContactId" label={m.deals.payer} placeholder={m.common.select} options={partyOptions} />
-                        <SelectField
-                          name="payee"
-                          label={m.deals.payee}
-                          placeholder={m.common.select}
-                          options={Object.entries(m.deals.payees).map(([value, label]) => ({ value, label }))}
-                        />
-                        <NumberField name="amountDue" label={m.deals.amountDue} required />
-                        <DateField name="dueDate" label={m.deals.dueDate} />
-                        <NumberField name="amountPaid" label={m.deals.amountPaid} />
-                        <SelectField name="method" label={m.deals.method} placeholder={m.common.select} options={methodOptions} />
-                        <TextField name="chequeNumber" label={m.deals.chequeNumber} />
-                        <TextField name="bank" label={m.deals.bank} />
-                      </FieldGrid>
-                      <CheckboxField name="heldByCompany" label={m.deals.heldByCompany} />
-                      <p className="text-xs text-zinc-500">{m.deals.amlFlag}</p>
-                    </ActionForm>
-                  </div>
-                </details>
+            {canPay && !isClosed && deal.dealType === "offplan" && deal.paymentPlanId && !hasSchedule ? (
+              <div className="mt-4">
+                <ActionForm action={generateScheduleAction} submitLabel={m.deals.generateSchedule} submitVariant="secondary" successMessage={m.deals.scheduleGenerated} inline>
+                  <input type="hidden" name="dealId" value={deal.id} />
+                </ActionForm>
               </div>
             ) : null}
           </Card>
 
           {/* Commission */}
-          <Card title={m.deals.commissions}>
+          <Card
+            title={m.deals.commissions}
+            actions={
+              canEdit && pendingDiscounts.length === 0 ? (
+                <FormDrawer label={m.deals.addCommission} variant={commissions.length === 0 ? "primary" : "secondary"}>
+                  <ActionForm action={addCommissionAction} submitLabel={m.common.add}>
+                    <input type="hidden" name="dealId" value={deal.id} />
+                    <FieldGrid>
+                      <SelectField
+                        name="payer"
+                        label={m.deals.payer}
+                        defaultValue={suggestion.payer}
+                        options={(deal.dealType === "offplan" ? (["developer", "buyer"] as const) : (["buyer", "seller", ...(deal.coBrokerAgencyId ? (["co_broker"] as const) : [])] as const)).map((p) => ({
+                          value: p,
+                          label: m.enums.commissionPayer[p],
+                        }))}
+                      />
+                      <NumberField name="ratePct" label={m.deals.ratePct} defaultValue={suggestion.ratePct || ""} />
+                      <NumberField name="amount" label={m.deals.fixedAmount} hint={m.deals.fixedAmountHint} />
+                      {deal.coBrokerAgencyId ? <NumberField name="coBrokerSharePct" label={m.deals.coBrokerShare} defaultValue="50" /> : null}
+                    </FieldGrid>
+                    <p className="text-xs text-zinc-500">{fmt(m.deals.commissionHint, { vat: formatPct(suggestion.vatPct, locale) })}</p>
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             {commissions.length === 0 ? (
               <Empty>{m.deals.noCommission}</Empty>
             ) : (
@@ -342,46 +380,45 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                           </div>
                         ) : null}
                         {canChangeSplits && c.status !== "written_off" && !pendingSplits.some((p) => p.entityId === c.id) && !c.splits.some((s) => s.payoutStatus === "approved" || s.payoutStatus === "paid") ? (
-                          <details className="w-full rounded-md border border-zinc-200 p-2">
-                            <summary className="cursor-pointer text-sm text-brand-700">{m.deals.editSplits}</summary>
-                            <div className="mt-2">
-                              <ActionForm action={replaceSplitsAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                                <input type="hidden" name="commissionId" value={c.id} />
-                                <div className="space-y-2">
-                                  {c.splits.map((s) => (
-                                    <div key={s.id} className="flex items-center gap-2 text-sm">
-                                      <input type="hidden" name="who" value={s.userId ? `user:${s.userId}` : s.coBrokerId ? `co_broker:${s.coBrokerId}` : "company"} />
-                                      <input type="hidden" name="kind" value={s.beneficiary} />
-                                      <span className="flex-1">{splitWho(s)}</span>
-                                      <input name="share" defaultValue={s.sharePct} inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-zinc-300 px-2 text-sm" />
+                          <FormDrawer label={m.deals.editSplits} description={`${formatAed(c.amount, locale)} · ${payerLabel(c)}`} size="md">
+                            <ActionForm action={replaceSplitsAction} submitLabel={m.common.save}>
+                              <input type="hidden" name="commissionId" value={c.id} />
+                              <div className="space-y-2">
+                                {c.splits.map((s) => (
+                                  <div key={s.id} className="flex items-center gap-2 text-sm">
+                                    <input type="hidden" name="who" value={s.userId ? `user:${s.userId}` : s.coBrokerId ? `co_broker:${s.coBrokerId}` : "company"} />
+                                    <input type="hidden" name="kind" value={s.beneficiary} />
+                                    <span className="flex-1">{splitWho(s)}</span>
+                                    <input name="share" defaultValue={s.sharePct} inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-zinc-300 px-2 text-sm" />
+                                    <span>%</span>
+                                  </div>
+                                ))}
+                                {agents
+                                  .filter((a) => !c.splits.some((s) => s.userId === a.userId))
+                                  .map((a) => (
+                                    <div key={a.userId} className="flex items-center gap-2 text-sm">
+                                      <input type="hidden" name="who" value={`user:${a.userId}`} />
+                                      <input type="hidden" name="kind" value="agent" />
+                                      <span className="flex-1">{a.fullName}</span>
+                                      <input name="share" defaultValue="0" inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-zinc-300 px-2 text-sm" />
                                       <span>%</span>
                                     </div>
                                   ))}
-                                  {agents
-                                    .filter((a) => !c.splits.some((s) => s.userId === a.userId))
-                                    .map((a) => (
-                                      <div key={a.userId} className="flex items-center gap-2 text-sm">
-                                        <input type="hidden" name="who" value={`user:${a.userId}`} />
-                                        <input type="hidden" name="kind" value="agent" />
-                                        <span className="flex-1">{a.fullName}</span>
-                                        <input name="share" defaultValue="0" inputMode="decimal" dir="ltr" aria-label="%" className="h-8 w-20 rounded-md border border-zinc-300 px-2 text-sm" />
-                                        <span>%</span>
-                                      </div>
-                                    ))}
-                                </div>
-                                <p className="text-xs text-zinc-500">{m.deals.splitsHint}</p>
-                                {!decidesDirectly(user) ? <p className="text-xs text-amber-800">{m.approvals.needsApprovalHint}</p> : null}
-                              </ActionForm>
-                            </div>
-                          </details>
+                              </div>
+                              <p className="text-xs text-zinc-500">{m.deals.splitsHint}</p>
+                              {!decidesDirectly(user) ? <p className="text-xs text-amber-800">{m.approvals.needsApprovalHint}</p> : null}
+                            </ActionForm>
+                          </FormDrawer>
                         ) : null}
                         {canFinance && c.status !== "received" && c.status !== "written_off" ? (
                           <>
-                            <ActionForm action={commissionReceivedAction} inline submitLabel={m.deals.markReceived}>
-                              <input type="hidden" name="commissionId" value={c.id} />
-                              <NumberField name="receivedAmount" label={m.deals.received} defaultValue={total.toFixed(2)} />
-                              <DateField name="receivedOn" label={m.deals.receivedOn} defaultValue={today} />
-                            </ActionForm>
+                            <FormDrawer label={m.deals.markReceived} variant="primary" description={`${formatAed(c.amount, locale)} + ${m.deals.vat} ${formatAed(c.vatAmount, locale)}`} size="md">
+                              <ActionForm action={commissionReceivedAction} submitLabel={m.deals.markReceived}>
+                                <input type="hidden" name="commissionId" value={c.id} />
+                                <NumberField name="receivedAmount" label={m.deals.received} defaultValue={total.toFixed(2)} />
+                                <DateField name="receivedOn" label={m.deals.receivedOn} defaultValue={today} />
+                              </ActionForm>
+                            </FormDrawer>
                             {c.status === "expected" || c.status === "eligible" ? (
                               <ActionForm action={commissionStatusAction} inline submitLabel={c.status === "expected" ? m.deals.markEligible : m.deals.markInvoiced} submitVariant="secondary">
                                 <input type="hidden" name="commissionId" value={c.id} />
@@ -405,31 +442,6 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 <Alert tone="amber">{m.approvals.discountPending}</Alert>
               </div>
             ) : null}
-            {canEdit && pendingDiscounts.length === 0 ? (
-              <details className="mt-4 rounded-md border border-zinc-200 p-3" open={commissions.length === 0}>
-                <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.deals.addCommission}</summary>
-                <div className="mt-3">
-                  <ActionForm action={addCommissionAction} submitLabel={m.common.add} resetOnSuccess>
-                    <input type="hidden" name="dealId" value={deal.id} />
-                    <FieldGrid cols={3}>
-                      <SelectField
-                        name="payer"
-                        label={m.deals.payer}
-                        defaultValue={suggestion.payer}
-                        options={(deal.dealType === "offplan" ? (["developer", "buyer"] as const) : (["buyer", "seller", ...(deal.coBrokerAgencyId ? (["co_broker"] as const) : [])] as const)).map((p) => ({
-                          value: p,
-                          label: m.enums.commissionPayer[p],
-                        }))}
-                      />
-                      <NumberField name="ratePct" label={m.deals.ratePct} defaultValue={suggestion.ratePct || ""} />
-                      <NumberField name="amount" label={m.deals.fixedAmount} hint={m.deals.fixedAmountHint} />
-                      {deal.coBrokerAgencyId ? <NumberField name="coBrokerSharePct" label={m.deals.coBrokerShare} defaultValue="50" /> : null}
-                    </FieldGrid>
-                    <p className="text-xs text-zinc-500">{fmt(m.deals.commissionHint, { vat: formatPct(suggestion.vatPct, locale) })}</p>
-                  </ActionForm>
-                </div>
-              </details>
-            ) : null}
           </Card>
 
           <ActivityCard target={{ dealId: deal.id }} m={m} locale={locale} canLog={can(user, "manageDeals") && canWrite} />
@@ -437,7 +449,25 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
 
         <div className="space-y-6">
           {/* Terms */}
-          <Card title={m.common.details}>
+          <Card
+            title={m.common.details}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.common.edit} title={`${m.common.edit} · ${deal.reference}`} size="md">
+                  <ActionForm action={updateDealTermsAction} submitLabel={m.common.save}>
+                    <input type="hidden" name="dealId" value={deal.id} />
+                    <NumberField name="agreedPrice" label={m.deals.agreedPrice} defaultValue={deal.agreedPrice ?? ""} />
+                    <SelectField name="finance" label={m.deals.finance} placeholder={m.common.select} defaultValue={deal.finance ?? ""} options={Object.entries(m.enums.finance).map(([value, label]) => ({ value, label }))} />
+                    <TextField name="mortgageBank" label={m.deals.mortgageBank} defaultValue={deal.mortgageBank ?? ""} />
+                    <DateField name="expectedCloseDate" label={m.deals.expectedClose} defaultValue={deal.expectedCloseDate ?? ""} />
+                    {deal.dealType === "offplan" ? (
+                      <SelectField name="paymentPlanId" label={m.deals.paymentPlan} placeholder={m.common.select} defaultValue={deal.paymentPlanId ?? ""} options={plans.map((p) => ({ value: p.id, label: p.name }))} />
+                    ) : null}
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <DescriptionList
               items={[
                 deal.dealType === "secondary"
@@ -448,6 +478,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                   : { label: m.projects.price, value: formatAed(deal.unitPrice, locale) },
                 { label: m.deals.agreedPrice, value: formatAed(deal.agreedPrice, locale) },
                 { label: m.deals.finance, value: deal.finance ? m.enums.finance[deal.finance] : "—" },
+                ...(deal.mortgageBank ? [{ label: m.deals.mortgageBank, value: deal.mortgageBank }] : []),
                 ...(deal.dealType === "offplan"
                   ? [
                       { label: m.deals.paymentPlan, value: deal.paymentPlanName ?? "—" },
@@ -460,27 +491,29 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                   : []),
               ]}
             />
-            {canEdit ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-brand-700">{m.common.edit}</summary>
-                <div className="mt-2">
-                  <ActionForm action={updateDealTermsAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                    <input type="hidden" name="dealId" value={deal.id} />
-                    <NumberField name="agreedPrice" label={m.deals.agreedPrice} defaultValue={deal.agreedPrice ?? ""} />
-                    <SelectField name="finance" label={m.deals.finance} placeholder={m.common.select} defaultValue={deal.finance ?? ""} options={Object.entries(m.enums.finance).map(([value, label]) => ({ value, label }))} />
-                    <TextField name="mortgageBank" label={m.deals.mortgageBank} defaultValue={deal.mortgageBank ?? ""} />
-                    <DateField name="expectedCloseDate" label={m.deals.expectedClose} defaultValue={deal.expectedCloseDate ?? ""} />
-                    {deal.dealType === "offplan" ? (
-                      <SelectField name="paymentPlanId" label={m.deals.paymentPlan} placeholder={m.common.select} defaultValue={deal.paymentPlanId ?? ""} options={plans.map((p) => ({ value: p.id, label: p.name }))} />
-                    ) : null}
-                  </ActionForm>
-                </div>
-              </details>
-            ) : null}
           </Card>
 
           {/* Parties */}
-          <Card title={m.deals.parties}>
+          <Card
+            title={m.deals.parties}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.deals.addParty} size="md">
+                  <ActionForm action={addDealPartyAction} submitLabel={m.common.add}>
+                    <input type="hidden" name="dealId" value={deal.id} />
+                    <ContactPicker name="contactId" label={m.leads.contact} initial={null} />
+                    <SelectField
+                      name="role"
+                      label={m.deals.role}
+                      defaultValue="buyer"
+                      options={(["buyer", "seller", "buyer_representative", "seller_representative"] as const).map((r) => ({ value: r, label: m.enums.dealPartyRole[r] }))}
+                    />
+                    <NumberField name="sharePct" label={m.deals.sharePct} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <ul className="space-y-2 text-sm">
               {parties.map((p) => (
                 <li key={`${p.contactId}-${p.role}`} className="flex items-start justify-between gap-2">
@@ -504,28 +537,27 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 </li>
               ))}
             </ul>
-            {canEdit ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-brand-700">{m.deals.addParty}</summary>
-                <div className="mt-2">
-                  <ActionForm action={addDealPartyAction} submitLabel={m.common.add} resetOnSuccess>
-                    <input type="hidden" name="dealId" value={deal.id} />
-                    <ContactPicker name="contactId" label={m.leads.contact} initial={null} />
-                    <SelectField
-                      name="role"
-                      label={m.deals.role}
-                      defaultValue="buyer"
-                      options={(["buyer", "seller", "buyer_representative", "seller_representative"] as const).map((r) => ({ value: r, label: m.enums.dealPartyRole[r] }))}
-                    />
-                    <NumberField name="sharePct" label={m.deals.sharePct} />
-                  </ActionForm>
-                </div>
-              </details>
-            ) : null}
           </Card>
 
           {/* Agents */}
-          <Card title={m.deals.agents}>
+          <Card
+            title={m.deals.agents}
+            actions={
+              canEdit && assignable.length > 0 ? (
+                <FormDrawer label={m.deals.addAgent} size="md">
+                  <ActionForm action={addDealAgentAction} submitLabel={m.deals.addAgent}>
+                    <input type="hidden" name="dealId" value={deal.id} />
+                    <SelectField
+                      name="userId"
+                      label={m.deals.agents}
+                      placeholder={m.common.select}
+                      options={assignable.filter((u) => !agents.some((a) => a.userId === u.id)).map((u) => ({ value: u.id, label: u.fullName }))}
+                    />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <ul className="space-y-2 text-sm">
               {agents.map((a) => (
                 <li key={a.userId} className="flex items-center justify-between gap-2">
@@ -543,23 +575,25 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 </li>
               ))}
             </ul>
-            {canEdit && assignable.length > 0 ? (
-              <div className="mt-3">
-                <ActionForm action={addDealAgentAction} inline submitLabel={m.deals.addAgent} submitVariant="secondary">
-                  <input type="hidden" name="dealId" value={deal.id} />
-                  <SelectField
-                    name="userId"
-                    label={m.deals.agents}
-                    placeholder={m.common.select}
-                    options={assignable.filter((u) => !agents.some((a) => a.userId === u.id)).map((u) => ({ value: u.id, label: u.fullName }))}
-                  />
-                </ActionForm>
-              </div>
-            ) : null}
           </Card>
 
           {/* RERA forms */}
-          <Card title={m.deals.forms}>
+          <Card
+            title={m.deals.forms}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.deals.addForm} size="md">
+                  <ActionForm action={addDealFormAction} submitLabel={m.common.add}>
+                    <input type="hidden" name="dealId" value={deal.id} />
+                    <SelectField name="form" label={m.deals.forms} options={(["form_b", "form_f", "form_i"] as const).map((f) => ({ value: f, label: m.enums.reraForm[f] }))} />
+                    <TextField name="formReference" label={m.deals.formReference} dir="ltr" />
+                    <DateField name="signedOn" label={m.deals.signedOn} />
+                    <DateField name="expiry" label={m.common.expires} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             {forms.length === 0 ? (
               <p className="text-sm text-zinc-500">{m.common.noResults}</p>
             ) : (
@@ -576,20 +610,6 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 ))}
               </ul>
             )}
-            {canEdit ? (
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-brand-700">{m.deals.addForm}</summary>
-                <div className="mt-2">
-                  <ActionForm action={addDealFormAction} submitLabel={m.common.add} resetOnSuccess>
-                    <input type="hidden" name="dealId" value={deal.id} />
-                    <SelectField name="form" label={m.deals.forms} options={(["form_b", "form_f", "form_i"] as const).map((f) => ({ value: f, label: m.enums.reraForm[f] }))} />
-                    <TextField name="formReference" label={m.deals.formReference} dir="ltr" />
-                    <DateField name="signedOn" label={m.deals.signedOn} />
-                    <DateField name="expiry" label={m.common.expires} />
-                  </ActionForm>
-                </div>
-              </details>
-            ) : null}
           </Card>
 
           {/* History */}
