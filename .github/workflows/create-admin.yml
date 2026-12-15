@@ -1,0 +1,36 @@
+# Creates the first LSRE administrator on the live database. Run it once, from the Actions tab:
+# Actions → "Create first administrator" → Run workflow. See docs/GO-LIVE-DOMAIN.md step 6.
+name: Create first administrator
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "Work email, exactly as in Microsoft 365 or Google Workspace"
+        required: true
+      full_name:
+        description: "Full name"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  create-admin:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Create the administrator
+        # Inputs go through environment variables, never straight into the command line.
+        env:
+          ADMIN_EMAIL: ${{ inputs.email }}
+          ADMIN_NAME: ${{ inputs.full_name }}
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+          DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+        run: node --import tsx scripts/create-admin.ts "$ADMIN_EMAIL" "$ADMIN_NAME"

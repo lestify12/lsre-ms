@@ -8,9 +8,9 @@ export function PaidBar({ pct, label }: { pct: number; label: string }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(width)}
-      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200"
+      className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-zinc-200"
     >
-      <div className="h-full rounded-full bg-teal-600" style={{ width: `${width}%` }} />
+      <div className="h-full rounded-full bg-brand-600" style={{ width: `${width}%` }} />
     </div>
   );
 }

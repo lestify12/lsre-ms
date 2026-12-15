@@ -25,7 +25,7 @@ export default async function UserPage({ params }: PageProps<"/[locale]/admin/us
         title={u.fullName}
         subtitle={u.email}
         badges={u.isActive ? <Badge tone="green">{m.admin.active}</Badge> : <Badge tone="red">{m.admin.deactivated}</Badge>}
-        actions={<Link href={`/${locale}/admin/audit?userId=${u.id}`} className="text-sm text-teal-700 hover:underline">{m.nav.auditLog}</Link>}
+        actions={<Link href={`/${locale}/admin/audit?userId=${u.id}`} className="text-sm text-brand-700 hover:underline">{m.nav.auditLog}</Link>}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card title={m.common.edit} className="lg:col-span-2">
@@ -37,7 +37,7 @@ export default async function UserPage({ params }: PageProps<"/[locale]/admin/us
         <div className="space-y-6">
           {u.id !== actor.id ? (
             <Card title={u.isActive ? m.admin.deactivate : m.admin.reactivate}>
-              <p className="mb-3 text-sm text-slate-600">{u.isActive ? m.admin.deactivateHint : m.admin.reactivateHint}</p>
+              <p className="mb-3 text-sm text-zinc-600">{u.isActive ? m.admin.deactivateHint : m.admin.reactivateHint}</p>
               <ActionForm
                 action={setUserActiveAction}
                 submitLabel={u.isActive ? m.admin.deactivate : m.admin.reactivate}

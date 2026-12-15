@@ -31,7 +31,7 @@ export default async function PayoutsPage() {
                 <TextField name="periodLabel" label={m.payouts.period} defaultValue={todayInDubai().slice(0, 7)} required />
                 <TextField name="note" label={m.common.notes} />
               </div>
-              <p className="text-xs text-slate-500">{m.payouts.createHint}</p>
+              <p className="text-xs text-zinc-500">{m.payouts.createHint}</p>
             </ActionForm>
           ) : (
             <PayableTable rows={payable} locale={locale} m={m} />
@@ -54,8 +54,8 @@ export default async function PayoutsPage() {
               </thead>
               <tbody>
                 {batches.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50">
-                    <Td><Link href={`/${locale}/payouts/${b.id}`} className="font-medium text-teal-700 hover:underline">{b.periodLabel}</Link></Td>
+                  <tr key={b.id} className="hover:bg-zinc-50">
+                    <Td><Link href={`/${locale}/payouts/${b.id}`} className="font-medium text-brand-700 hover:underline">{b.periodLabel}</Link></Td>
                     <Td><Badge tone={payoutBatchTone(b.status)}>{m.payouts.status[b.status]}</Badge></Td>
                     <Td>{b.lines}</Td>
                     <Td className="text-end">{formatAed(b.total, locale)}</Td>
@@ -106,9 +106,9 @@ function PayableTable({
               </Td>
             ) : null}
             <Td>
-              {s.beneficiaryName} <span className="text-xs text-slate-500">({m.enums.splitBeneficiary[s.beneficiary]})</span>
+              {s.beneficiaryName} <span className="text-xs text-zinc-500">({m.enums.splitBeneficiary[s.beneficiary]})</span>
             </Td>
-            <Td><Link href={`/${locale}/deals/${s.dealId}`} className="text-teal-700 hover:underline" dir="ltr">{s.dealReference}</Link></Td>
+            <Td><Link href={`/${locale}/deals/${s.dealId}`} className="text-brand-700 hover:underline" dir="ltr">{s.dealReference}</Link></Td>
             <Td>{s.receivedOn ? formatDay(s.receivedOn, locale) : "—"}</Td>
             <Td className="text-end">{formatPct(s.sharePct, locale)}</Td>
             <Td className="text-end">{formatAed(s.amount, locale)}</Td>

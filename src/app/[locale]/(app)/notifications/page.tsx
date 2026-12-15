@@ -30,7 +30,7 @@ export default async function NotificationsPage() {
         {items.length === 0 ? (
           <Empty>{m.notifications.empty}</Empty>
         ) : (
-          <ul className="-my-2 divide-y divide-slate-100">
+          <ul className="-my-2 divide-y divide-zinc-100">
             {items.map((n) => {
               const { title, body } = renderNotification(n.kind, n.params, locale);
               return (
@@ -38,19 +38,19 @@ export default async function NotificationsPage() {
                   <Link
                     href={`/${locale}/notifications/${n.id}`}
                     prefetch={false}
-                    className="flex gap-3 rounded-md px-1 py-3 hover:bg-slate-50"
+                    className="flex gap-3 rounded-md px-1 py-3 hover:bg-zinc-50"
                   >
                     <span
                       aria-hidden
-                      className={n.readAt ? "mt-1.5 size-2 shrink-0" : "mt-1.5 size-2 shrink-0 rounded-full bg-teal-600"}
+                      className={n.readAt ? "mt-1.5 size-2 shrink-0" : "mt-1.5 size-2 shrink-0 rounded-full bg-brand-600"}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className={n.readAt ? "block text-sm text-slate-700" : "block text-sm font-semibold text-slate-900"}>
+                      <span className={n.readAt ? "block text-sm text-zinc-700" : "block text-sm font-semibold text-zinc-900"}>
                         {!n.readAt ? <span className="sr-only">{m.notifications.unreadLabel}: </span> : null}
                         {title}
                       </span>
-                      {body ? <span className="block truncate text-sm text-slate-600">{body}</span> : null}
-                      <span className="block text-xs text-slate-500">
+                      {body ? <span className="block truncate text-sm text-zinc-600">{body}</span> : null}
+                      <span className="block text-xs text-zinc-500">
                         {m.notifications.kinds[n.kind]} · {formatDateTime(n.createdAt, locale)}
                       </span>
                     </span>

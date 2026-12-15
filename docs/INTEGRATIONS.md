@@ -64,9 +64,38 @@ own, so one bad row does not stop the rest; the result lists created, reused, du
 
 ## WhatsApp
 
-Log-only for now. Contact and lead pages have a WhatsApp button that opens the chat on the agent's phone
+Log-only in the CRM (the Marketing Center's WhatsApp inbox is separate and simulated, see above). Contact and lead pages have a WhatsApp button that opens the chat on the agent's phone
 (`wa.me`) and a form to log a short summary of the conversation. There is no WhatsApp Business API connection,
 so messages are not sent or stored automatically.
+
+## Meta (Marketing Center)
+
+Not connected in this version. The Marketing Center works end to end with mock providers
+(`src/lib/marketing/providers.ts`) that make no network calls: replies are stored as "Simulated", publishing
+is simulated per platform (Instagram still refuses a post without an image, as the real API would), and
+campaign activation returns a `mock_…` id. Records created by the demo data or the "Simulate" buttons are
+flagged `is_demo` and shown as "Demonstration data". Integrations are never shown as Connected without a
+real connection check.
+
+To connect later, implement the `MessagingProvider`, `PublishingProvider` and `AdsProvider` interfaces for
+the real APIs and register them in `providers()`. Webhook handlers should call `receiveInboundMessage`
+(DMs, WhatsApp) and `receiveLeadAdSubmission` (Lead Ads); both are idempotent on the Meta message or lead id.
+
+**Credentials:** never type tokens into LSRE or store them in the database or in front-end code. Set them as
+server environment variables (or in a secrets manager that provides them as environment variables). Names
+per integration, also shown in **Marketing settings**:
+
+| Integration | Environment variables |
+| --- | --- |
+| Instagram Graph API (publishing) | `META_APP_ID`, `META_APP_SECRET`, `INSTAGRAM_BUSINESS_ACCOUNT_ID`, `META_PAGE_ACCESS_TOKEN` |
+| Instagram Messaging | the above plus `META_WEBHOOK_VERIFY_TOKEN` |
+| Facebook Graph API (Page posts, Messenger) | `META_APP_ID`, `META_APP_SECRET`, `FACEBOOK_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` |
+| Facebook Lead Ads | the above plus `META_WEBHOOK_VERIFY_TOKEN` |
+| WhatsApp Business Cloud API | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_ACCESS_TOKEN`, `META_WEBHOOK_VERIFY_TOKEN` |
+| Meta Marketing API (Ads Manager) | `META_APP_ID`, `META_APP_SECRET`, `META_AD_ACCOUNT_ID`, `META_MARKETING_ACCESS_TOKEN` |
+
+Scheduled posts are published by `npm run job:frequent` (every 5 minutes), simulated until a real
+publishing provider is registered.
 
 ## Email
 

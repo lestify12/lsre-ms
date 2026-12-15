@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { DomainError } from "@/lib/errors";
 import { canReachOwner } from "@/lib/services/access";
 import { readDocument } from "@/lib/services/documents";
+import { fileResponse } from "@/lib/storage";
 
 export async function GET(_request: Request, ctx: RouteContext<"/api/documents/[id]">) {
   const user = await getCurrentUser();
@@ -10,13 +11,12 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/documents/[
   const { id } = await ctx.params;
   try {
     const doc = await readDocument(user, id, (type, ownerId, mode) => canReachOwner(user, type, ownerId, mode));
-    return new NextResponse(new Uint8Array(doc.bytes), {
-      headers: {
-        "Content-Type": doc.mimeType,
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(doc.fileName)}`,
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-      },
+    return await fileResponse({
+      key: doc.storageKey,
+      encrypted: doc.isSensitive,
+      mimeType: doc.mimeType,
+      fileName: doc.fileName,
+      cacheControl: "private, no-store",
     });
   } catch (err) {
     if (err instanceof DomainError) return NextResponse.json({ error: err.code }, { status: 404 });

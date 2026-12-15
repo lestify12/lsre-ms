@@ -19,8 +19,8 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
       <PageHeader title={m.projects.title} actions={can(user, "manageProjects") ? <LinkButton href={`${base}/new`}>{m.projects.new}</LinkButton> : null} />
       <Card>
         <form action={base} className="mb-4 flex gap-2">
-          <input name="q" defaultValue={q ?? ""} placeholder={m.common.search} aria-label={m.common.search} className="h-9 w-64 rounded-md border border-slate-300 px-3 text-sm" />
-          <button className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm">{m.common.filter}</button>
+          <input name="q" defaultValue={q ?? ""} placeholder={m.common.search} aria-label={m.common.search} className="h-9 w-64 rounded-md border border-zinc-300 px-3 text-sm" />
+          <button className="h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm">{m.common.filter}</button>
         </form>
         {projects.length === 0 ? (
           <Empty>{m.common.noResults}</Empty>
@@ -38,17 +38,17 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
             </thead>
             <tbody>
               {projects.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
+                <tr key={p.id} className="hover:bg-zinc-50">
                   <Td>
-                    <Link href={`${base}/${p.id}`} className="font-medium text-teal-700 hover:underline">
+                    <Link href={`${base}/${p.id}`} className="font-medium text-brand-700 hover:underline">
                       {locale === "ar" && p.nameAr ? p.nameAr : p.name}
                     </Link>
-                    <div className="text-xs text-slate-500">{locale === "ar" && p.communityNameAr ? p.communityNameAr : p.communityName}</div>
+                    <div className="text-xs text-zinc-500">{locale === "ar" && p.communityNameAr ? p.communityNameAr : p.communityName}</div>
                   </Td>
                   <Td>{p.developerName}</Td>
                   <Td>
                     <Badge>{m.enums.projectStatus[p.status]}</Badge>
-                    {p.constructionPct ? <span className="ms-2 text-xs text-slate-500">{formatPct(p.constructionPct, locale)}</span> : null}
+                    {p.constructionPct ? <span className="ms-2 text-xs text-zinc-500">{formatPct(p.constructionPct, locale)}</span> : null}
                   </Td>
                   <Td>{p.availableCount} / {p.unitCount}</Td>
                   <Td>{p.fromPrice ? formatAed(p.fromPrice, locale) : "—"}</Td>

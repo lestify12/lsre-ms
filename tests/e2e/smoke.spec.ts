@@ -110,3 +110,83 @@ test("opening a notification marks it read and goes to its page; others' notific
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/en\/notifications$/);
 });
+
+test("deals open as a pipeline board with five columns, and the list view still works", async ({ page }) => {
+  const errors = collectErrors(page);
+  await signIn(page, "ceo@lsre.example");
+  await page.goto("/en/deals");
+  await expect(page.getByRole("heading", { name: "Deals pipeline" })).toBeVisible();
+  await expect(page.locator("main section[aria-label]")).toHaveCount(5);
+  await expect(page.locator("main section[aria-label='Viewing & interest'] a[href*='/en/deals/']").first()).toBeVisible();
+  await page.getByRole("link", { name: "List", exact: true }).click();
+  await expect(page).toHaveURL(/layout=list/);
+  await expect(page.locator("main table")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("leads open as a board by status, and a status filter switches to the list", async ({ page }) => {
+  const errors = collectErrors(page);
+  await signIn(page, "ceo@lsre.example");
+  await page.goto("/en/leads");
+  await expect(page.locator("main section[aria-label]")).toHaveCount(6);
+  await expect(page.locator("main section[aria-label='In team pool'] a[href*='/en/leads/']").first()).toBeVisible();
+  await page.goto("/en/leads?status=new");
+  await expect(page.locator("main table")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+const MARKETING_PAGES = [
+  "/marketing",
+  "/marketing/inbox",
+  "/marketing/leads",
+  "/marketing/leads/new",
+  "/marketing/planner",
+  "/marketing/planner?view=week",
+  "/marketing/planner?view=day",
+  "/marketing/posts/new",
+  "/marketing/campaigns",
+  "/marketing/campaigns/new",
+  "/marketing/analytics",
+  "/marketing/approvals",
+];
+
+for (const locale of ["en", "ar"]) {
+  test(`marketing center loads for a marketing manager (${locale})`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await signIn(page, "marketing.manager@lsre.example", locale);
+    for (const path of MARKETING_PAGES) {
+      const response = await page.goto(`/${locale}${path}`);
+      expect(response?.status(), path).toBe(200);
+      await expect(page.locator("h1")).toBeVisible();
+    }
+    // Every detail page linked from the lists opens.
+    for (const list of ["/marketing/leads", "/marketing/campaigns"]) {
+      await page.goto(`/${locale}${list}`);
+      await page.locator("tbody a").first().click();
+      await expect(page.locator("h1")).toBeVisible();
+    }
+    await page.goto(`/${locale}/marketing/planner`);
+    await page.locator("aside a, section a[href*='/marketing/posts/']").first().click();
+    await expect(page.locator("h1")).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("marketing settings are for admins; the composer shows a live preview", async ({ browser }) => {
+  const admin = await browser.newPage();
+  const errors = collectErrors(admin);
+  await signIn(admin, "admin@lsre.example");
+  expect((await admin.goto("/en/marketing/settings"))?.status()).toBe(200);
+  await expect(admin.getByText("Not connected").first()).toBeVisible();
+  await expect(admin.getByText("Connected", { exact: true })).toHaveCount(0);
+
+  await admin.goto("/en/marketing/posts/new");
+  await admin.fill("textarea[name=caption]", "Sunset over the Marina");
+  await expect(admin.getByText("Sunset over the Marina")).toHaveCount(3);
+  expect(errors).toEqual([]);
+
+  const manager = await browser.newPage();
+  await signIn(manager, "marketing.manager@lsre.example");
+  await manager.goto("/en/marketing/settings");
+  await expect(manager.getByText("You don't have access to this page.")).toBeVisible();
+});

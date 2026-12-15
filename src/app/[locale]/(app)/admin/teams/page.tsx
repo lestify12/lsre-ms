@@ -25,8 +25,8 @@ export default async function TeamsPage() {
                 <SelectField name="managerId" label={m.admin.manager} placeholder={m.common.none} defaultValue={t.managerId ?? ""} options={managers} />
               </ActionForm>
             ))}
-            <div className="border-t border-slate-100 pt-4">
-              <h3 className="mb-2 text-sm font-semibold text-slate-700">{m.admin.newTeam}</h3>
+            <div className="border-t border-zinc-100 pt-4">
+              <h3 className="mb-2 text-sm font-semibold text-zinc-700">{m.admin.newTeam}</h3>
               <ActionForm action={saveTeamAction} submitLabel={m.common.add} inline resetOnSuccess>
                 <TextField name="name" label={m.admin.teamName} />
                 <SelectField name="managerId" label={m.admin.manager} placeholder={m.common.none} options={managers} />
@@ -43,14 +43,14 @@ export default async function TeamsPage() {
                 <NumberField name="agentSharePct" label={m.admin.agentSharePct} defaultValue={t.agentSharePct} />
               </ActionForm>
             ))}
-            <div className="border-t border-slate-100 pt-4">
-              <h3 className="mb-2 text-sm font-semibold text-slate-700">{m.admin.newTier}</h3>
+            <div className="border-t border-zinc-100 pt-4">
+              <h3 className="mb-2 text-sm font-semibold text-zinc-700">{m.admin.newTier}</h3>
               <ActionForm action={saveTierAction} submitLabel={m.common.add} inline resetOnSuccess>
                 <TextField name="name" label={m.admin.tierName} />
                 <NumberField name="agentSharePct" label={m.admin.agentSharePct} />
               </ActionForm>
             </div>
-            <p className="text-xs text-slate-500">{m.admin.tiersHint}</p>
+            <p className="text-xs text-zinc-500">{m.admin.tiersHint}</p>
           </div>
         </Card>
       </div>

@@ -5,7 +5,7 @@ import { audit, getDb, withActor } from "../db";
 import { can, type CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
 import { todayInDubai } from "../format";
-import { getObject, putObject } from "../storage";
+import { putObject } from "../storage";
 import { assertPublishable, loadEditable } from "./listings";
 
 /**
@@ -106,7 +106,7 @@ export async function addListingPhotos(user: CurrentUser, listingId: string, fil
   if (existing.length + photos.length > MAX_PHOTOS) throw new DomainError("invalid_input", `max ${MAX_PHOTOS} photos`);
   let order = existing.reduce((max, p) => Math.max(max, p.sortOrder), 0);
   const keys: { key: string; type: string }[] = [];
-  for (const f of photos) keys.push({ key: await putObject(Buffer.from(await f.arrayBuffer()), { encrypt: false }), type: f.type });
+  for (const f of photos) keys.push({ key: await putObject(Buffer.from(await f.arrayBuffer()), { encrypt: false, contentType: f.type }), type: f.type });
   await withActor(user, async (trx) => {
     await trx
       .insertInto("listingMedia")
@@ -138,7 +138,7 @@ export async function makeCoverPhoto(user: CurrentUser, photoId: string) {
     .execute();
 }
 
-/** Photo bytes for the public media route. Only photos of listings that are active can be fetched. */
+/** A photo for the public media route. Only photos of listings that are active can be fetched. */
 export async function readListingPhoto(photoId: string) {
   const photo = await getDb()
     .selectFrom("listingMedia")
@@ -147,14 +147,14 @@ export async function readListingPhoto(photoId: string) {
     .where("listingMedia.id", "=", photoId)
     .executeTakeFirst();
   if (!photo || photo.status !== "active") return null;
-  return { bytes: await getObject(photo.storageKey, { encrypted: false }), mimeType: photo.mimeType };
+  return { storageKey: photo.storageKey, mimeType: photo.mimeType };
 }
 
-/** Photo bytes for signed-in users (any listing status). */
+/** A photo for signed-in users (any listing status). */
 export async function readListingPhotoInternal(photoId: string) {
   const photo = await getDb().selectFrom("listingMedia").select(["storageKey", "mimeType"]).where("id", "=", photoId).executeTakeFirst();
   if (!photo) return null;
-  return { bytes: await getObject(photo.storageKey, { encrypted: false }), mimeType: photo.mimeType };
+  return { storageKey: photo.storageKey, mimeType: photo.mimeType };
 }
 
 // ---------------------------------------------------------------------------

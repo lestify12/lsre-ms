@@ -6,6 +6,9 @@
 # Secrets are never baked in: pass them as environment variables when the containers start.
 
 ARG NODE_VERSION=22
+# Match the database server's major version so pg_dump works (Supabase projects run 15 or 17; check with
+# `select version()`). Build with --build-arg PG_MAJOR=17, or set PG_MAJOR for docker compose.
+ARG PG_MAJOR=16
 
 FROM node:${NODE_VERSION}-bookworm-slim AS deps
 WORKDIR /app
@@ -32,9 +35,9 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["node", "server.js"]
 
-# Based on the official PostgreSQL 16 image so pg_dump/pg_restore match the server, with Node copied in.
+# Based on the official PostgreSQL image (PG_MAJOR) so pg_dump/pg_restore match the server, with Node copied in.
 FROM node:${NODE_VERSION}-bookworm-slim AS node
-FROM postgres:16-bookworm AS tools
+FROM postgres:${PG_MAJOR}-bookworm AS tools
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 STORAGE_DIR=/data/storage

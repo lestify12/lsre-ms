@@ -20,15 +20,15 @@ export function PortalShell({
 }) {
   const other = locale === "ar" ? "en" : "ar";
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
+    <div className="min-h-screen bg-zinc-50">
+      <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <Link href={`/${locale}/portal`} className="font-semibold text-teal-800">
+          <Link href={`/${locale}/portal`} className="font-semibold text-brand-800">
             {m.app.name} · {m.portal.title}
           </Link>
           <div className="flex items-center gap-4 text-sm">
             {account}
-            <Link href={`/${other}${switchPath}`} lang={other} className="text-teal-700 hover:underline">
+            <Link href={`/${other}${switchPath}`} lang={other} className="text-brand-700 hover:underline">
               {m.nav.language}
             </Link>
           </div>
