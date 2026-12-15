@@ -77,6 +77,7 @@ export function RichEditor({
   minHeight = "50dvh",
   autoFocus,
   extraTools,
+  grow = false,
 }: {
   initialHtml: string;
   editorRef: RefObject<HTMLDivElement | null>;
@@ -86,6 +87,8 @@ export function RichEditor({
   minHeight?: string;
   autoFocus?: boolean;
   extraTools?: React.ReactNode;
+  /** Fill the space left (the compose screen), so a tap anywhere below the text starts typing. */
+  grow?: boolean;
 }) {
   const started = useRef(false);
 
@@ -110,8 +113,12 @@ export function RichEditor({
   }
 
   return (
-    <div className="flex flex-col">
-      <div role="toolbar" aria-label="Formatting" className="flex flex-wrap items-center gap-0.5 border-b border-zinc-100 px-2 py-1 md:px-4">
+    <div className={grow ? "flex flex-1 flex-col" : "flex flex-col"}>
+      <div
+        role="toolbar"
+        aria-label="Formatting"
+        className={`flex flex-wrap items-center gap-0.5 border-b border-zinc-100 bg-white px-2 py-1 md:px-4 ${grow ? "sticky top-0 z-10" : ""}`}
+      >
         {TOOLS.map((t) => (
           <button
             key={t.label}
@@ -173,7 +180,7 @@ export function RichEditor({
           take(files);
         }}
         style={{ minHeight }}
-        className="mail-editor w-full overflow-x-auto px-4 py-4 text-sm leading-6 text-zinc-900 outline-none md:px-6"
+        className="mail-editor w-full flex-1 overflow-x-auto px-4 py-4 text-sm leading-6 text-zinc-900 outline-none md:px-6"
       />
     </div>
   );

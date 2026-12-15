@@ -14,7 +14,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 export default function ComposePage({ searchParams }: { searchParams: Params }) {
   return (
-    <Suspense fallback={<div className="m-6 h-96 animate-pulse rounded-xl bg-zinc-100" />}>
+    <Suspense fallback={<div className="m-6 h-96 flex-1 animate-pulse rounded-xl bg-zinc-100" />}>
       <Compose searchParams={searchParams} />
     </Suspense>
   );
@@ -139,11 +139,11 @@ async function Compose({ searchParams }: { searchParams: Params }) {
   const cancelHref = original && !editingDraft ? messageHref(base, folderPath, uid) : listHref(base, editingDraft ? folderPath : "INBOX");
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-50/60">
-      <div className="mx-auto max-w-4xl md:p-6">
-        <div className="bg-white md:rounded-lg md:border md:border-zinc-200 md:shadow-sm">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-zinc-50/60 md:p-6">
+      {/* A fixed frame: title at the top, Send bar at the bottom, only the email in between scrolls. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col bg-white md:rounded-lg md:border md:border-zinc-200 md:shadow-sm">
           <div
-            className="flex h-12 items-center gap-2 border-b border-zinc-200 px-2 md:px-4"
+            className="flex h-12 shrink-0 items-center gap-2 border-b border-zinc-200 px-2 md:px-4"
             style={{ paddingTop: "env(safe-area-inset-top)" }}
           >
             <a href={cancelHref} aria-label="Back" className="grid size-9 place-items-center rounded-md text-zinc-600 hover:bg-zinc-100 md:hidden">
@@ -152,7 +152,6 @@ async function Compose({ searchParams }: { searchParams: Params }) {
             <h1 className="text-sm font-semibold">{title}</h1>
           </div>
           <ComposeForm defaults={defaults} cancelHref={cancelHref} doneHref={`${listHref(base, "INBOX")}?sent=1`} />
-        </div>
       </div>
     </div>
   );
