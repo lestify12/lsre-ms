@@ -1,0 +1,81 @@
+# Nightly backup of the live database, independent of Supabase's own backups, at 01:30 Dubai time.
+# The dump is encrypted with BACKUP_PASSPHRASE and kept as a workflow artifact for 30 days.
+# Optionally, the stored files (photos, documents; sensitive ones are already encrypted) are mirrored to a
+# second S3-compatible bucket with another provider. Restore: docs/GO-LIVE-DOMAIN.md, "Backups".
+# Scheduled workflows run from the repository's default branch only.
+name: Backup
+
+on:
+  schedule:
+    - cron: "30 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+      DATABASE_CA_CERT: ${{ secrets.DATABASE_CA_CERT }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      PG_MAJOR: ${{ vars.PG_MAJOR || '17' }}
+    steps:
+      - name: Check settings
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Set the MIGRATION_DATABASE_URL and BACKUP_PASSPHRASE secrets in the production environment."
+            exit 1
+          fi
+
+      - name: Dump the database
+        run: |
+          mkdir -p out
+          if [ -n "$DATABASE_CA_CERT" ]; then
+            printf '%s\n' "$DATABASE_CA_CERT" | sed 's/\\n/\n/g' > out/ca.crt
+            set -- -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/w/out/ca.crt
+          fi
+          docker run --rm -v "$PWD:/w" -w /w "$@" "postgres:$PG_MAJOR" \
+            pg_dump --format=custom --no-owner --no-privileges --schema=public --file=out/database.dump "$DATABASE_URL"
+          rm -f out/ca.crt
+          ( cd out && sha256sum database.dump > SHA256SUMS )
+
+      - name: Encrypt
+        run: |
+          stamp="$(TZ=Asia/Dubai date +%Y-%m-%dT%H%M)"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          tar -C out -czf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "lsre-$stamp.tar.gz.enc"
+          rm -rf out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lsre-backup-${{ env.STAMP }}
+          path: lsre-*.tar.gz.enc
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Mirror stored files to the second bucket (optional)
+        env:
+          SRC_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          SRC_REGION: ${{ secrets.S3_REGION }}
+          SRC_BUCKET: ${{ secrets.S3_BUCKET }}
+          SRC_KEY: ${{ secrets.S3_ACCESS_KEY_ID }}
+          SRC_SECRET: ${{ secrets.S3_SECRET_ACCESS_KEY }}
+          DST_ENDPOINT: ${{ secrets.BACKUP_S3_ENDPOINT }}
+          DST_REGION: ${{ secrets.BACKUP_S3_REGION }}
+          DST_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          DST_KEY: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+          DST_SECRET: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          if [ -z "$DST_BUCKET" ] || [ -z "$SRC_BUCKET" ]; then
+            echo "No BACKUP_S3_BUCKET set: skipping the file mirror."
+            exit 0
+          fi
+          AWS_ACCESS_KEY_ID="$SRC_KEY" AWS_SECRET_ACCESS_KEY="$SRC_SECRET" \
+            aws s3 sync "s3://$SRC_BUCKET" files --endpoint-url "$SRC_ENDPOINT" --region "$SRC_REGION" --exclude "incoming/*" --only-show-errors
+          AWS_ACCESS_KEY_ID="$DST_KEY" AWS_SECRET_ACCESS_KEY="$DST_SECRET" \
+            aws s3 sync files "s3://$DST_BUCKET" --endpoint-url "$DST_ENDPOINT" --region "$DST_REGION" --only-show-errors

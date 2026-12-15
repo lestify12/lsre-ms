@@ -2,15 +2,28 @@
  * Applies db/migrations/*.sql in name order, once each.
  * Each migration file manages its own transaction (BEGIN ... COMMIT).
  * Usage: DATABASE_URL=... npm run db:migrate
+ *
+ * MIGRATION_DATABASE_URL, if set, is used instead of DATABASE_URL (on Supabase: the session pooler, while the
+ * app uses the transaction pooler).
+ *
+ * --vercel (the Vercel build, `npm run vercel-build`): migrates production deployments only, before the new
+ * version goes live; a failed migration fails the build and the running version stays. Preview deployments are
+ * skipped, so an unmerged change never alters the live database, unless MIGRATE_PREVIEWS=true (set it only
+ * where previews have their own database).
  */
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
+import { pgConfig } from "../src/lib/db/pg-config";
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  if (process.argv.includes("--vercel") && process.env.VERCEL_ENV !== "production" && process.env.MIGRATE_PREVIEWS !== "true") {
+    console.log(`Skipping migrations for this ${process.env.VERCEL_ENV ?? "non-Vercel"} build (production only).`);
+    return;
+  }
+  const url = process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
-  const client = new pg.Client({ connectionString: url });
+  const client = new pg.Client(pgConfig(url));
   await client.connect();
   try {
     await client.query(`CREATE TABLE IF NOT EXISTS schema_migrations (

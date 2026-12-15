@@ -47,6 +47,8 @@ export const ERROR_CODES = [
   "portal_link_invalid",
   "file_too_large",
   "file_required",
+  "upload_failed",
+  "encrypted_file_too_large",
   "conversation_closed",
   "marketing_not_editable",
   "marketing_invalid_transition",

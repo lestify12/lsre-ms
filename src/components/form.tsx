@@ -8,6 +8,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ComponentProps,
   type ReactNode,
 } from "react";
@@ -50,7 +51,10 @@ export function ActionForm({
   inline?: boolean;
 }) {
   const { m } = useI18n();
-  const [state, formAction, pending] = useActionState(action, idleState);
+  const [state, formAction, submitting] = useActionState(action, idleState);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const pending = submitting || uploading;
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -69,9 +73,22 @@ export function ActionForm({
           // Include the clicked button's name/value so one form can offer several intents.
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           const data = new FormData(event.currentTarget, submitter instanceof HTMLButtonElement && submitter.name ? submitter : null);
-          startTransition(() => formAction(data));
+          const files = [...data.entries()].filter((e): e is [string, File] => e[1] instanceof File && e[1].size > 0);
+          if (files.length === 0) {
+            startTransition(() => formAction(data));
+            return;
+          }
+          setUploadError(null);
+          setUploading(true);
+          uploadDirect(data, files)
+            .then(
+              () => startTransition(() => formAction(data)),
+              (err: unknown) => setUploadError(err instanceof Error ? err.message : "upload_failed"),
+            )
+            .finally(() => setUploading(false));
         }}
       >
+        {uploadError ? <Alert tone="red">{m.errors[uploadError as keyof typeof m.errors] ?? m.errors.upload_failed}</Alert> : null}
         {state.status === "error" && !inline ? <FormError state={state} /> : null}
         {state.status === "success" && state.notice === "pending_approval" ? (
           <Alert tone="amber">{m.approvals.sentForApproval}</Alert>
@@ -94,6 +111,35 @@ export function ActionForm({
       </form>
     </FormContext>
   );
+}
+
+/**
+ * Where the server asks for it (hosting that caps request size), uploads the chosen files straight to storage
+ * and puts a signed token in the form in place of each file (field name + "__upload", see src/lib/uploads.ts).
+ * Otherwise leaves the form as it is. Throws an Error whose message is an error code.
+ */
+async function uploadDirect(data: FormData, files: [string, File][]) {
+  const res = await fetch("/api/uploads", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ files: files.map(([, f]) => ({ name: f.name, type: f.type, size: f.size })) }),
+  }).catch(() => null);
+  if (!res) throw new Error("upload_failed");
+  if (res.status === 413) throw new Error("file_too_large");
+  // Not signed in as staff (e.g. the investor portal) or not available: send the files with the form.
+  if (res.status === 401 || res.status === 404) return;
+  if (!res.ok) throw new Error("upload_failed");
+  const answer = (await res.json()) as { direct: boolean; uploads?: { url: string; headers: Record<string, string>; token: string }[] };
+  if (!answer.direct || !answer.uploads) return;
+  const uploads = answer.uploads;
+  await Promise.all(
+    files.map(async ([, file], i) => {
+      const put = await fetch(uploads[i].url, { method: "PUT", headers: uploads[i].headers, body: file }).catch(() => null);
+      if (!put?.ok) throw new Error("upload_failed");
+    }),
+  );
+  for (const name of new Set(files.map(([n]) => n))) data.delete(name);
+  files.forEach(([name], i) => data.append(`${name}__upload`, uploads[i].token));
 }
 
 function FormError({ state }: { state: Extract<ActionState, { status: "error" }> }) {

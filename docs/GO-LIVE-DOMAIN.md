@@ -1,16 +1,24 @@
 # Go-live on crm.luxesignaturerealestate.com
 
-How to put LSRE on its own private address, **https://crm.luxesignaturerealestate.com**, while the public
-website stays at **luxesignaturerealestate.com** and never links to it. This guide covers the domain, HTTPS,
-sign-in and keeping the system out of sight. For the server itself, backups, data import and monitoring, follow
-[GO-LIVE.md](GO-LIVE.md); this page tells you which values to use there.
+How to put LSRE on its own private address, **https://crm.luxesignaturerealestate.com**, with the app on
+**Vercel** and the database and files on **Supabase**, while the public website stays at
+**luxesignaturerealestate.com** and never links to it. For data import and monitoring, see
+[GO-LIVE.md](GO-LIVE.md). To run on your own server instead of Vercel, see the appendix at the end.
 
 ## How it fits together
 
 ```
 luxesignaturerealestate.com        → the public website (unchanged, wherever it is hosted today)
-crm.luxesignaturerealestate.com    → LSRE, on its own server, staff sign-in only
+crm.luxesignaturerealestate.com    → LSRE on Vercel, staff sign-in only
+                                       ├─ database: Supabase (PostgreSQL)
+                                       └─ files: Supabase Storage (photos, documents, post images)
 ```
+
+- **Vercel** runs the app: every page, the sign-in, the portal feeds and the background jobs (Vercel Cron calls
+  them every 5 minutes and at 02:00 Dubai time). It deploys by itself whenever the `main` branch changes.
+- **Supabase** keeps the data: the database and the uploaded files. Browsers upload files straight to Supabase
+  Storage, so Vercel's 4.5 MB request limit doesn't apply; listing photos are also served from there.
+- **GitHub** holds the code and runs two helpers: creating the first administrator and a nightly extra backup.
 
 The website and the CRM are separate. Nothing on the website (menus, footer, sitemap, buttons) should link to
 the CRM. Staff bookmark the address or install it on their phone from the browser.
@@ -23,66 +31,76 @@ HTTPS certificates are published in public logs, and bots scan every subdomain t
   has added in **Admin → Users**. There is no sign-up and no password form.
 - Search engines are told to stay out: every answer carries `X-Robots-Tag: noindex`, and
   `https://crm.luxesignaturerealestate.com/robots.txt` disallows everything.
-- Section 7 adds an optional extra layer, so outsiders can't even reach the sign-in page.
+- Step 7 adds an optional extra layer.
 
-## 1. Database on Supabase, app on a small server
+**Where the data is:** Supabase has no UAE region; this guide uses **Mumbai** for both Supabase and Vercel
+(the closest to Dubai, and the two must be in the same region or every page is slow). Client data and ID
+documents are then stored in India and processed by two US companies. Ask the company's legal adviser whether
+that is acceptable under UAE PDPL before going live; if it isn't, use a UAE server (GO-LIVE.md) instead.
 
-LSRE runs as two parts:
+**Cost (list prices; check before subscribing):** Supabase Pro about $25/month, Vercel Pro $20/month for one
+seat (only whoever manages the hosting needs a seat; staff using the CRM don't), so about $45–70/month.
 
-- **The database on Supabase.** Supabase runs PostgreSQL for you: backups, updates and monitoring included.
-- **The app on a small Linux server (VPS).** Supabase only hosts the database; the web app, the background jobs
-  (scheduled posts, reminders, nightly backups) and uploaded files (listing photos, documents, post images) need
-  a server that is always on. One with 2 vCPU, 4 GB RAM and 50 GB disk is enough, from any provider (e.g. Vultr,
-  DigitalOcean, Hetzner, Akamai/Linode, or a GoDaddy VPS), with Ubuntu 24.04 and a **fixed public IP address**.
+## 1. Supabase: database and file storage
 
-Put both **in the same region**: every page makes several database queries, so a long distance between them
-makes every page slow. Supabase has no UAE region; **Mumbai** (`ap-south-1`) is the closest to Dubai, so choose
-Mumbai for the Supabase project and a Mumbai server (Vultr, Akamai/Linode) or the nearest one your provider has.
-If client data must stay inside the UAE (UAE PDPL; ask the company's legal adviser about documents and KYC
-details), a hosted database outside the country isn't allowed; then use one UAE server with the built-in
-database instead (`docker-compose.yml`, GO-LIVE.md).
-
-### 1a. Create the Supabase project
+### 1a. Project
 
 1. At supabase.com, create an organization on the **Pro** plan. The free plan pauses a project after a week
    without use and has no daily backups, neither of which suits a company system.
-2. **New project:** name `lsre`, region **Mumbai** (or the one you chose), and a long generated database
-   password. Keep the password in the company password manager.
-3. **Turn off the Data API.** LSRE doesn't use it, and it would otherwise offer the tables over the internet
-   to anyone with the project's public key. Project Settings → **Data API** → turn off **Enable Data API**.
-   (As a second guard, LSRE's migrations turn on row-level security on every table, which blocks the Data API
-   even if it is turned back on.)
-4. Project Settings → **Database**:
-   - **SSL Configuration:** turn on **Enforce SSL on incoming connections**, and **Download certificate**.
-     Save the file as `supabase-ca.crt` next to `docker-compose.supabase.yml` on the server.
-   - **Network Restrictions:** allow only the server's IP address from 1b (e.g. `203.0.113.10/32`), so
-     nobody else can even try the password.
-5. Note the PostgreSQL major version the project runs (SQL Editor → `select version();`, e.g. 17). It goes into
-   `PG_MAJOR` below, so the nightly backup tool matches it.
-6. Click **Connect** (top of the project) → **Session pooler** and copy the connection string. Use the session
-   pooler, not "Direct connection": the direct address is IPv6-only, which most servers and Docker don't use.
+2. **New project:** name `lsre`, region **Mumbai** (`ap-south-1`), and a long generated database password with
+   letters and digits only. Keep it in the company password manager.
+3. **Turn off the Data API.** LSRE doesn't use it, and it would otherwise offer the tables over the internet to
+   anyone with the project's public key. Project Settings → **Data API** → turn off **Enable Data API**. (As a
+   second guard, LSRE's migrations turn on row-level security on every table, which blocks the Data API even if
+   it is turned back on.)
+4. Project Settings → **Database** → **SSL Configuration**: turn on **Enforce SSL on incoming connections** and
+   **Download certificate**. Open the file in a text editor; its whole text (from `-----BEGIN CERTIFICATE-----`
+   to `-----END CERTIFICATE-----`) is `DATABASE_CA_CERT` below.
+5. Note the PostgreSQL major version (SQL Editor → `select version();`, e.g. 17), for `PG_MAJOR` in step 6.
+6. Click **Connect** (top of the project) and copy two connection strings, filling in the password:
+   - **Transaction pooler** (port `6543`): this is `DATABASE_URL`, for the app on Vercel.
+   - **Session pooler** (port `5432`): this is `MIGRATION_DATABASE_URL`, for creating and updating the tables.
 
-In `.env.production`, `DATABASE_URL` is that string with the password filled in and the certificate added at the
-end, on one line:
+   Leave out any `?sslmode=…` at the end: `DATABASE_CA_CERT` takes care of encryption and checks it is really
+   Supabase answering.
 
-```dotenv
-DATABASE_URL=postgres://postgres.<project-ref>:<password>@<pooler host>:5432/postgres?sslmode=verify-full&sslrootcert=/run/certs/supabase-ca.crt
-```
+### 1b. File storage
 
-If the password has characters such as `@`, `:`, `/` or `#`, replace them in the URL (`@` → `%40`, `:` → `%3A`,
-`/` → `%2F`, `#` → `%23`), or generate one with letters and digits only.
+1. **Storage → New bucket:** name `lsre-files`, **Public bucket off**. Files are only ever reached through
+   short-lived signed links the app hands out after checking who is asking.
+2. **Storage → Settings → S3 Connection:** turn on **S3 protocol connection**, note the **Endpoint** (like
+   `https://<project-ref>.storage.supabase.co/storage/v1/s3`) and **Region** (`ap-south-1`).
+3. Under **S3 Access Keys**, **New access key** (description `lsre vercel`). Copy the **Access key ID** and the
+   **Secret access key** now; the secret is shown once. These keys can read and write every file, so keep them
+   only in Vercel and the password manager.
 
-### 1b. The server
+ID documents (Emirates ID, passport, visa and anything marked sensitive) are encrypted by LSRE before they reach
+Supabase, with `DOCUMENT_ENCRYPTION_KEY`, which Supabase never sees. Because the app decrypts them itself on each
+download, those files can be at most **4 MB**; other files up to 15 MB.
 
-Install Docker and Caddy (step 3) on the server. Firewall: allow ports **80 and 443** from anywhere (80 is only
-used to obtain and renew the HTTPS certificate), and port 22 from the office IP only. Nothing else. Write the
-server's IP down; it goes into GoDaddy in step 2 and into Supabase's network restrictions above.
+## 2. Vercel: the app
 
-The files people upload stay on this server (in the `storage` Docker volume), not in Supabase. The `jobs` service
-backs them up together with the database every night at 01:30 into `./backups`; copy that folder off the server
-(GO-LIVE.md section 5). Supabase also keeps its own daily backups of the database.
+1. At vercel.com, sign in **with GitHub** and create or choose the team (e.g. `lsre-ms`) on the **Pro** plan.
+   The free plan is for personal, non-commercial use only.
+2. **Add New → Project → Import** the `lestify12/lsre-ms` repository. If it isn't listed, choose **Configure
+   GitHub App** and give Vercel access to that repository. Framework: Next.js (detected). Leave the build
+   settings as they are: `vercel.json` in the code sets the build command, the region (Mumbai, `bom1`) and the
+   timed jobs.
+3. Before the first deploy, open **Environment Variables** and add the settings from step 4, each for the
+   **Production** environment only (untick Preview and Development).
+4. **Deploy.** The build first creates or updates the tables in Supabase (production deployments only; a
+   failed update stops the deploy and the previous version keeps running), then builds the app.
+5. **Settings → Deployment Protection:** keep **Vercel Authentication** on for preview deployments (the
+   default). Previews are built from unmerged changes; with no database settings of their own they show an error
+   page, which is expected. Only `main` becomes the live CRM.
+6. **Settings → Billing → Spend Management:** set a monthly limit and email alerts, so unusual traffic can't
+   cause a surprise bill.
 
-## 2. Point crm.luxesignaturerealestate.com at the server
+## 3. Point crm.luxesignaturerealestate.com at Vercel
+
+In Vercel: Project → **Settings → Domains → Add** `crm.luxesignaturerealestate.com`. Vercel then shows the DNS
+record it needs: a **CNAME** record named `crm`, with a value such as `cname.vercel-dns.com` (use exactly what
+Vercel shows).
 
 The domain is registered at **GoDaddy**. You add **one record** there; the website's existing records stay as
 they are.
@@ -104,80 +122,55 @@ DNS → Nameservers**.
 
 | Type | Name | Value | TTL |
 | --- | --- | --- | --- |
-| `A` | `crm` | the server's public IP, e.g. `203.0.113.10` | 1 Hour (the default) |
+| `CNAME` | `crm` | the value Vercel shows, e.g. `cname.vercel-dns.com` | 1 Hour (the default) |
 
 Type only `crm` in **Name**; GoDaddy adds `.luxesignaturerealestate.com` itself. Don't edit or delete the
-existing `@`, `www` or `MX` records: they run the website and email. If GoDaddy shows an existing `crm` record
-(rare), edit that one rather than adding a second. If the server also has an IPv6 address, add an `AAAA` record
-with Name `crm` as well.
+existing `@`, `www` or `MX` records: they run the website and email. If GoDaddy shows an existing `crm` record,
+edit that one rather than adding a second.
 
-**If you later move DNS to Cloudflare** (only needed for Cloudflare Access in step 7): Cloudflare copies the
-existing records when you add the site, then you change the nameservers in GoDaddy's **Nameservers → Change
-Nameservers → I'll use my own nameservers** to the two Cloudflare gives you. The domain stays registered at
-GoDaddy. In Cloudflare, keep the `crm` record **DNS only** (grey cloud) until step 3 has its certificate, then
-switch it to **Proxied** (orange cloud) and set SSL/TLS mode to **Full (strict)**.
-
-Check it from your computer after a few minutes:
+Back in Vercel, the domain turns to **Valid Configuration** within minutes to an hour, and Vercel issues and
+renews the HTTPS certificate by itself. Check from your computer:
 
 ```bash
 nslookup crm.luxesignaturerealestate.com
 ```
 
-It should answer with the server's IP. Changes can take up to an hour to reach everyone.
+## 4. Settings (Vercel environment variables)
 
-## 3. HTTPS in front of the app
-
-The app listens on `127.0.0.1:3000` only (docker-compose doesn't publish it to the internet). Put Caddy in front:
-it gets and renews a free certificate for the address by itself.
-
-On the server, install Caddy (`sudo apt install caddy` on Ubuntu 24.04, or see caddyserver.com) and replace
-`/etc/caddy/Caddyfile` with:
-
-```caddy
-crm.luxesignaturerealestate.com {
-	encode zstd gzip
-	reverse_proxy 127.0.0.1:3000
-	request_body {
-		max_size 20MB
-	}
-}
-```
-
-```bash
-sudo systemctl reload caddy
-curl -fsS https://crm.luxesignaturerealestate.com/api/health
-```
-
-The health check should answer with `{"status":"ok", …}`. If Caddy can't get a certificate, the DNS record from step 2
-isn't pointing at this server yet, or port 80 is closed.
-
-## 4. Settings for this address
-
-In `.env.production` (GO-LIVE.md section 3), use these values for the address, and `DATABASE_URL` from step 1a.
-Everything else is as in that section.
-
-```dotenv
-AUTH_URL=https://crm.luxesignaturerealestate.com
-PUBLIC_BASE_URL=https://crm.luxesignaturerealestate.com
-MAIL_FROM="Luxe Signature Real Estate <no-reply@luxesignaturerealestate.com>"
-VAPID_SUBJECT=mailto:it@luxesignaturerealestate.com
-# Only if staff sign in with Google Workspace:
-AUTH_GOOGLE_HD=luxesignaturerealestate.com
-# Must NOT be set in production (the development sign-in picker):
-# AUTH_DEV_LOGIN
-```
-
-Generate the secrets on the server, once, and keep copies in the company password manager:
+Generate the secrets once, on any computer with OpenSSL (macOS and Linux have it; on Windows use Git Bash), and
+keep copies in the company password manager:
 
 ```bash
 openssl rand -base64 33   # AUTH_SECRET
-openssl rand -base64 32   # DOCUMENT_ENCRYPTION_KEY (needed to read backups: store it outside the server)
+openssl rand -base64 32   # DOCUMENT_ENCRYPTION_KEY: without it, ID documents can't be read, even from backups
 openssl rand -hex 24      # FEED_TOKEN
 openssl rand -hex 24      # LEAD_WEBHOOK_TOKEN
-npm run push:keys         # VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY
+openssl rand -hex 32      # CRON_SECRET
+npx web-push generate-vapid-keys   # VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY
 ```
 
-Use `it@…` and `no-reply@…` addresses that exist (or change them to ones that do).
+| Name | Value |
+| --- | --- |
+| `DATABASE_URL` | Supabase transaction pooler string (step 1a) |
+| `MIGRATION_DATABASE_URL` | Supabase session pooler string (step 1a) |
+| `DATABASE_CA_CERT` | the whole text of the Supabase certificate (step 1a) |
+| `STORAGE_DRIVER` | `s3` |
+| `S3_ENDPOINT`, `S3_REGION` | from step 1b, e.g. `ap-south-1` |
+| `S3_BUCKET` | `lsre-files` |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from step 1b |
+| `AUTH_SECRET`, `DOCUMENT_ENCRYPTION_KEY`, `FEED_TOKEN`, `LEAD_WEBHOOK_TOKEN`, `CRON_SECRET` | generated above |
+| `AUTH_URL`, `PUBLIC_BASE_URL` | `https://crm.luxesignaturerealestate.com` |
+| `MAIL_FROM` | `Luxe Signature Real Estate <no-reply@luxesignaturerealestate.com>` |
+| `SMTP_URL` | your mail service (GO-LIVE.md section 3) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | generated above |
+| `VAPID_SUBJECT` | `mailto:it@luxesignaturerealestate.com` |
+| `AUTH_MICROSOFT_ENTRA_ID_*` and/or `AUTH_GOOGLE_*` | step 5 |
+| `AUTH_GOOGLE_HD` | `luxesignaturerealestate.com`, only with Google Workspace |
+| `ERROR_WEBHOOK_URL` | optional: a Teams or Slack incoming webhook for error alerts |
+
+Never set `AUTH_DEV_LOGIN` (the development sign-in picker) or `STORAGE_DIR` on Vercel. After changing a
+variable, redeploy (Deployments → the latest → **Redeploy**) for it to take effect. Use `it@…` and `no-reply@…`
+addresses that exist (or change them to ones that do).
 
 ## 5. Single sign-on for this address
 
@@ -203,48 +196,30 @@ Staff sign in with their work accounts. Register LSRE with whichever one the com
 Turn on multi-factor authentication for every staff account in Microsoft 365 or Google Workspace; LSRE relies
 on it.
 
-## 6. Start it and create the first administrator
+## 6. Create the first administrator
 
-On the server, in the folder with the code, `.env.production`, `supabase-ca.crt` and
-`docker-compose.supabase.yml`, with `PG_MAJOR` set to the project's version from step 1a:
+The database starts empty, with no users. In GitHub, open the repository's **Settings → Environments → New
+environment** `production`, and add these **secrets**: `MIGRATION_DATABASE_URL` and `DATABASE_CA_CERT` (the same
+values as in Vercel). Then **Actions → Create first administrator → Run workflow**, with **their exact work
+email** and full name.
 
-```bash
-export PG_MAJOR=17
-docker compose -f docker-compose.supabase.yml build
-docker compose -f docker-compose.supabase.yml run --rm migrate      # creates the tables in Supabase
-docker compose -f docker-compose.supabase.yml up -d app jobs
-curl -fsS http://127.0.0.1:3000/api/health
-```
-
-Wherever GO-LIVE.md says `docker compose …`, use `docker compose -f docker-compose.supabase.yml …`, and skip its
-`POSTGRES_PASSWORD` and `db` steps. Run the `migrate` line again after every upgrade.
-
-The database starts empty, with no users, so create the first administrator with **their exact work email**:
-
-```bash
-docker compose -f docker-compose.supabase.yml run --rm migrate node --import tsx scripts/create-admin.ts it@luxesignaturerealestate.com "Full Name"
-```
-
-(Without Docker: `npm run admin:create -- it@luxesignaturerealestate.com "Full Name"`.)
+(From a computer with the code instead: `MIGRATION_DATABASE_URL=… DATABASE_CA_CERT="$(cat supabase.crt)" npm run
+admin:create -- it@luxesignaturerealestate.com "Full Name"`.)
 
 That person opens https://crm.luxesignaturerealestate.com, signs in with Microsoft or Google, and adds everyone
 else in **Admin → Users** with their role and team. Anyone not in that list is turned away at sign-in, even with
 a valid company account.
 
-Do **not** run `npm run db:seed` on the live server: it loads demo people and data, and its `--reset` option
-empties the database.
+Do **not** run `npm run db:seed` against the live database: it loads demo people and data, and its `--reset`
+option empties the database.
 
-## 7. Optional: hide the sign-in page too
+## 7. Optional: keep outsiders off the sign-in page too
 
-With the steps above, outsiders can reach the sign-in page but can't get past it. If the company wants them not
-to reach anything at all, put one of these in front:
-
-- **Cloudflare Access** (free for up to 50 users; needs the domain's DNS moved from GoDaddy to Cloudflare as in
-  step 2, and the record proxied): add a
-  self-hosted application for `crm.luxesignaturerealestate.com` with a policy "emails ending in
-  `@luxesignaturerealestate.com`". Staff then confirm their email before they see LSRE.
-- **Office network only:** allow 443 only from the office's fixed IP (and a company VPN for people outside the
-  office). Simplest, but agents in the field then need the VPN on their phones.
+The sign-in already keeps everyone else out of the data. If the company also wants most of the internet not to
+reach the sign-in page, use a **Vercel Firewall** custom rule (Project → Firewall → Configure → New rule; check
+it is included in your plan), for example: **if** Country is not United Arab Emirates **and** Request path does
+not start with any of the open addresses below, **then** Deny. Staff abroad then need a VPN with a UAE address,
+so decide with the team first. Putting Cloudflare or another proxy in front of Vercel is not recommended.
 
 Either way, **leave these addresses open**, because people and systems outside the company use them:
 
@@ -255,9 +230,9 @@ Either way, **leave these addresses open**, because people and systems outside t
 | `/api/leads/inbound` | Website forms and ad platforms send leads (protected by `LEAD_WEBHOOK_TOKEN`) |
 | `/en/portal/*`, `/ar/portal/*`, `/api/portal/*`, `/api/auth/*` | Clients open the investor portal from their emailed sign-in link |
 | `/api/health` | Your uptime monitor |
+| `/api/cron/*` | Vercel Cron runs the background jobs (protected by `CRON_SECRET`) |
+| `/api/uploads` | Staff browsers ask where to upload (needs sign-in) |
 
-In Cloudflare Access, add a second application for these paths with the action **Bypass**. If you don't use the
-portal feeds, inbound leads or the investor portal, you can leave the matching addresses out.
 
 ## 8. Email from the domain
 
@@ -294,16 +269,63 @@ If the website has an enquiry form, its developer sends each enquiry to
 `Authorization: Bearer <LEAD_WEBHOOK_TOKEN>`, from the website's server, never from code in the visitor's
 browser (that would expose the token). The fields are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
-## 10. Check before telling staff
+## 10. Backups
+
+- **Supabase** keeps daily backups of the database for 7 days on Pro (Database → Backups); restore from there
+  for most problems. It does not back up the stored files.
+- **GitHub, nightly at 01:30 Dubai:** the `Backup` workflow saves an encrypted copy of the database for 30 days
+  (Actions → Backup → a run → Artifacts). Add the secret `BACKUP_PASSPHRASE` (a long random phrase, kept in the
+  password manager) to the `production` environment from step 6, and the variable `PG_MAJOR` (step 1a). It runs
+  once this code is on the `main` branch.
+- **Stored files (optional, recommended):** create a bucket with a second provider (e.g. Cloudflare R2 or
+  Backblaze B2) and add `BACKUP_S3_ENDPOINT`, `BACKUP_S3_REGION`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`
+  and `BACKUP_S3_SECRET_ACCESS_KEY`, plus the `S3_*` values from step 4, as `production` secrets. The nightly
+  workflow then copies every file there too.
+
+To restore a GitHub backup into an empty database:
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in lsre-<date>.tar.gz.enc -pass env:BACKUP_PASSPHRASE | tar -xz -C restore/
+DATABASE_URL=<empty database, session pooler> STORAGE_DIR=$(mktemp -d) ops/restore.sh restore/
+```
+
+## 11. Check before telling staff
 
 - [ ] `https://crm.luxesignaturerealestate.com` shows the LSRE sign-in page with a valid padlock
-- [ ] `http://crm.luxesignaturerealestate.com` (no s) redirects to https
 - [ ] The sign-in page shows only Microsoft and/or Google buttons: no list of demo users
 - [ ] The first administrator signs in; someone with a company account who isn't in Admin → Users is turned away
 - [ ] A personal Gmail or Outlook account is turned away
 - [ ] `https://crm.luxesignaturerealestate.com/robots.txt` shows `Disallow: /`
+- [ ] `https://crm.luxesignaturerealestate.com/api/health` answers `{"status":"ok", …}`
+- [ ] Upload a large listing photo (5–10 MB) and a passport scan; both show and download correctly
+- [ ] Vercel → Project → **Cron Jobs** lists both jobs, and their latest runs succeeded (Logs)
+- [ ] Supabase: the Data API is off, SSL is enforced, and the `lsre-files` bucket is not public
+- [ ] Vercel spend limit is set; preview deployments are protected
+- [ ] The `Backup` workflow has run once (Actions → Backup → Run workflow) and produced an artifact
 - [ ] The public website has no link to the CRM (menus, footer, sitemap.xml)
 - [ ] An investor-portal invite email arrives, isn't in spam, and its link opens the portal
-- [ ] Supabase: the Data API is off, SSL is enforced, and network restrictions allow only the server's IP
-- [ ] The first nightly backup appears in `./backups` (after 01:30 Dubai time) and is copied off the server
 - [ ] Then the rest of the checklist in GO-LIVE.md section 8
+
+## Appendix: your own server instead of Vercel
+
+LSRE also runs on one Linux server with Docker (GO-LIVE.md), with or without Supabase:
+
+- **With Supabase:** `docker-compose.supabase.yml`. Put the Supabase certificate next to it as
+  `supabase-ca.crt`; `DATABASE_URL` is the session pooler string followed by
+  `?sslmode=verify-full&sslrootcert=/run/certs/supabase-ca.crt`; set `PG_MAJOR` to the project's version. Files
+  stay on the server's disk (or set `STORAGE_DRIVER=s3` as above to use Supabase Storage).
+  `docker compose -f docker-compose.supabase.yml run --rm migrate`, then `… up -d app jobs`.
+- **All on the server:** `docker-compose.yml` (GO-LIVE.md section 2).
+
+Either way, point the GoDaddy record at the server with an `A` record (`crm` → the server's IP) instead of the
+CNAME, and put Caddy in front for HTTPS, with this `/etc/caddy/Caddyfile`:
+
+```caddy
+crm.luxesignaturerealestate.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+	request_body {
+		max_size 20MB
+	}
+}
+```
