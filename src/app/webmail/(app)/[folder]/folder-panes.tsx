@@ -240,7 +240,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
           <SearchBox className="[&_input]:border-zinc-200 [&_input]:bg-zinc-100" />
         </div>
         {/* List header, or the selection bar while emails are ticked */}
-        <div className="flex h-11 shrink-0 items-center gap-1 border-b border-zinc-200 ps-2 pe-3">
+        <div className="flex h-12 shrink-0 items-center gap-1 border-b border-zinc-200 ps-4 pe-3">
           <button
             type="button"
             role="checkbox"
@@ -248,7 +248,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
             aria-label="Select all"
             title="Select all"
             onClick={() => setTicked({ key, uids: allTicked ? new Set() : new Set(messages.map((m) => m.uid)) })}
-            className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-zinc-100"
+            className="me-2 grid size-9 shrink-0 place-items-center rounded-full hover:bg-zinc-100"
           >
             <span className={cn("grid size-4 place-items-center rounded border", allTicked || checked.size ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-400")}>
               {allTicked ? <Icon d={ICON.check} className="size-3" /> : checked.size ? <span className="h-0.5 w-2 bg-white" /> : null}
@@ -283,7 +283,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
             </>
           ) : (
             <>
-              <h1 className="min-w-0 flex-1 truncate ps-1 text-sm font-semibold">
+              <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">
                 {q ? `Results for “${q}”` : info?.name ?? "Mail"}
                 {current.data && current.data.total ? <span className="ms-2 font-normal text-zinc-500">{current.data.total}</span> : null}
               </h1>
@@ -399,7 +399,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
                             className={cn(
                               "grid size-9 place-items-center rounded-full text-xs font-semibold",
                               checked.size || isTicked ? "hidden" : "group-hover:hidden",
-                              m.seen ? "bg-zinc-100 text-zinc-600" : "bg-zinc-900 text-white",
+                              m.seen ? (isSel ? "bg-white text-zinc-600 ring-1 ring-zinc-200" : "bg-zinc-100 text-zinc-600") : "bg-zinc-900 text-white",
                             )}
                           >
                             {initials(who)}

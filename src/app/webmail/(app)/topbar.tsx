@@ -88,14 +88,14 @@ export function TopBar() {
           aria-label="Account"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="grid size-8 place-items-center rounded-full bg-white text-sm font-semibold text-zinc-900 ring-white/30 hover:ring-4"
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-zinc-900 ring-white/30 hover:ring-4"
         >
           {initials(email)}
         </button>
         {open ? (
           <div className="absolute end-0 top-10 z-30 w-64 rounded-lg border border-zinc-200 bg-white p-3 text-zinc-900 shadow-lg">
             <div className="flex items-center gap-3">
-              <span className="grid size-10 place-items-center rounded-full bg-zinc-900 text-sm font-semibold text-white">{initials(email)}</span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-zinc-900 text-sm font-semibold text-white">{initials(email)}</span>
               <span className="min-w-0 truncate text-sm" title={email}>
                 {email}
               </span>
