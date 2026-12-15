@@ -75,10 +75,15 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
             className="block h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
           />
         </div>
+        <label className="flex items-center gap-2.5 text-sm text-zinc-700">
+          <input type="checkbox" name="remember" value="1" defaultChecked className="size-4 rounded border-zinc-300 accent-zinc-900" />
+          Keep me signed in on this device
+        </label>
         <PendingButton className={`${buttonClass("primary")} h-11 w-full`} label="Sign in" pendingLabel="Signing in…" />
       </form>
       <p className="mt-5 text-center text-xs leading-5 text-zinc-500">
-        Same password as your email on phone or Outlook. Forgot it? Ask IT to reset it in cPanel.
+        Same password as your email on phone or Outlook. Forgot it? Ask IT to reset it in cPanel. On a shared
+        computer, untick “Keep me signed in” and sign out when you finish.
       </p>
     </div>
   );

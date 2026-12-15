@@ -8,11 +8,14 @@ import { cache } from "react";
 /**
  * The webmail session lives only in the person's browser: an HttpOnly cookie holding their address and mailbox
  * password, encrypted and signed with AES-256-GCM under a key derived from AUTH_SECRET. Nothing is stored on the
- * server, so a leak of the database reveals no mailbox password; signing out (or 12 hours) ends it.
+ * server, so a leak of the database reveals no mailbox password. Signing out ends it; otherwise it lasts 12 hours, or
+ * 30 days when the person ticks "Keep me signed in on this device". A password changed in cPanel ends it too: the
+ * mail server then refuses the old one and the app asks to sign in again.
  */
 
 export const MAIL_COOKIE = "lsre_mail";
 const SESSION_HOURS = 12;
+const REMEMBER_DAYS = 30;
 
 export type MailSession = { email: string; password: string; name: string };
 
@@ -56,8 +59,8 @@ export async function requireMailSession(): Promise<MailSession> {
   return session;
 }
 
-export async function startMailSession(session: MailSession) {
-  const exp = Date.now() + SESSION_HOURS * 3_600_000;
+export async function startMailSession(session: MailSession, remember = false) {
+  const exp = Date.now() + (remember ? REMEMBER_DAYS * 24 : SESSION_HOURS) * 3_600_000;
   (await cookies()).set(MAIL_COOKIE, seal({ ...session, exp }), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

@@ -341,7 +341,9 @@ sender you opened the email); reply, reply all, forward (with the original files
 up to 4 MB, delete, spam / not spam, mark unread, star.
 
 **Safety:** the password is checked by the mail server and never stored in the database; it is kept only
-inside an encrypted, httpOnly cookie on the person's own device for 12 hours, then they sign in again. After 8
+inside an encrypted, httpOnly cookie on the person’s own device: for 12 hours, or 30 days when they tick
+"Keep me signed in on this device" (ticked by default; untick it on shared computers). Changing the password in
+cPanel signs every device out. After 8
 wrong passwords for one address (or 30 from one network) sign-in pauses for 15 minutes. Emails are cleaned of
 scripts and shown in a sealed frame. On `email.` none of the CRM pages can be opened.
 

@@ -27,7 +27,7 @@ export async function mailLoginAction(formData: FormData) {
   const result = await mailLogin(email, str(formData, "password", 500), await clientIp());
   if (!result.ok) redirect(`${base}/login?error=${result.reason}&email=${encodeURIComponent(email.trim().toLowerCase())}`);
   const user = await getDb().selectFrom("users").select("fullName").where("email", "=", result.email).executeTakeFirst();
-  await startMailSession({ email: result.email, password: str(formData, "password", 500), name: user?.fullName ?? "" });
+  await startMailSession({ email: result.email, password: str(formData, "password", 500), name: user?.fullName ?? "" }, formData.get("remember") === "1");
   redirect(`${base}/`);
 }
 
