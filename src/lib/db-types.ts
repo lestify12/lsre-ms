@@ -703,6 +703,7 @@ export interface Listings {
 
 export interface MailOutbox {
   attempts: Generated<number>;
+  bodyHtml: string | null;
   bodyText: string;
   createdAt: Generated<Timestamp>;
   id: Generated<string>;

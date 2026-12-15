@@ -5,6 +5,7 @@ import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import { getDb } from "../db";
+import { signInCodeEmail } from "../email-html";
 import { enqueueMail, mailConfigured } from "../mail";
 
 /**
@@ -84,10 +85,20 @@ export async function requestStaffCode(emailInput: string, locale: Locale): Prom
         .values({ userId: user.id, codeHash: codeHash(user.id, code), expiresAt: new Date(Date.now() + EMAIL_CODE_MINUTES * 60_000) })
         .execute();
       const m = getMessages(locale).auth;
+      const vars = { name: user.fullName, code, minutes: EMAIL_CODE_MINUTES };
       await enqueueMail(trx, {
         to: email,
-        subject: m.codeMailSubject,
-        text: fmt(m.codeMailBody, { name: user.fullName, code, minutes: EMAIL_CODE_MINUTES }),
+        subject: fmt(m.codeMailSubject, vars),
+        text: fmt(m.codeMailBody, vars),
+        html: signInCodeEmail({
+          heading: m.codeMailHeading,
+          greeting: fmt(m.codeMailGreeting, vars),
+          intro: m.codeMailIntro,
+          code,
+          expiry: fmt(m.codeMailExpiry, vars),
+          footnote: m.codeMailIgnore,
+          rtl: locale === "ar",
+        }),
         purpose: "staff_login",
       });
     });

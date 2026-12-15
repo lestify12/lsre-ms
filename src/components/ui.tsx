@@ -175,18 +175,25 @@ export function Stat({
   const body = (
     <div
       className={cn(
-        "h-full rounded-xl border bg-white p-4",
+        "flex h-full flex-col rounded-xl border bg-white p-4",
         tone === "red" ? "border-rose-200" : tone === "amber" ? "border-amber-200" : "border-zinc-200",
         href && "transition-colors hover:border-zinc-400",
       )}
     >
-      <div className="text-xs text-zinc-500">{label}</div>
+      {/* Room for two lines of label in every tile, so values line up across a row even when a label wraps. */}
+      <div className="line-clamp-2 min-h-8 text-xs leading-4 text-zinc-500">{label}</div>
       <div className="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 tabular-nums">{value}</div>
       {delta ? <Delta {...delta} /> : null}
       {note ? <div className="mt-1.5 text-xs text-zinc-500">{note}</div> : null}
     </div>
   );
-  return href ? <Link href={href}>{body}</Link> : body;
+  return href ? (
+    <Link href={href} className="block h-full">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
 }
 
 export function Delta({ text, direction }: { text: ReactNode; direction: "up" | "down" | "flat" }) {
@@ -211,7 +218,7 @@ export function Delta({ text, direction }: { text: ReactNode; direction: "up" | 
 /** A titled group of stats on a light panel, as in a KPI header. */
 export function StatGroup({ title, hint, children, className }: { title: ReactNode; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-2xl border border-zinc-200 bg-zinc-50 p-1.5", className)}>
+    <section className={cn("flex flex-col rounded-2xl border border-zinc-200 bg-zinc-50 p-1.5", className)}>
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-2.5">
         <h2 className="text-sm font-semibold text-zinc-900">{title}</h2>
         {hint ? (
@@ -220,7 +227,7 @@ export function StatGroup({ title, hint, children, className }: { title: ReactNo
           </span>
         ) : null}
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1.5">{children}</div>
+      <div className="grid flex-1 grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1.5">{children}</div>
     </section>
   );
 }

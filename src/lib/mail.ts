@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { sql } from "kysely";
 import { getDb, type Trx } from "./db";
+import { textEmailHtml } from "./email-html";
 
 /**
  * Outgoing mail goes through the mail_outbox table: it is written in the same transaction as the change
@@ -9,12 +10,13 @@ import { getDb, type Trx } from "./db";
  * smtps://user:pass@host:465) and MAIL_FROM to send for real. Without them, development prints each message to the server log; production leaves it queued.
  */
 
-export type OutgoingMail = { to: string; subject: string; text: string; purpose: string };
+/** `html` is optional: without it, the text is sent in the standard layout too (see email-html.ts). */
+export type OutgoingMail = { to: string; subject: string; text: string; html?: string; purpose: string };
 
 export async function enqueueMail(trx: Trx, mail: OutgoingMail) {
   await trx
     .insertInto("mailOutbox")
-    .values({ toEmail: mail.to, subject: mail.subject, bodyText: mail.text, purpose: mail.purpose })
+    .values({ toEmail: mail.to, subject: mail.subject, bodyText: mail.text, bodyHtml: mail.html ?? null, purpose: mail.purpose })
     .execute();
 }
 
@@ -73,7 +75,13 @@ export async function sendPendingMail(limit = 20): Promise<{ sent: number; faile
         if (!row) return null;
         try {
           if (transport) {
-            await transport.sendMail({ from: process.env.MAIL_FROM, to: row.toEmail, subject: row.subject, text: row.bodyText });
+            await transport.sendMail({
+              from: process.env.MAIL_FROM,
+              to: row.toEmail,
+              subject: row.subject,
+              text: row.bodyText,
+              html: row.bodyHtml ?? textEmailHtml(row.subject, row.bodyText),
+            });
           } else {
             console.info(`[mail] to=${row.toEmail} subject=${JSON.stringify(row.subject)}\n${row.bodyText}`);
           }
