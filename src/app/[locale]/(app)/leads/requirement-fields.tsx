@@ -38,7 +38,7 @@ export function RequirementFields({
         <NumberField name="bedroomsMax" label={m.leads.bedroomsMax} defaultValue={r.bedroomsMax ?? ""} />
       </FieldGrid>
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-slate-700">{m.leads.propertyTypes}</legend>
+        <legend className="mb-1 text-sm font-medium text-zinc-700">{m.leads.propertyTypes}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-2">
           {RESIDENTIAL.map((t) => (
             <CheckboxField key={t} name="propertyTypes" value={t} label={m.enums.propertyType[t]} defaultChecked={r.propertyTypes?.includes(t)} />

@@ -23,6 +23,12 @@ export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
 
 export type AuditAction = "delete" | "export" | "insert" | "login" | "update" | "view_sensitive";
 
+export type CampaignObjective = "brand_awareness" | "lead_generation" | "property_promotion" | "website_traffic" | "whatsapp_inquiries";
+
+export type CampaignPlatform = "facebook" | "instagram" | "instagram_facebook" | "whatsapp";
+
+export type CampaignStatus = "active" | "approved" | "completed" | "draft" | "paused" | "pending_approval" | "rejected";
+
 export type CddLevel = "enhanced" | "simplified" | "standard";
 
 export type CommissionPayer = "buyer" | "co_broker" | "developer" | "seller";
@@ -30,6 +36,8 @@ export type CommissionPayer = "buyer" | "co_broker" | "developer" | "seller";
 export type CommissionStatus = "eligible" | "expected" | "invoiced" | "received" | "written_off";
 
 export type ContactKind = "company" | "individual";
+
+export type ConversationStatus = "closed" | "open";
 
 export type DealPartyRole = "buyer" | "buyer_representative" | "developer" | "seller" | "seller_representative";
 
@@ -46,6 +54,10 @@ export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
 export type IdDocType = "emirates_id" | "other" | "passport" | "residence_visa" | "trade_licence";
 
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
+
+export type IntegrationProvider = "facebook_graph" | "facebook_lead_ads" | "instagram_graph" | "instagram_messaging" | "meta_marketing" | "whatsapp_cloud";
+
+export type IntegrationStatus = "connected" | "connection_error" | "not_connected" | "pending_configuration";
 
 export type InventoryStatus = "available" | "booked" | "on_hold" | "reserved" | "sold" | "withdrawn";
 
@@ -75,7 +87,21 @@ export type LeadType = "investor" | "offplan_buyer" | "secondary_buyer" | "secon
 
 export type ListingStatus = "active" | "draft" | "expired" | "sold" | "under_offer" | "withdrawn";
 
+export type MarketingApprovalKind = "budget_change" | "campaign" | "post";
+
+export type MarketingApprovalStatus = "approved" | "cancelled" | "changes_requested" | "pending" | "rejected";
+
+export type MarketingLeadStatus = "contacted" | "converted" | "follow_up" | "lost" | "negotiation" | "new" | "qualified" | "viewing_scheduled";
+
+export type MarketingPriority = "high" | "low" | "medium" | "urgent";
+
+export type MessageDelivery = "delivered" | "failed" | "read" | "received" | "sent" | "simulated";
+
+export type MessageDirection = "inbound" | "outbound";
+
 export type MilestoneTrigger = "construction_percent" | "fixed_date" | "months_after_booking" | "months_after_handover" | "on_booking" | "on_handover";
+
+export type NotificationKind = "approval_decided" | "approval_waiting" | "id_expiring" | "lead_assigned" | "payment_overdue" | "permit_expiring" | "task_due";
 
 export type Numeric = ColumnType<string, number | string, number | string>;
 
@@ -91,11 +117,15 @@ export type PayoutStatus = "approved" | "cancelled" | "not_payable" | "paid" | "
 
 export type Portal = "bayut" | "dubizzle" | "property_finder" | "website";
 
+export type PostStatus = "approved" | "draft" | "failed" | "pending_approval" | "published" | "rejected" | "scheduled";
+
 export type ProjectStatus = "cancelled" | "completed" | "launched" | "on_hold" | "pre_launch" | "under_construction";
 
 export type PropertyType = "apartment" | "duplex" | "office" | "other" | "penthouse" | "plot" | "retail" | "townhouse" | "villa" | "warehouse";
 
 export type PublicationStatus = "error" | "pending" | "published" | "unpublished";
+
+export type PurchaseTimeline = "browsing" | "immediately" | "within_12_months" | "within_3_months" | "within_6_months";
 
 export type ReraForm = "form_a" | "form_b" | "form_f" | "form_i";
 
@@ -103,13 +133,15 @@ export type RiskRating = "high" | "low" | "medium";
 
 export type ScreeningResult = "clear" | "confirmed_match" | "potential_match";
 
+export type SocialPlatform = "facebook" | "instagram" | "whatsapp";
+
 export type SplitBeneficiary = "agent" | "co_broker" | "company" | "lead_source" | "listing_agent" | "manager" | "referrer";
 
 export type TenureType = "freehold" | "leasehold";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
-export type UserRole = "admin" | "agent" | "compliance" | "finance" | "listing_coordinator" | "management" | "sales_manager";
+export type UserRole = "admin" | "agent" | "compliance" | "finance" | "listing_coordinator" | "management" | "marketing_agent" | "marketing_manager" | "sales_manager";
 
 export interface Activities {
   body: string | null;
@@ -127,6 +159,18 @@ export interface Activities {
   userId: string;
 }
 
+export interface AgentAssignments {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  id: Generated<string>;
+  isActive: Generated<boolean>;
+  lastAssignedAt: Timestamp | null;
+  platform: SocialPlatform;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+  userId: string;
+}
+
 export interface AmlReports {
   contactId: string | null;
   createdAt: Generated<Timestamp>;
@@ -139,6 +183,15 @@ export interface AmlReports {
   submittedAt: Timestamp | null;
   submittedBy: string | null;
   triggerPaymentId: string | null;
+}
+
+export interface ApprovalHistory {
+  action: string;
+  actorId: string;
+  approvalId: string;
+  comment: string | null;
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
 }
 
 export interface Approvals {
@@ -176,6 +229,24 @@ export interface Buildings {
   id: Generated<string>;
   name: string;
   nameAr: string | null;
+}
+
+export interface CampaignAnalytics {
+  campaignId: string;
+  clicks: Generated<number>;
+  commission: Generated<Numeric>;
+  createdAt: Generated<Timestamp>;
+  day: string;
+  dealsWon: Generated<number>;
+  id: Generated<string>;
+  impressions: Generated<number>;
+  isDemo: Generated<boolean>;
+  leads: Generated<number>;
+  platform: SocialPlatform;
+  reach: Generated<number>;
+  spend: Generated<Numeric>;
+  syncedAt: Timestamp | null;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface ClientLoginTokens {
@@ -312,6 +383,20 @@ export interface Contacts {
   trn: string | null;
   updatedAt: Generated<Timestamp>;
   whatsappPhone: string | null;
+}
+
+export interface ContentSchedules {
+  attemptedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  error: string | null;
+  externalPostId: string | null;
+  id: Generated<string>;
+  platform: SocialPlatform;
+  postId: string;
+  scheduledAt: Timestamp;
+  simulated: Generated<boolean>;
+  status: Generated<string>;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface DataExports {
@@ -455,6 +540,18 @@ export interface FeeRules {
   valueText: string | null;
 }
 
+export interface InternalNotes {
+  body: string;
+  createdAt: Generated<Timestamp>;
+  createdBy: string;
+  deletedAt: Timestamp | null;
+  entityId: string;
+  entityType: string;
+  id: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+}
+
 export interface InvoiceLines {
   description: string;
   id: Generated<string>;
@@ -544,6 +641,16 @@ export interface Leads {
   wantsReady: boolean | null;
 }
 
+export interface LeadSources {
+  code: string;
+  createdAt: Generated<Timestamp>;
+  crmSource: LeadSource;
+  isIntegration: Generated<boolean>;
+  platform: SocialPlatform | null;
+  sortOrder: Generated<number>;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface ListingMedia {
   createdAt: Generated<Timestamp>;
   id: Generated<string>;
@@ -606,6 +713,178 @@ export interface MailOutbox {
   toEmail: string;
 }
 
+export interface MarketingActivities {
+  action: string;
+  actorId: string | null;
+  createdAt: Generated<Timestamp>;
+  details: Generated<Json>;
+  entityId: string;
+  entityType: string;
+  id: Generated<string>;
+}
+
+export interface MarketingApprovals {
+  campaignId: string | null;
+  createdAt: Generated<Timestamp>;
+  decidedAt: Timestamp | null;
+  decidedBy: string | null;
+  decisionComment: string | null;
+  id: Generated<string>;
+  kind: MarketingApprovalKind;
+  payload: Generated<Json>;
+  postId: string | null;
+  requestedAt: Generated<Timestamp>;
+  requestedBy: string;
+  requestNote: string | null;
+  status: Generated<MarketingApprovalStatus>;
+  summary: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface MarketingCampaigns {
+  activatedAt: Timestamp | null;
+  approvedAt: Timestamp | null;
+  approvedBy: string | null;
+  audience: string | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: string;
+  dailyBudget: Numeric;
+  deletedAt: Timestamp | null;
+  endDate: string;
+  externalAdsetId: string | null;
+  externalCampaignId: string | null;
+  id: Generated<string>;
+  lastSyncedAt: Timestamp | null;
+  listingId: string | null;
+  name: string;
+  objective: CampaignObjective;
+  platform: CampaignPlatform;
+  projectId: string | null;
+  reference: string;
+  startDate: string;
+  status: Generated<CampaignStatus>;
+  targetProperty: string | null;
+  totalBudget: Numeric;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+}
+
+export interface MarketingLeadAssignments {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  fromUserId: string | null;
+  id: Generated<string>;
+  marketingLeadId: string;
+  reason: string;
+  toUserId: string | null;
+}
+
+export interface MarketingLeads {
+  assignedUserId: string | null;
+  bedrooms: number | null;
+  budgetMax: Numeric | null;
+  budgetMin: Numeric | null;
+  campaignId: string | null;
+  convertedAt: Timestamp | null;
+  convertedLeadId: string | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  deletedAt: Timestamp | null;
+  email: string | null;
+  externalFormId: string | null;
+  externalLeadId: string | null;
+  facebookProfile: string | null;
+  followUpNote: string | null;
+  fullName: string;
+  id: Generated<string>;
+  instagramUsername: string | null;
+  interestedProperty: string | null;
+  isDemo: Generated<boolean>;
+  lastContactAt: Timestamp | null;
+  listingId: string | null;
+  lostReason: string | null;
+  nextFollowUpAt: Timestamp | null;
+  phone: string | null;
+  priority: Generated<MarketingPriority>;
+  projectId: string | null;
+  propertyLocation: string | null;
+  reference: string;
+  source: string;
+  status: Generated<MarketingLeadStatus>;
+  syncedAt: Timestamp | null;
+  timeline: PurchaseTimeline | null;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+  webhookEventId: string | null;
+}
+
+export interface MarketingPosts {
+  approvedAt: Timestamp | null;
+  approvedBy: string | null;
+  campaignId: string | null;
+  caption: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  createdBy: string;
+  deletedAt: Timestamp | null;
+  failureReason: string | null;
+  hashtags: Generated<string[]>;
+  id: Generated<string>;
+  platforms: string[];
+  publishedAt: Timestamp | null;
+  scheduledAt: Timestamp | null;
+  status: Generated<PostStatus>;
+  title: string;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+}
+
+export interface MarketingSettings {
+  autoAssignConversations: Generated<boolean>;
+  id: Generated<number>;
+  managersApprovePosts: Generated<boolean>;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+}
+
+export interface MarketingTagLinks {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  entityId: string;
+  entityType: string;
+  tagId: string;
+}
+
+export interface MarketingTags {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  deletedAt: Timestamp | null;
+  id: Generated<string>;
+  name: string;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+}
+
+export interface Notifications {
+  createdAt: Generated<Timestamp>;
+  dedupeKey: string;
+  id: Generated<string>;
+  kind: NotificationKind;
+  link: string | null;
+  params: Generated<Json>;
+  pushAttempts: Generated<number>;
+  pushedAt: Timestamp | null;
+  pushPending: Generated<boolean>;
+  readAt: Timestamp | null;
+  userId: string;
+}
+
+export interface NotificationSettings {
+  email: boolean;
+  kind: NotificationKind;
+  push: boolean;
+  userId: string;
+}
+
 export interface PaymentPlanMilestones {
   id: Generated<string>;
   label: string;
@@ -634,6 +913,19 @@ export interface PayoutBatches {
   paidBy: string | null;
   paymentReference: string | null;
   periodLabel: string;
+}
+
+export interface PostMedia {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  description: string | null;
+  externalMediaId: string | null;
+  id: Generated<string>;
+  kind: string;
+  mimeType: string | null;
+  postId: string;
+  sortOrder: Generated<number>;
+  storageKey: string | null;
 }
 
 export interface ProjectCommissionRules {
@@ -707,6 +999,89 @@ export interface PropertyOwners {
   sharePct: Generated<Numeric>;
 }
 
+export interface PushSubscriptions {
+  auth: string;
+  createdAt: Generated<Timestamp>;
+  endpoint: string;
+  id: Generated<string>;
+  lastSuccessAt: Timestamp | null;
+  p256dh: string;
+  userAgent: string | null;
+  userId: string;
+}
+
+export interface SocialAccounts {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  displayName: string | null;
+  externalAccountId: string | null;
+  id: Generated<string>;
+  lastCheckedAt: Timestamp | null;
+  lastSyncedAt: Timestamp | null;
+  platform: SocialPlatform | null;
+  provider: IntegrationProvider;
+  settings: Generated<Json>;
+  status: Generated<IntegrationStatus>;
+  statusDetail: string | null;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+  webhookVerifiedAt: Timestamp | null;
+}
+
+export interface SocialContacts {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  deletedAt: Timestamp | null;
+  displayName: string;
+  externalUserId: string | null;
+  id: Generated<string>;
+  isDemo: Generated<boolean>;
+  marketingLeadId: string | null;
+  phone: string | null;
+  phoneVerified: Generated<boolean>;
+  platform: SocialPlatform;
+  profileUrl: string | null;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+  username: string | null;
+}
+
+export interface SocialConversations {
+  assignedUserId: string | null;
+  closedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  deletedAt: Timestamp | null;
+  externalThreadId: string | null;
+  id: Generated<string>;
+  isDemo: Generated<boolean>;
+  lastInboundAt: Timestamp | null;
+  lastMessageAt: Timestamp | null;
+  lastMessagePreview: string | null;
+  lastSyncedAt: Timestamp | null;
+  platform: SocialPlatform;
+  socialAccountId: string | null;
+  socialContactId: string;
+  status: Generated<ConversationStatus>;
+  unreadCount: Generated<number>;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+}
+
+export interface SocialMessages {
+  body: string;
+  conversationId: string;
+  createdAt: Generated<Timestamp>;
+  delivery: MessageDelivery;
+  direction: MessageDirection;
+  error: string | null;
+  externalMessageId: string | null;
+  id: Generated<string>;
+  sentAt: Generated<Timestamp>;
+  sentBy: string | null;
+  webhookEventId: string | null;
+}
+
 export interface Teams {
   createdAt: Generated<Timestamp>;
   id: Generated<string>;
@@ -727,6 +1102,7 @@ export interface Users {
   isActive: Generated<boolean>;
   languages: Generated<string[]>;
   lastLeadAssignedAt: Timestamp | null;
+  locale: Generated<string>;
   phone: string | null;
   role: UserRole;
   ssoSubject: string | null;
@@ -735,10 +1111,13 @@ export interface Users {
 
 export interface DB {
   activities: Activities;
+  agentAssignments: AgentAssignments;
   amlReports: AmlReports;
+  approvalHistory: ApprovalHistory;
   approvals: Approvals;
   auditLog: AuditLog;
   buildings: Buildings;
+  campaignAnalytics: CampaignAnalytics;
   clientLoginTokens: ClientLoginTokens;
   clientPortalAccess: ClientPortalAccess;
   clientSessions: ClientSessions;
@@ -751,6 +1130,7 @@ export interface DB {
   companyBeneficialOwners: CompanyBeneficialOwners;
   contactIdentityDocuments: ContactIdentityDocuments;
   contacts: Contacts;
+  contentSchedules: ContentSchedules;
   dataExports: DataExports;
   dealAgents: DealAgents;
   dealChecklistItems: DealChecklistItems;
@@ -762,24 +1142,43 @@ export interface DB {
   developers: Developers;
   documents: Documents;
   feeRules: FeeRules;
+  internalNotes: InternalNotes;
   invoiceLines: InvoiceLines;
   invoices: Invoices;
   kycChecks: KycChecks;
   leadAssignments: LeadAssignments;
   leads: Leads;
+  leadSources: LeadSources;
   listingMedia: ListingMedia;
   listingPriceHistory: ListingPriceHistory;
   listingPublications: ListingPublications;
   listings: Listings;
   mailOutbox: MailOutbox;
+  marketingActivities: MarketingActivities;
+  marketingApprovals: MarketingApprovals;
+  marketingCampaigns: MarketingCampaigns;
+  marketingLeadAssignments: MarketingLeadAssignments;
+  marketingLeads: MarketingLeads;
+  marketingPosts: MarketingPosts;
+  marketingSettings: MarketingSettings;
+  marketingTagLinks: MarketingTagLinks;
+  marketingTags: MarketingTags;
+  notifications: Notifications;
+  notificationSettings: NotificationSettings;
   paymentPlanMilestones: PaymentPlanMilestones;
   paymentPlans: PaymentPlans;
   payoutBatches: PayoutBatches;
+  postMedia: PostMedia;
   projectCommissionRules: ProjectCommissionRules;
   projects: Projects;
   projectUnits: ProjectUnits;
   properties: Properties;
   propertyOwners: PropertyOwners;
+  pushSubscriptions: PushSubscriptions;
+  socialAccounts: SocialAccounts;
+  socialContacts: SocialContacts;
+  socialConversations: SocialConversations;
+  socialMessages: SocialMessages;
   teams: Teams;
   users: Users;
 }

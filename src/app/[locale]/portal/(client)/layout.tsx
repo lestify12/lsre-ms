@@ -27,10 +27,10 @@ async function Account() {
   const { locale, m } = await getI18n();
   return (
     <span className="flex items-center gap-3">
-      <span className="hidden text-slate-700 sm:inline">{client.fullName}</span>
+      <span className="hidden text-zinc-700 sm:inline">{client.fullName}</span>
       <form action={portalSignOutAction}>
         <input type="hidden" name="locale" value={locale} />
-        <button type="submit" className="text-slate-600 hover:text-slate-900 hover:underline">
+        <button type="submit" className="text-zinc-600 hover:text-zinc-900 hover:underline">
           {m.nav.signOut}
         </button>
       </form>

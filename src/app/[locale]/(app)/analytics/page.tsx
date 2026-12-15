@@ -47,10 +47,10 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/[local
     <>
       <PageHeader title={m.analytics.title} subtitle={m.analytics.subtitle} />
       {teams.length > 0 ? (
-        <form className="mb-6 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+        <form className="mb-6 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 text-sm">
           <label className="grid gap-1">
-            <span className="text-xs font-medium text-slate-600">{m.reports.team}</span>
-            <select name="team" defaultValue={scope.teamId ?? ""} className="h-9 rounded-md border border-slate-300 px-2">
+            <span className="text-xs font-medium text-zinc-600">{m.reports.team}</span>
+            <select name="team" defaultValue={scope.teamId ?? ""} className="h-9 rounded-md border border-zinc-300 px-2">
               <option value="">{m.common.all}</option>
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -59,7 +59,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/[local
               ))}
             </select>
           </label>
-          <button type="submit" className="h-9 rounded-md border border-slate-300 bg-white px-3 font-medium text-slate-700 hover:bg-slate-50">
+          <button type="submit" className="h-9 rounded-md border border-zinc-300 bg-white px-3 font-medium text-zinc-700 hover:bg-zinc-50">
             {m.common.filter}
           </button>
         </form>
@@ -111,9 +111,9 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/[local
             <dl className="grid grid-cols-2 gap-4">
               {closing.map((c) => (
                 <div key={c.dealType}>
-                  <dt className="text-xs text-slate-500">{m.enums.dealType[c.dealType as keyof typeof m.enums.dealType]}</dt>
-                  <dd className="text-2xl font-semibold text-slate-900">{fmt(m.analytics.days, { n: c.medianDays ?? "—" })}</dd>
-                  <dd className="text-xs text-slate-500">{fmt(m.analytics.fromDeals, { n: c.deals })}</dd>
+                  <dt className="text-xs text-zinc-500">{m.enums.dealType[c.dealType as keyof typeof m.enums.dealType]}</dt>
+                  <dd className="text-2xl font-semibold text-zinc-900">{fmt(m.analytics.days, { n: c.medianDays ?? "—" })}</dd>
+                  <dd className="text-xs text-zinc-500">{fmt(m.analytics.fromDeals, { n: c.deals })}</dd>
                 </div>
               ))}
             </dl>
@@ -164,7 +164,7 @@ function Panel({ title, hint, wide, children }: { title: string; hint?: string; 
   return (
     <div className={wide ? "xl:col-span-2" : undefined}>
       <Card title={title}>
-        {hint ? <p className="mb-3 text-xs text-slate-500">{hint}</p> : null}
+        {hint ? <p className="mb-3 text-xs text-zinc-500">{hint}</p> : null}
         {children}
       </Card>
     </div>
@@ -174,8 +174,8 @@ function Panel({ title, hint, wide, children }: { title: string; hint?: string; 
 function Figure({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-900">{value}</dd>
+      <dt className="text-xs text-zinc-500">{label}</dt>
+      <dd className="font-medium text-zinc-900">{value}</dd>
     </div>
   );
 }

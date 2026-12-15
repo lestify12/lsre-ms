@@ -7,7 +7,7 @@ import { formAction } from "@/lib/actions";
 import { createUser, saveCompany, saveTeam, saveTier, setFeeRule, setUserActive, updateUser } from "@/lib/services/admin";
 import { checkbox, date, email, id, num, oneOf, optDate, optId, optText, pct, text } from "@/lib/validation";
 
-const roles = ["admin", "management", "sales_manager", "agent", "listing_coordinator", "finance", "compliance"] as const;
+const roles = ["admin", "management", "sales_manager", "agent", "listing_coordinator", "finance", "compliance", "marketing_manager", "marketing_agent"] as const;
 
 const userFields = {
   email: email(),

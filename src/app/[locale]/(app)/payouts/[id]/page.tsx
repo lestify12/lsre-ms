@@ -28,7 +28,7 @@ export default async function PayoutBatchPage({ params }: PageProps<"/[locale]/p
         subtitle={`${batch.createdByName ?? ""} · ${formatDateTime(batch.createdAt, locale)}`}
         actions={
           batch.lines.length > 0 ? (
-            <a href={`/api/payouts/${batch.id}`} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <a href={`/api/payouts/${batch.id}`} className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
               {m.payouts.downloadStatement}
             </a>
           ) : null
@@ -60,8 +60,8 @@ export default async function PayoutBatchPage({ params }: PageProps<"/[locale]/p
                 <tbody>
                   {batch.lines.map((l) => (
                     <tr key={l.id}>
-                      <Td>{l.beneficiaryName} <span className="text-xs text-slate-500">({m.enums.splitBeneficiary[l.beneficiary]})</span></Td>
-                      <Td><Link href={`/${locale}/deals/${l.dealId}`} className="text-teal-700 hover:underline" dir="ltr">{l.dealReference}</Link></Td>
+                      <Td>{l.beneficiaryName} <span className="text-xs text-zinc-500">({m.enums.splitBeneficiary[l.beneficiary]})</span></Td>
+                      <Td><Link href={`/${locale}/deals/${l.dealId}`} className="text-brand-700 hover:underline" dir="ltr">{l.dealReference}</Link></Td>
                       <Td className="text-end">{formatPct(l.sharePct, locale)}</Td>
                       <Td className="text-end">{formatAed(l.amount, locale)}</Td>
                       <Td>{m.enums.payoutStatus[l.payoutStatus]}</Td>
@@ -78,7 +78,7 @@ export default async function PayoutBatchPage({ params }: PageProps<"/[locale]/p
               {totals.map((t) => (
                 <li key={t.name} className="flex justify-between gap-2"><span>{t.name}</span><span>{formatAed(t.total, locale)}</span></li>
               ))}
-              <li className="flex justify-between gap-2 border-t border-slate-100 pt-1 font-medium"><span>{m.payouts.total}</span><span>{formatAed(grand, locale)}</span></li>
+              <li className="flex justify-between gap-2 border-t border-zinc-100 pt-1 font-medium"><span>{m.payouts.total}</span><span>{formatAed(grand, locale)}</span></li>
             </ul>
           </Card>
           <Card title={m.common.details}>
@@ -91,7 +91,7 @@ export default async function PayoutBatchPage({ params }: PageProps<"/[locale]/p
               ]}
             />
             {batch.status === "approved" && can(user, "managePayouts") ? (
-              <div className="mt-4 border-t border-slate-100 pt-4">
+              <div className="mt-4 border-t border-zinc-100 pt-4">
                 <ActionForm action={markBatchPaidAction} submitLabel={m.payouts.markPaid} confirm={m.payouts.markPaidConfirm}>
                   <input type="hidden" name="batchId" value={batch.id} />
                   <TextField name="paymentReference" label={m.payouts.paymentReference} />

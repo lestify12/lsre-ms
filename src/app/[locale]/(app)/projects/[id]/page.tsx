@@ -66,7 +66,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                 <Link
                   key={s ?? "all"}
                   href={s ? `${base}?status=${s}` : base}
-                  className={cn("rounded-md px-2.5 py-1", s === status ? "bg-teal-50 font-medium text-teal-800" : "text-slate-600 hover:bg-slate-100")}
+                  className={cn("rounded-md px-2.5 py-1", s === status ? "bg-brand-50 font-medium text-brand-800" : "text-zinc-600 hover:bg-zinc-100")}
                 >
                   {s ? m.enums.inventoryStatus[s] : m.common.all}
                 </Link>
@@ -96,12 +96,12 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                         {u.bedrooms !== null ? ` · ${u.bedrooms === 0 ? m.listings.studio : `${u.bedrooms} ${m.listings.br}`}` : ""}
                       </Td>
                       <Td>{u.sizeSqft ? formatNumber(u.sizeSqft, locale) : "—"}</Td>
-                      <Td>{u.floor ?? "—"}{u.view ? <span className="block text-xs text-slate-500">{u.view}</span> : null}</Td>
+                      <Td>{u.floor ?? "—"}{u.view ? <span className="block text-xs text-zinc-500">{u.view}</span> : null}</Td>
                       <Td>{formatAed(u.price, locale)}</Td>
                       <Td>
                         <Badge tone={inventoryTone(u.status)}>{m.enums.inventoryStatus[u.status]}</Badge>
                         {u.status === "on_hold" && u.holdUntil ? (
-                          <span className="block text-xs text-slate-500">{fmt(m.projects.holdUntil, { date: formatDateTime(u.holdUntil, locale) })}</span>
+                          <span className="block text-xs text-zinc-500">{fmt(m.projects.holdUntil, { date: formatDateTime(u.holdUntil, locale) })}</span>
                         ) : null}
                       </Td>
                       <Td>
@@ -148,8 +148,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                     <NumberField name="price" label={m.projects.price} required />
                   </FieldGrid>
                 </ActionForm>
-                <details className="rounded-md border border-slate-200 p-3">
-                  <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.projects.importUnits}</summary>
+                <details className="rounded-md border border-zinc-200 p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.projects.importUnits}</summary>
                   <div className="mt-3">
                     <ActionForm action={importUnitsAction} submitLabel={m.projects.importButton} resetOnSuccess>
                       <input type="hidden" name="projectId" value={id} />
@@ -168,9 +168,9 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             ) : (
               <div className="space-y-4">
                 {plans.map((p) => (
-                  <div key={p.id} className={cn("rounded-md border border-slate-200 p-3", !p.isActive && "opacity-60")}>
+                  <div key={p.id} className={cn("rounded-md border border-zinc-200 p-3", !p.isActive && "opacity-60")}>
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <h3 className="font-medium text-slate-900">
+                      <h3 className="font-medium text-zinc-900">
                         {p.name} {!p.isActive ? <Badge>{m.projects.inactive}</Badge> : null}
                       </h3>
                       {canManage ? (
@@ -185,7 +185,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                         <li key={ms.id} className="flex justify-between gap-2">
                           <span>
                             {ms.seq}. {ms.label}
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-zinc-500">
                               {" · "}
                               {m.enums.milestoneTrigger[ms.trigger]}
                               {ms.triggerDate ? ` ${formatDay(ms.triggerDate, locale)}` : ""}
@@ -202,27 +202,27 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               </div>
             )}
             {canManage ? (
-              <details className="mt-4 rounded-md border border-slate-200 p-3">
-                <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.projects.newPlan}</summary>
+              <details className="mt-4 rounded-md border border-zinc-200 p-3">
+                <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.projects.newPlan}</summary>
                 <div className="mt-3">
                   <ActionForm action={createPaymentPlanAction} submitLabel={m.common.create} resetOnSuccess successMessage={m.common.saved}>
                     <input type="hidden" name="projectId" value={id} />
                     <TextField name="name" label={m.projects.planName} required placeholder="60/40" />
-                    <p className="text-xs text-slate-500">{m.projects.milestonesHint}</p>
+                    <p className="text-xs text-zinc-500">{m.projects.milestonesHint}</p>
                     <div className="space-y-2">
                       {Array.from({ length: MILESTONE_ROWS }, (_, i) => (
                         <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-                          <input name="mLabel" aria-label={m.projects.label} placeholder={`${m.projects.label} ${i + 1}`} className="h-9 rounded-md border border-slate-300 px-2 text-sm sm:col-span-2" />
-                          <input name="mPercent" aria-label="%" placeholder="%" inputMode="decimal" dir="ltr" className="h-9 rounded-md border border-slate-300 px-2 text-sm" />
-                          <select name="mTrigger" aria-label={m.projects.trigger} defaultValue={i === 0 ? "on_booking" : "months_after_booking"} className="h-9 rounded-md border border-slate-300 px-1 text-sm">
+                          <input name="mLabel" aria-label={m.projects.label} placeholder={`${m.projects.label} ${i + 1}`} className="h-9 rounded-md border border-zinc-300 px-2 text-sm sm:col-span-2" />
+                          <input name="mPercent" aria-label="%" placeholder="%" inputMode="decimal" dir="ltr" className="h-9 rounded-md border border-zinc-300 px-2 text-sm" />
+                          <select name="mTrigger" aria-label={m.projects.trigger} defaultValue={i === 0 ? "on_booking" : "months_after_booking"} className="h-9 rounded-md border border-zinc-300 px-1 text-sm">
                             {Object.entries(m.enums.milestoneTrigger).map(([value, label]) => (
                               <option key={value} value={value}>{label}</option>
                             ))}
                           </select>
-                          <input name="mMonths" aria-label={m.projects.triggerMonths} placeholder={m.projects.triggerMonths} inputMode="numeric" dir="ltr" className="h-9 rounded-md border border-slate-300 px-2 text-sm" />
+                          <input name="mMonths" aria-label={m.projects.triggerMonths} placeholder={m.projects.triggerMonths} inputMode="numeric" dir="ltr" className="h-9 rounded-md border border-zinc-300 px-2 text-sm" />
                           <div className="flex gap-1">
-                            <input name="mDate" type="date" aria-label={m.projects.triggerDate} className="h-9 min-w-0 flex-1 rounded-md border border-slate-300 px-1 text-xs" />
-                            <input name="mConstruction" aria-label={m.projects.triggerConstructionPct} placeholder={m.projects.constructionShort} inputMode="decimal" dir="ltr" className="h-9 w-14 rounded-md border border-slate-300 px-1 text-sm" />
+                            <input name="mDate" type="date" aria-label={m.projects.triggerDate} className="h-9 min-w-0 flex-1 rounded-md border border-zinc-300 px-1 text-xs" />
+                            <input name="mConstruction" aria-label={m.projects.triggerConstructionPct} placeholder={m.projects.constructionShort} inputMode="decimal" dir="ltr" className="h-9 w-14 rounded-md border border-zinc-300 px-1 text-sm" />
                           </div>
                         </div>
                       ))}
@@ -256,13 +256,13 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             />
           </Card>
           <Card title={m.projects.commissionRules}>
-            <p className="mb-3 text-sm text-slate-700">
+            <p className="mb-3 text-sm text-zinc-700">
               {terms
                 ? fmt(m.projects.currentTerms, { pct: formatPct(terms.commissionPct, locale), eligibility: formatPct(terms.eligibilityPct, locale) })
                 : m.projects.noTerms}
             </p>
             {rules.length > 0 ? (
-              <ul className="mb-3 space-y-1 text-xs text-slate-600">
+              <ul className="mb-3 space-y-1 text-xs text-zinc-600">
                 {rules.map((r) => (
                   <li key={r.id}>
                     {formatDay(r.validFrom, locale)} – {r.validTo ? formatDay(r.validTo, locale) : "…"}: {formatPct(r.commissionPct, locale)}
@@ -273,8 +273,8 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               </ul>
             ) : null}
             {canManage ? (
-              <details className="rounded-md border border-slate-200 p-3">
-                <summary className="cursor-pointer text-sm font-medium text-slate-700">{m.projects.addCommissionRule}</summary>
+              <details className="rounded-md border border-zinc-200 p-3">
+                <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.projects.addCommissionRule}</summary>
                 <div className="mt-3">
                   <ActionForm action={addCommissionRuleAction} submitLabel={m.common.add} resetOnSuccess successMessage={m.common.saved}>
                     <input type="hidden" name="projectId" value={id} />

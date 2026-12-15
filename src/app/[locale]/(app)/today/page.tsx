@@ -27,7 +27,7 @@ export default async function TodayPage() {
           {tasks.length === 0 ? (
             <Empty>{m.today.noTasks}</Empty>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-zinc-100">
               {tasks.map((t) => {
                 const overdue = t.dueAt && new Date(t.dueAt).getTime() < now;
                 const href = t.leadId ? `/${locale}/leads/${t.leadId}` : t.dealId ? `/${locale}/deals/${t.dealId}` : t.contactId ? `/${locale}/contacts/${t.contactId}` : null;
@@ -36,14 +36,14 @@ export default async function TodayPage() {
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <Badge tone={overdue ? "red" : "amber"}>{m.enums.activityType[t.type]}</Badge>
                       {href ? (
-                        <Link href={href} className="font-medium text-slate-900 hover:underline">
+                        <Link href={href} className="font-medium text-zinc-900 hover:underline">
                           {t.subject ?? t.contactName ?? m.enums.activityType[t.type]}
                         </Link>
                       ) : (
                         <span className="font-medium">{t.subject}</span>
                       )}
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-xs text-zinc-500">
                       {t.contactName ? `${t.contactName} · ` : ""}
                       {t.dueAt ? formatDateTime(t.dueAt, locale) : ""}
                       {overdue ? ` · ${m.today.overdue}` : ""}
@@ -77,30 +77,30 @@ function LeadList({ title, empty, leads, m, locale, now }: { title: string; empt
       {leads.length === 0 ? (
         <Empty>{empty}</Empty>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-zinc-100">
           {leads.map((l) => {
             const since = l.lastActivityAt ?? l.assignedAt;
             const hours = since ? Math.floor((now - new Date(since).getTime()) / 3_600_000) : null;
             return (
               <li key={l.id} className="space-y-2 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <Link href={`/${locale}/leads/${l.id}`} className="text-base font-medium text-slate-900 hover:underline">
+                  <Link href={`/${locale}/leads/${l.id}`} className="text-base font-medium text-zinc-900 hover:underline">
                     {l.fullName}
                   </Link>
                   {hours !== null ? (
-                    <span className={hours >= 48 ? "text-xs font-medium text-amber-700" : "text-xs text-slate-500"}>
+                    <span className={hours >= 48 ? "text-xs font-medium text-amber-700" : "text-xs text-zinc-500"}>
                       {fmt(l.lastActivityAt ? m.today.lastContact : m.today.assignedAgo, { time: agoLabel(hours, m) })}
                     </span>
                   ) : null}
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-zinc-500">
                   {m.enums.leadType[l.leadType]} · {m.enums.leadSource[l.source]}
                   {l.budgetMax ? ` · ${formatAed(l.budgetMax, locale)}` : ""}
                 </div>
-                {l.enquiry ? <p className="line-clamp-2 text-sm text-slate-700">{l.enquiry}</p> : null}
+                {l.enquiry ? <p className="line-clamp-2 text-sm text-zinc-700">{l.enquiry}</p> : null}
                 <ContactButtons phone={l.primaryPhone} whatsapp={l.whatsappPhone} m={m} />
-                <details className="rounded-md border border-slate-200 p-3">
-                  <summary className="cursor-pointer text-sm font-medium text-teal-700">{m.today.quickLog}</summary>
+                <details className="rounded-md border border-zinc-200 p-3">
+                  <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.today.quickLog}</summary>
                   <ActionForm action={quickLogAction} submitLabel={m.today.save} resetOnSuccess className="mt-3 space-y-3">
                     <input type="hidden" name="leadId" value={l.id} />
                     <SelectField
@@ -136,7 +136,7 @@ function ContactButtons({ phone, whatsapp, m }: { phone: string | null; whatsapp
   return (
     <div className="flex gap-2">
       {tel ? (
-        <a href={`tel:+${tel}`} className="inline-flex min-h-11 items-center rounded-md bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800">
+        <a href={`tel:+${tel}`} className="inline-flex min-h-11 items-center rounded-md bg-brand-700 px-4 text-sm font-medium text-white hover:bg-brand-800">
           {m.today.call}
         </a>
       ) : null}

@@ -138,7 +138,7 @@ export type ContactInput = {
   notes?: string;
 };
 
-function normalisePhone(phone?: string) {
+export function normalisePhone(phone?: string) {
   if (!phone) return null;
   return phone.replace(/[^\d+]/g, "");
 }
@@ -166,7 +166,7 @@ export async function findPossibleDuplicates(input: { primaryPhone?: string; wha
     .execute();
 }
 
-function contactValues(input: ContactInput) {
+export function contactValues(input: ContactInput) {
   return {
     kind: input.kind,
     fullName: input.fullName,
