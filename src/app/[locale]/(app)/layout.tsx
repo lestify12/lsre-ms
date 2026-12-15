@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { SavedToast } from "@/components/drawer";
 import { MobileTabs } from "@/components/mobile-tabs";
 import { ServiceWorker } from "@/components/service-worker";
 import { SidebarNav, TopBar, type NavItem } from "@/components/sidebar-nav";
@@ -28,6 +29,7 @@ export default function AppLayout({ children, drawer }: { children: React.ReactN
       </Suspense>
       {/* A form opened over a list ("New contact" and the like) slides in here. */}
       {drawer}
+      <SavedToast />
       <ServiceWorker />
     </div>
   );

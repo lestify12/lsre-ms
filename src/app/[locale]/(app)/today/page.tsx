@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { completeActivityAction } from "@/actions/records";
 import { quickLogAction } from "@/actions/today";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, DateField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n/config";
@@ -98,24 +99,23 @@ function LeadList({ title, empty, leads, m, locale, now }: { title: string; empt
                   {l.budgetMax ? ` · ${formatAed(l.budgetMax, locale)}` : ""}
                 </div>
                 {l.enquiry ? <p className="line-clamp-2 text-sm text-zinc-700">{l.enquiry}</p> : null}
-                <ContactButtons phone={l.primaryPhone} whatsapp={l.whatsappPhone} m={m} />
-                <details className="rounded-md border border-zinc-200 p-3">
-                  <summary className="cursor-pointer text-sm font-medium text-brand-700">{m.today.quickLog}</summary>
-                  <ActionForm action={quickLogAction} submitLabel={m.today.save} resetOnSuccess className="mt-3 space-y-3">
-                    <input type="hidden" name="leadId" value={l.id} />
-                    <SelectField
-                      name="type"
-                      label={m.common.type}
-                      defaultValue="call"
-                      options={(["call", "whatsapp", "meeting", "note"] as const).map((t) => ({ value: t, label: m.enums.activityType[t] }))}
-                    />
-                    <TextAreaField name="body" label={m.today.whatHappened} rows={2} />
-                    <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ContactButtons phone={l.primaryPhone} whatsapp={l.whatsappPhone} m={m} />
+                  <FormDrawer label={m.today.quickLog} title={`${m.today.quickLog} · ${l.fullName}`} size="md" buttonSize="md" className="min-h-11">
+                    <ActionForm action={quickLogAction} submitLabel={m.today.save}>
+                      <input type="hidden" name="leadId" value={l.id} />
+                      <SelectField
+                        name="type"
+                        label={m.common.type}
+                        defaultValue="call"
+                        options={(["call", "whatsapp", "meeting", "note"] as const).map((t) => ({ value: t, label: m.enums.activityType[t] }))}
+                      />
+                      <TextAreaField name="body" label={m.today.whatHappened} rows={4} />
                       <DateField name="followUpOn" label={m.today.followUpOn} defaultValue={tomorrow} />
                       <TextField name="followUpSubject" label={m.today.followUpSubject} defaultValue={m.today.followUpDefault} />
-                    </div>
-                  </ActionForm>
-                </details>
+                    </ActionForm>
+                  </FormDrawer>
+                </div>
               </li>
             );
           })}

@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { useI18n } from "@/i18n/client";
-import { useDrawer } from "./drawer";
+import { SAVED_EVENT, useDrawer } from "./drawer";
 import { idleState, type ActionState, type FormActionFn } from "@/lib/action-state";
 import { Alert, buttonClass, cn } from "./ui";
 
@@ -65,9 +65,12 @@ export function ActionForm({
   useEffect(() => {
     if (state.status !== "success") return;
     // In a drawer: done, so close it, unless there is something to read (then the person closes it).
-    if (drawer && !hasMessage) drawer.close();
+    if (drawer && !hasMessage) {
+      drawer.close();
+      window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: successMessage ?? m.common.saved }));
+    }
     else if (resetOnSuccess) formRef.current?.reset();
-  }, [state, resetOnSuccess, drawer, hasMessage]);
+  }, [state, resetOnSuccess, drawer, hasMessage, successMessage, m]);
 
   return (
     <FormContext value={{ state, pending }}>

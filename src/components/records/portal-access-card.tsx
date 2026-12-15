@@ -1,4 +1,5 @@
 import { inviteClientAction, revokeClientAction } from "@/actions/portal";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, SelectField, TextField } from "@/components/form";
 import { Badge, Card } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
@@ -25,7 +26,28 @@ export async function PortalAccessCard({
   const access = await portalAccessFor(contactId);
   const active = access && !access.revokedAt;
   return (
-    <Card title={m.portal.staffTitle}>
+    <Card
+      title={m.portal.staffTitle}
+      actions={
+        canManage && hasDeal ? (
+          <FormDrawer label={active ? m.portal.resend : m.portal.invite} variant={active ? "secondary" : "primary"} description={m.portal.staffHint} size="md">
+            <ActionForm action={inviteClientAction} submitLabel={active ? m.portal.resend : m.portal.invite} successMessage={m.portal.inviteSent}>
+              <input type="hidden" name="contactId" value={contactId} />
+              <TextField name="email" type="email" label={m.portal.email} defaultValue={access?.email ?? defaultEmail ?? ""} required />
+              <SelectField
+                name="locale"
+                label={m.portal.language}
+                defaultValue={access?.locale ?? locale}
+                options={[
+                  { value: "en", label: "English" },
+                  { value: "ar", label: "العربية" },
+                ]}
+              />
+            </ActionForm>
+          </FormDrawer>
+        ) : null
+      }
+    >
       <div className="space-y-3 text-sm">
         {active ? (
           <>
@@ -42,27 +64,6 @@ export async function PortalAccessCard({
         ) : (
           <p className="text-zinc-600">{access?.revokedAt ? m.portal.revoked : m.portal.notInvited}</p>
         )}
-        {canManage && hasDeal ? (
-          <ActionForm
-            action={inviteClientAction}
-            submitLabel={active ? m.portal.resend : m.portal.invite}
-            submitVariant={active ? "secondary" : "primary"}
-            successMessage={m.portal.inviteSent}
-            className="space-y-3 border-t border-zinc-100 pt-3"
-          >
-            <input type="hidden" name="contactId" value={contactId} />
-            <TextField name="email" type="email" label={m.portal.email} defaultValue={access?.email ?? defaultEmail ?? ""} required />
-            <SelectField
-              name="locale"
-              label={m.portal.language}
-              defaultValue={access?.locale ?? locale}
-              options={[
-                { value: "en", label: "English" },
-                { value: "ar", label: "العربية" },
-              ]}
-            />
-          </ActionForm>
-        ) : null}
         {canManage && !hasDeal ? <p className="text-xs text-zinc-500">{m.errors.portal_needs_deal}</p> : null}
         {canManage && active ? (
           <ActionForm action={revokeClientAction} submitLabel={m.portal.revoke} submitVariant="ghost" confirm={m.portal.revokeConfirm}>

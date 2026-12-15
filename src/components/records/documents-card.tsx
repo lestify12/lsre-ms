@@ -1,5 +1,6 @@
 import { shareDocumentAction } from "@/actions/portal";
 import { uploadDocumentAction } from "@/actions/records";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, CheckboxField, DateField, FileField, SelectField } from "@/components/form";
 import { Badge, Card, Empty } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
@@ -31,7 +32,23 @@ export async function DocumentsCard({
 }) {
   const docs = (await listDocuments(ownerType, ownerId)).filter((d) => showSensitive || !d.isSensitive);
   return (
-    <Card title={m.documents.title}>
+    <Card
+      title={m.documents.title}
+      actions={
+        canUpload ? (
+          <FormDrawer label={m.documents.upload} size="md">
+            <ActionForm action={uploadDocumentAction} submitLabel={m.common.upload}>
+              <input type="hidden" name="ownerType" value={ownerType} />
+              <input type="hidden" name="ownerId" value={ownerId} />
+              <SelectField name="docType" label={m.documents.docType} options={types.map((t) => ({ value: t, label: m.documents.types[t] }))} />
+              <DateField name="expiryDate" label={m.documents.expiryDate} />
+              <FileField name="file" label={m.documents.file} required />
+              <CheckboxField name="isSensitive" label={m.documents.sensitive} />
+            </ActionForm>
+          </FormDrawer>
+        ) : null
+      }
+    >
       {docs.length === 0 ? (
         <Empty>{m.documents.none}</Empty>
       ) : (
@@ -65,18 +82,6 @@ export async function DocumentsCard({
           ))}
         </ul>
       )}
-      {canUpload ? (
-        <ActionForm action={uploadDocumentAction} submitLabel={m.common.upload} resetOnSuccess className="mt-4 space-y-3 border-t border-zinc-100 pt-4">
-          <input type="hidden" name="ownerType" value={ownerType} />
-          <input type="hidden" name="ownerId" value={ownerId} />
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <SelectField name="docType" label={m.documents.docType} options={types.map((t) => ({ value: t, label: m.documents.types[t] }))} />
-            <DateField name="expiryDate" label={m.documents.expiryDate} />
-          </div>
-          <FileField name="file" label={m.documents.file} required />
-          <CheckboxField name="isSensitive" label={m.documents.sensitive} />
-        </ActionForm>
-      ) : null}
     </Card>
   );
 }

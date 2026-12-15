@@ -150,8 +150,11 @@ export function FormDrawer({
   buttonSize = "sm",
   className,
   icon,
+  defaultOpen = false,
   children,
 }: {
+  /** Open as soon as the page shows (e.g. arriving from a link meant to fill this form). */
+  defaultOpen?: boolean;
   /** The button's text. */
   label: ReactNode;
   /** The drawer's heading (defaults to the button's text). */
@@ -164,7 +167,7 @@ export function FormDrawer({
   icon?: ReactNode;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   return (
     <>
       <button
@@ -218,5 +221,38 @@ export function DrawerLoading() {
         ))}
       </div>
     </DrawerPanel>
+  );
+}
+
+/** Event a form sends when it saved and closed its drawer, so the person still sees that it worked. */
+export const SAVED_EVENT = "lsre-saved";
+
+/** A short note at the bottom of the screen after a drawer saves ("Saved", "Invitation sent"…). */
+export function SavedToast() {
+  const [note, setNote] = useState<{ text: string; key: number } | null>(null);
+  useEffect(() => {
+    let timer = 0;
+    const onSaved = (e: Event) => {
+      setNote({ text: (e as CustomEvent<string>).detail, key: Date.now() });
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setNote(null), 2600);
+    };
+    window.addEventListener(SAVED_EVENT, onSaved);
+    return () => {
+      window.removeEventListener(SAVED_EVENT, onSaved);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4 lg:bottom-8">
+      {note ? (
+        <div key={note.key} className="motion-safe:animate-rise-in flex items-center gap-2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" className="size-4 text-emerald-400" aria-hidden>
+            <path d="m5 12 4.5 4.5L19 7" />
+          </svg>
+          {note.text}
+        </div>
+      ) : null}
+    </div>
   );
 }

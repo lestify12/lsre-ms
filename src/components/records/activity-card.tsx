@@ -1,4 +1,5 @@
 import { completeActivityAction, logActivityAction } from "@/actions/records";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, SelectField, TextAreaField, TextField } from "@/components/form";
 import { Badge, Card, Empty } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
@@ -32,35 +33,37 @@ export async function ActivityCard({
   const activities = await listActivities(target);
   const types = ["call", "whatsapp", "email", "meeting", "viewing", "note", "task"] as const;
   return (
-    <Card title={m.activities.title}>
-      {canLog && waDigits && waDigits.length >= 7 ? (
-        <details className="mb-4 rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
-          <summary className="cursor-pointer text-sm font-medium text-emerald-800">{m.activities.whatsappTitle}</summary>
-          <div className="mt-3 space-y-3">
-            <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer" className="inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
-              {m.activities.openWhatsapp} <span dir="ltr">+{waDigits}</span>
-            </a>
-            <ActionForm action={logActivityAction} submitLabel={m.activities.logWhatsapp} resetOnSuccess>
-              {hidden}
-              <input type="hidden" name="type" value="whatsapp" />
-              <input type="hidden" name="subject" value="WhatsApp" />
-              <TextAreaField name="body" label={m.activities.whatsappSummary} rows={2} required />
-            </ActionForm>
-            <p className="text-xs text-zinc-500">{m.activities.whatsappHint}</p>
+    <Card
+      title={m.activities.title}
+      actions={
+        canLog ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {waDigits && waDigits.length >= 7 ? (
+              <FormDrawer label={m.activities.whatsappTitle} title={m.activities.logWhatsapp} description={m.activities.whatsappHint} size="md">
+                <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noreferrer" className="mb-4 inline-block rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700">
+                  {m.activities.openWhatsapp} <span dir="ltr">+{waDigits}</span>
+                </a>
+                <ActionForm action={logActivityAction} submitLabel={m.activities.logWhatsapp}>
+                  {hidden}
+                  <input type="hidden" name="type" value="whatsapp" />
+                  <input type="hidden" name="subject" value="WhatsApp" />
+                  <TextAreaField name="body" label={m.activities.whatsappSummary} rows={4} required />
+                </ActionForm>
+              </FormDrawer>
+            ) : null}
+            <FormDrawer label={m.activities.log} size="md">
+              <ActionForm action={logActivityAction} submitLabel={m.activities.log}>
+                {hidden}
+                <SelectField name="type" label={m.common.type} options={types.map((t) => ({ value: t, label: m.enums.activityType[t] }))} defaultValue="call" />
+                <TextField name="dueAt" type="datetime-local" label={m.activities.dueAt} />
+                <TextField name="subject" label={m.activities.subject} />
+                <TextAreaField name="body" label={m.activities.body} rows={4} />
+              </ActionForm>
+            </FormDrawer>
           </div>
-        </details>
-      ) : null}
-      {canLog ? (
-        <ActionForm action={logActivityAction} submitLabel={m.activities.log} resetOnSuccess className="mb-4 space-y-3 border-b border-zinc-100 pb-4">
-          {hidden}
-          <div className="grid grid-cols-2 gap-3">
-            <SelectField name="type" label={m.common.type} options={types.map((t) => ({ value: t, label: m.enums.activityType[t] }))} defaultValue="call" />
-            <TextField name="dueAt" type="datetime-local" label={m.activities.dueAt} />
-          </div>
-          <TextField name="subject" label={m.activities.subject} />
-          <TextAreaField name="body" label={m.activities.body} rows={2} />
-        </ActionForm>
-      ) : null}
+        ) : null
+      }
+    >
       {activities.length === 0 ? (
         <Empty>{m.activities.none}</Empty>
       ) : (

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createUserAction } from "@/actions/admin";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm } from "@/components/form";
 import { Badge, Card, ExpiryBadge, NoAccess, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
@@ -24,7 +25,17 @@ export default async function UsersPage({ searchParams }: PageProps<"/[locale]/a
 
   return (
     <>
-      <PageHeader title={m.admin.usersTitle} />
+      <PageHeader
+        title={m.admin.usersTitle}
+        actions={
+          <FormDrawer label={m.admin.newUser} variant="primary" buttonSize="md" size="xl">
+            <ActionForm action={createUserAction} submitLabel={m.common.create}>
+              <input type="hidden" name="locale" value={locale} />
+              <UserFields m={m} teams={teams} tiers={tiers} />
+            </ActionForm>
+          </FormDrawer>
+        }
+      />
       <div className="space-y-6">
         <Card>
           <form action={base} className="mb-4 flex flex-wrap items-center gap-2">
@@ -65,12 +76,6 @@ export default async function UsersPage({ searchParams }: PageProps<"/[locale]/a
               ))}
             </tbody>
           </Table>
-        </Card>
-        <Card title={m.admin.newUser}>
-          <ActionForm action={createUserAction} submitLabel={m.common.create}>
-            <input type="hidden" name="locale" value={locale} />
-            <UserFields m={m} teams={teams} tiers={tiers} />
-          </ActionForm>
         </Card>
       </div>
     </>
