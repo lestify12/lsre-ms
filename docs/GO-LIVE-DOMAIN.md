@@ -36,19 +36,38 @@ and port 22 from the office IP only. Nothing else.
 
 ## 2. Point crm.luxesignaturerealestate.com at the server
 
-Sign in where the domain's DNS is managed (the registrar such as GoDaddy or Namecheap, or Cloudflare if the
-domain uses it) and add **one record**. Leave the website's existing records as they are.
+The domain is registered at **GoDaddy**. You add **one record** there; the website's existing records stay as
+they are.
 
-| Type | Name / Host | Value | TTL |
+**First, check who answers DNS for the domain.** In GoDaddy go to **My Products → luxesignaturerealestate.com →
+DNS → Nameservers**.
+
+- If the nameservers look like `ns51.domaincontrol.com` / `ns52.domaincontrol.com` (or the panel says
+  "GoDaddy nameservers"), GoDaddy manages DNS: carry on below.
+- If they point somewhere else (for example Cloudflare, or the website builder or host such as Wix, Squarespace
+  or a hosting company), records added at GoDaddy are **ignored**. Add the same record at that provider instead.
+
+**Add the record in GoDaddy:**
+
+1. Sign in at godaddy.com and open **My Products**.
+2. Next to `luxesignaturerealestate.com`, choose **DNS** (older accounts: **Manage DNS**).
+3. On the **DNS Records** tab, click **Add New Record**.
+4. Fill it in and click **Save**:
+
+| Type | Name | Value | TTL |
 | --- | --- | --- | --- |
-| `A` | `crm` | the server's public IP, e.g. `203.0.113.10` | Automatic / 1 hour |
+| `A` | `crm` | the server's public IP, e.g. `203.0.113.10` | 1 Hour (the default) |
 
-(Some panels want the full name `crm.luxesignaturerealestate.com` instead of `crm`. If the server also has an
-IPv6 address, add an `AAAA` record with the same name.)
+Type only `crm` in **Name**; GoDaddy adds `.luxesignaturerealestate.com` itself. Don't edit or delete the
+existing `@`, `www` or `MX` records: they run the website and email. If GoDaddy shows an existing `crm` record
+(rare), edit that one rather than adding a second. If the server also has an IPv6 address, add an `AAAA` record
+with Name `crm` as well.
 
-**If the domain is on Cloudflare:** start with the record set to **DNS only** (grey cloud) so step 3 can get its
-certificate. You can switch it to **Proxied** (orange cloud) afterwards; then set SSL/TLS mode to
-**Full (strict)**.
+**If you later move DNS to Cloudflare** (only needed for Cloudflare Access in step 7): Cloudflare copies the
+existing records when you add the site, then you change the nameservers in GoDaddy's **Nameservers → Change
+Nameservers → I'll use my own nameservers** to the two Cloudflare gives you. The domain stays registered at
+GoDaddy. In Cloudflare, keep the `crm` record **DNS only** (grey cloud) until step 3 has its certificate, then
+switch it to **Proxied** (orange cloud) and set SSL/TLS mode to **Full (strict)**.
 
 Check it from your computer after a few minutes:
 
@@ -159,7 +178,8 @@ empties the database.
 With the steps above, outsiders can reach the sign-in page but can't get past it. If the company wants them not
 to reach anything at all, put one of these in front:
 
-- **Cloudflare Access** (free for up to 50 users; needs the domain on Cloudflare and the record proxied): add a
+- **Cloudflare Access** (free for up to 50 users; needs the domain's DNS moved from GoDaddy to Cloudflare as in
+  step 2, and the record proxied): add a
   self-hosted application for `crm.luxesignaturerealestate.com` with a policy "emails ending in
   `@luxesignaturerealestate.com`". Staff then confirm their email before they see LSRE.
 - **Office network only:** allow 443 only from the office's fixed IP (and a company VPN for people outside the
@@ -188,8 +208,14 @@ Workspace both show the exact DNS records to add in their admin centers), plus a
 | --- | --- | --- |
 | `TXT` | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:it@luxesignaturerealestate.com` |
 
-The website's email records, if any, already cover this when the same mail service is used; don't add a second
-SPF record (merge them into one).
+Add these in the same GoDaddy **DNS Records** page as step 2 (**Add New Record**, Type `TXT` or `CNAME` as the
+mail service says; in **Name** type only the part before `.luxesignaturerealestate.com`, e.g. `_dmarc`).
+
+Check the existing records first. If the company's email is Microsoft 365 or Google Workspace bought through
+GoDaddy, GoDaddy has usually added SPF (a `TXT` record on `@` starting `v=spf1`) and sometimes `_dmarc` already.
+A domain may have **only one** SPF record: if one exists, edit it and add the new service's `include:` to it
+rather than adding a second; if a `_dmarc` record exists, keep it rather than adding another. When the CRM sends
+through the same mailbox service as the website and staff email, the existing SPF and DKIM already cover it.
 
 ## 9. Connect the portals and the website
 
