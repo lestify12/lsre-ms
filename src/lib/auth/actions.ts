@@ -2,6 +2,7 @@
 
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { signIn, signOut } from "@/auth";
 import { isLocale } from "@/i18n/config";
 import { sendPendingMail } from "@/lib/mail";
@@ -39,7 +40,8 @@ export async function requestEmailCode(formData: FormData) {
   const email = normalizeEmail(String(formData.get("email") ?? "")).slice(0, 200);
   if (!email.includes("@")) redirect(`/${locale}/login?error=email`);
   await requestStaffCode(email, locale);
-  await sendPendingMail(3);
+  // Send after answering, so the page moves on at once even if the mail server is slow; the 5-minute job retries.
+  after(() => sendPendingMail(3).then(() => undefined));
   redirect(codeStepUrl(locale, email, formData.get("resend") ? "&resent=1" : ""));
 }
 
