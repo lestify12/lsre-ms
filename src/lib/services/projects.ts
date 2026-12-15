@@ -1,0 +1,459 @@
+import "server-only";
+import { sql } from "kysely";
+import type { InventoryStatus, MilestoneTrigger, ProjectStatus, PropertyType } from "../db-types";
+import { audit, getDb, withActor } from "../db";
+import { can, type CurrentUser } from "../auth/permissions";
+import { assertPlanTotals100 } from "../domain/payment-schedule";
+import { DomainError } from "../errors";
+import { todayInDubai } from "../format";
+
+function requireManage(user: CurrentUser) {
+  if (!can(user, "manageProjects")) throw new DomainError("forbidden");
+}
+
+// ---------------------------------------------------------------------------
+// Developers
+// ---------------------------------------------------------------------------
+
+export type DeveloperInput = {
+  name: string;
+  nameAr?: string;
+  trn?: string;
+  agencyRegistrationId?: string;
+  agencyAgreementExpiry?: string;
+  defaultCommissionPct?: number;
+  defaultEligibilityPct?: number;
+  paymentTermsDays?: number;
+  notes?: string;
+};
+
+function developerValues(d: DeveloperInput) {
+  return {
+    name: d.name,
+    nameAr: d.nameAr ?? null,
+    trn: d.trn ?? null,
+    agencyRegistrationId: d.agencyRegistrationId ?? null,
+    agencyAgreementExpiry: d.agencyAgreementExpiry ?? null,
+    defaultCommissionPct: d.defaultCommissionPct === undefined ? null : String(d.defaultCommissionPct),
+    defaultEligibilityPct: d.defaultEligibilityPct === undefined ? null : String(d.defaultEligibilityPct),
+    paymentTermsDays: d.paymentTermsDays ?? null,
+    notes: d.notes ?? null,
+  };
+}
+
+export async function listDevelopers() {
+  return getDb()
+    .selectFrom("developers")
+    .selectAll("developers")
+    .select((eb) =>
+      eb.selectFrom("projects").select(eb.fn.countAll<string>().as("n")).whereRef("projects.developerId", "=", "developers.id").as("projectCount"),
+    )
+    .orderBy("name")
+    .execute();
+}
+
+export async function getDeveloper(id: string) {
+  return getDb().selectFrom("developers").selectAll().where("id", "=", id).executeTakeFirst();
+}
+
+export async function createDeveloper(user: CurrentUser, input: DeveloperInput): Promise<string> {
+  requireManage(user);
+  return withActor(user, async (trx) => {
+    const row = await trx.insertInto("developers").values(developerValues(input)).returning("id").executeTakeFirstOrThrow();
+    await audit(trx, user, "insert", "developer", row.id, { new: input });
+    return row.id;
+  });
+}
+
+export async function updateDeveloper(user: CurrentUser, id: string, input: DeveloperInput) {
+  requireManage(user);
+  await withActor(user, async (trx) => {
+    const old = await trx.selectFrom("developers").selectAll().where("id", "=", id).executeTakeFirst();
+    if (!old) throw new DomainError("not_found");
+    await trx.updateTable("developers").set(developerValues(input)).where("id", "=", id).execute();
+    await audit(trx, user, "update", "developer", id, { old, new: input });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Projects
+// ---------------------------------------------------------------------------
+
+export type ProjectInput = {
+  developerId: string;
+  communityId?: string;
+  name: string;
+  nameAr?: string;
+  reraProjectNumber?: string;
+  escrowAccountNumber?: string;
+  escrowBank?: string;
+  status: ProjectStatus;
+  launchDate?: string;
+  expectedHandover?: string;
+  constructionPct?: number;
+};
+
+function projectValues(p: ProjectInput) {
+  return {
+    developerId: p.developerId,
+    communityId: p.communityId ?? null,
+    name: p.name,
+    nameAr: p.nameAr ?? null,
+    reraProjectNumber: p.reraProjectNumber ?? null,
+    escrowAccountNumber: p.escrowAccountNumber ?? null,
+    escrowBank: p.escrowBank ?? null,
+    status: p.status,
+    launchDate: p.launchDate ?? null,
+    expectedHandover: p.expectedHandover ?? null,
+    constructionPct: p.constructionPct === undefined ? null : String(p.constructionPct),
+  };
+}
+
+export async function listProjects(filters: { developerId?: string; q?: string } = {}) {
+  let q = getDb()
+    .selectFrom("projects")
+    .innerJoin("developers", "developers.id", "projects.developerId")
+    .leftJoin("communities", "communities.id", "projects.communityId")
+    .select([
+      "projects.id",
+      "projects.name",
+      "projects.nameAr",
+      "projects.status",
+      "projects.expectedHandover",
+      "projects.constructionPct",
+      "developers.name as developerName",
+      "communities.name as communityName",
+      "communities.nameAr as communityNameAr",
+    ])
+    .select((eb) => [
+      eb.selectFrom("projectUnits").select(eb.fn.countAll<string>().as("n")).whereRef("projectUnits.projectId", "=", "projects.id").as("unitCount"),
+      eb
+        .selectFrom("projectUnits")
+        .select(eb.fn.countAll<string>().as("n"))
+        .whereRef("projectUnits.projectId", "=", "projects.id")
+        .where("projectUnits.status", "=", "available")
+        .as("availableCount"),
+      eb
+        .selectFrom("projectUnits")
+        .select((sub) => sub.fn.min("projectUnits.price").as("p"))
+        .whereRef("projectUnits.projectId", "=", "projects.id")
+        .where("projectUnits.status", "=", "available")
+        .as("fromPrice"),
+    ]);
+  if (filters.developerId) q = q.where("projects.developerId", "=", filters.developerId);
+  if (filters.q) q = q.where("projects.name", "ilike", `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`);
+  return q.orderBy("projects.name").execute();
+}
+
+export async function getProject(id: string) {
+  return getDb()
+    .selectFrom("projects")
+    .innerJoin("developers", "developers.id", "projects.developerId")
+    .leftJoin("communities", "communities.id", "projects.communityId")
+    .selectAll("projects")
+    .select([
+      "developers.name as developerName",
+      "developers.defaultCommissionPct",
+      "developers.defaultEligibilityPct",
+      "communities.name as communityName",
+      "communities.nameAr as communityNameAr",
+    ])
+    .where("projects.id", "=", id)
+    .executeTakeFirst();
+}
+
+export async function createProject(user: CurrentUser, input: ProjectInput): Promise<string> {
+  requireManage(user);
+  return withActor(user, async (trx) => {
+    const row = await trx.insertInto("projects").values(projectValues(input)).returning("id").executeTakeFirstOrThrow();
+    await audit(trx, user, "insert", "project", row.id, { new: input });
+    return row.id;
+  });
+}
+
+export async function updateProject(user: CurrentUser, id: string, input: ProjectInput) {
+  requireManage(user);
+  await withActor(user, async (trx) => {
+    const old = await trx.selectFrom("projects").selectAll().where("id", "=", id).executeTakeFirst();
+    if (!old) throw new DomainError("not_found");
+    await trx.updateTable("projects").set(projectValues(input)).where("id", "=", id).execute();
+    await audit(trx, user, "update", "project", id, { old, new: input });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Units
+// ---------------------------------------------------------------------------
+
+export type UnitInput = {
+  unitNumber: string;
+  propertyType: PropertyType;
+  bedrooms?: number;
+  sizeSqft?: number;
+  floor?: string;
+  view?: string;
+  price: number;
+};
+
+export async function listUnits(projectId: string, status?: InventoryStatus) {
+  return getDb()
+    .selectFrom("projectUnits")
+    .selectAll()
+    .where("projectId", "=", projectId)
+    .$if(!!status, (qb) => qb.where("status", "=", status!))
+    .orderBy(sql`length(unit_number)`)
+    .orderBy("unitNumber")
+    .execute();
+}
+
+/** Units that can start an off-plan deal: available, or on hold. */
+export async function listUnitsForDeal(projectId: string) {
+  return getDb()
+    .selectFrom("projectUnits")
+    .select(["id", "unitNumber", "price", "bedrooms", "propertyType", "status"])
+    .where("projectId", "=", projectId)
+    .where("status", "in", ["available", "on_hold"])
+    .orderBy(sql`length(unit_number)`)
+    .orderBy("unitNumber")
+    .execute();
+}
+
+/** Adds units, or updates price and details of units that already exist (a new developer price list). */
+export async function upsertUnits(user: CurrentUser, projectId: string, units: UnitInput[]): Promise<number> {
+  requireManage(user);
+  if (units.length === 0) return 0;
+  const priceListDate = todayInDubai();
+  return withActor(user, async (trx) => {
+    for (const u of units) {
+      const update = {
+        propertyType: u.propertyType,
+        bedrooms: u.bedrooms ?? null,
+        sizeSqft: u.sizeSqft === undefined ? null : String(u.sizeSqft),
+        floor: u.floor ?? null,
+        view: u.view ?? null,
+        price: String(u.price),
+        priceListDate,
+      };
+      await trx
+        .insertInto("projectUnits")
+        .values({ projectId, unitNumber: u.unitNumber, ...update })
+        .onConflict((oc) => oc.columns(["projectId", "unitNumber"]).doUpdateSet(update))
+        .execute();
+    }
+    await audit(trx, user, "insert", "project", projectId, { new: { unitsImported: units.length } });
+    return units.length;
+  });
+}
+
+const TYPE_WORDS: Record<string, PropertyType> = {
+  apartment: "apartment",
+  apt: "apartment",
+  flat: "apartment",
+  villa: "villa",
+  townhouse: "townhouse",
+  th: "townhouse",
+  penthouse: "penthouse",
+  ph: "penthouse",
+  duplex: "duplex",
+  plot: "plot",
+  office: "office",
+  retail: "retail",
+  shop: "retail",
+  warehouse: "warehouse",
+};
+
+/**
+ * Parses rows pasted from a developer price list: unit, type, bedrooms, size, floor, view, price.
+ * Tab- or comma-separated (commas inside numbers are fine when tab-separated). Header rows are skipped.
+ * Returns the units and the 1-based line numbers that could not be read.
+ */
+export function parseUnitRows(textInput: string): { units: UnitInput[]; badLines: number[] } {
+  const units: UnitInput[] = [];
+  const badLines: number[] = [];
+  textInput.split(/\r?\n/).forEach((line, i) => {
+    if (!line.trim()) return;
+    const cells = (line.includes("\t") ? line.split("\t") : line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)).map((c) => c.trim().replace(/^"|"$/g, ""));
+    const [unitNumber, typeRaw, bedsRaw, sizeRaw, floor, view, priceRaw] = cells;
+    const toNum = (v?: string) => (v ? Number(v.replace(/[,\s]|aed/gi, "")) : NaN);
+    const price = toNum(priceRaw);
+    if (!unitNumber || !Number.isFinite(price) || price <= 0) {
+      if (i > 0 || !/unit/i.test(line)) badLines.push(i + 1);
+      return;
+    }
+    const typeKey = (typeRaw ?? "").toLowerCase().replace(/[^a-z]/g, "");
+    const beds = /studio/i.test(bedsRaw ?? "") ? 0 : parseInt(bedsRaw ?? "", 10);
+    const size = toNum(sizeRaw);
+    units.push({
+      unitNumber,
+      propertyType: TYPE_WORDS[typeKey] ?? "apartment",
+      bedrooms: Number.isFinite(beds) ? beds : undefined,
+      sizeSqft: Number.isFinite(size) && size > 0 ? size : undefined,
+      floor: floor || undefined,
+      view: view || undefined,
+      price,
+    });
+  });
+  return { units, badLines };
+}
+
+const HOLD_HOURS = 72;
+
+/** Hold, release or withdraw a unit. Booked and sold units change only through deals. */
+export async function setUnitStatus(user: CurrentUser, unitId: string, action: "hold" | "release" | "withdraw") {
+  const unit = await getDb().selectFrom("projectUnits").select(["id", "status", "projectId"]).where("id", "=", unitId).executeTakeFirst();
+  if (!unit) throw new DomainError("not_found");
+  if (action === "hold") {
+    if (!can(user, "manageDeals") && !can(user, "manageProjects")) throw new DomainError("forbidden");
+    if (unit.status !== "available") throw new DomainError("unit_not_available");
+  } else {
+    requireManage(user);
+    if (!["available", "on_hold", "withdrawn"].includes(unit.status)) throw new DomainError("unit_has_live_deal");
+  }
+  const status: InventoryStatus = action === "hold" ? "on_hold" : action === "release" ? "available" : "withdrawn";
+  const holdUntil = action === "hold" ? new Date(Date.now() + HOLD_HOURS * 3600_000) : null;
+  await withActor(user, async (trx) => {
+    await trx.updateTable("projectUnits").set({ status, holdUntil }).where("id", "=", unitId).execute();
+    await audit(trx, user, "update", "project_unit", unitId, { old: { status: unit.status }, new: { status, holdUntil } });
+  });
+}
+
+/** Daily job: holds that ran out go back to available. */
+export async function releaseExpiredHolds(): Promise<number> {
+  const r = await getDb()
+    .updateTable("projectUnits")
+    .set({ status: "available", holdUntil: null })
+    .where("status", "=", "on_hold")
+    .where("holdUntil", "<", new Date())
+    .executeTakeFirst();
+  return Number(r.numUpdatedRows);
+}
+
+// ---------------------------------------------------------------------------
+// Payment plans
+// ---------------------------------------------------------------------------
+
+export type MilestoneInput = {
+  label: string;
+  percent: number;
+  trigger: MilestoneTrigger;
+  triggerDate?: string;
+  triggerMonths?: number;
+  triggerConstructionPct?: number;
+};
+
+export async function listPaymentPlans(projectId: string) {
+  const db = getDb();
+  const plans = await db.selectFrom("paymentPlans").selectAll().where("projectId", "=", projectId).orderBy("name").execute();
+  if (plans.length === 0) return [];
+  const milestones = await db
+    .selectFrom("paymentPlanMilestones")
+    .selectAll()
+    .where(
+      "paymentPlanId",
+      "in",
+      plans.map((p) => p.id),
+    )
+    .orderBy("seq")
+    .execute();
+  return plans.map((p) => ({ ...p, milestones: milestones.filter((m) => m.paymentPlanId === p.id) }));
+}
+
+export async function createPaymentPlan(user: CurrentUser, projectId: string, name: string, milestones: MilestoneInput[]) {
+  requireManage(user);
+  if (milestones.length === 0) throw new DomainError("plan_must_total_100", "0");
+  assertPlanTotals100(milestones);
+  for (const m of milestones) {
+    if (m.trigger === "fixed_date" && !m.triggerDate) throw new DomainError("invalid_input", m.label);
+    if ((m.trigger === "months_after_booking" || m.trigger === "months_after_handover") && m.triggerMonths === undefined)
+      throw new DomainError("invalid_input", m.label);
+    if (m.trigger === "construction_percent" && m.triggerConstructionPct === undefined) throw new DomainError("invalid_input", m.label);
+  }
+  await withActor(user, async (trx) => {
+    const plan = await trx.insertInto("paymentPlans").values({ projectId, name }).returning("id").executeTakeFirstOrThrow();
+    await trx
+      .insertInto("paymentPlanMilestones")
+      .values(
+        milestones.map((m, i) => ({
+          paymentPlanId: plan.id,
+          seq: i + 1,
+          label: m.label,
+          percent: String(m.percent),
+          trigger: m.trigger,
+          triggerDate: m.triggerDate ?? null,
+          triggerMonths: m.triggerMonths ?? null,
+          triggerConstructionPct: m.triggerConstructionPct === undefined ? null : String(m.triggerConstructionPct),
+        })),
+      )
+      .execute();
+    await audit(trx, user, "insert", "payment_plan", plan.id, { new: { projectId, name, milestones } });
+  });
+}
+
+export async function setPaymentPlanActive(user: CurrentUser, planId: string, isActive: boolean) {
+  requireManage(user);
+  await withActor(user, async (trx) => {
+    await trx.updateTable("paymentPlans").set({ isActive }).where("id", "=", planId).execute();
+    await audit(trx, user, "update", "payment_plan", planId, { new: { isActive } });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Commission rules
+// ---------------------------------------------------------------------------
+
+export type CommissionRuleInput = {
+  commissionPct: number;
+  extraIncentiveAmount?: number;
+  eligibilityPct: number;
+  validFrom: string;
+  validTo?: string;
+  notes?: string;
+};
+
+export async function listCommissionRules(projectId: string) {
+  return getDb().selectFrom("projectCommissionRules").selectAll().where("projectId", "=", projectId).orderBy("validFrom", "desc").execute();
+}
+
+export async function addCommissionRule(user: CurrentUser, projectId: string, input: CommissionRuleInput) {
+  requireManage(user);
+  await withActor(user, async (trx) => {
+    const row = await trx
+      .insertInto("projectCommissionRules")
+      .values({
+        projectId,
+        commissionPct: String(input.commissionPct),
+        extraIncentiveAmount: String(input.extraIncentiveAmount ?? 0),
+        eligibilityPct: String(input.eligibilityPct),
+        validFrom: input.validFrom,
+        validTo: input.validTo ?? null,
+        notes: input.notes ?? null,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    await audit(trx, user, "insert", "project_commission_rule", row.id, { new: { projectId, ...input } });
+  });
+}
+
+/**
+ * The commission terms that apply to a booking on `date`: the project's rule valid on that date,
+ * otherwise the developer's defaults. Returns null when neither is set.
+ */
+export async function commissionTermsFor(projectId: string, date: string) {
+  const rule = await getDb()
+    .selectFrom("projectCommissionRules")
+    .select(["commissionPct", "extraIncentiveAmount", "eligibilityPct"])
+    .where("projectId", "=", projectId)
+    .where("validFrom", "<=", date)
+    .where((eb) => eb.or([eb("validTo", "is", null), eb("validTo", ">=", date)]))
+    .orderBy("validFrom", "desc")
+    .executeTakeFirst();
+  if (rule) return rule;
+  const dev = await getDb()
+    .selectFrom("projects")
+    .innerJoin("developers", "developers.id", "projects.developerId")
+    .select(["developers.defaultCommissionPct", "developers.defaultEligibilityPct"])
+    .where("projects.id", "=", projectId)
+    .executeTakeFirst();
+  if (!dev?.defaultCommissionPct) return null;
+  return { commissionPct: dev.defaultCommissionPct, extraIncentiveAmount: "0", eligibilityPct: dev.defaultEligibilityPct ?? "0" };
+}

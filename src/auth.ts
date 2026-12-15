@@ -1,0 +1,112 @@
+import NextAuth, { type NextAuthConfig } from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
+import type { Provider } from "next-auth/providers";
+import { getDb } from "@/lib/db";
+
+/**
+ * Sign-in is only through the company's Microsoft 365 or Google Workspace accounts.
+ * There is no self sign-up: an administrator must create the user first (Admin → Users),
+ * and a deactivated user is refused at once (the session is re-checked on every request).
+ */
+
+export const devLoginEnabled =
+  process.env.NODE_ENV !== "production" && process.env.AUTH_DEV_LOGIN === "true";
+
+const providers: Provider[] = [];
+
+if (process.env.AUTH_MICROSOFT_ENTRA_ID_ID) {
+  providers.push(
+    MicrosoftEntraID({
+      clientId: process.env.AUTH_MICROSOFT_ENTRA_ID_ID,
+      clientSecret: process.env.AUTH_MICROSOFT_ENTRA_ID_SECRET,
+      issuer: process.env.AUTH_MICROSOFT_ENTRA_ID_ISSUER,
+    }),
+  );
+}
+
+if (process.env.AUTH_GOOGLE_ID) {
+  providers.push(
+    Google({
+      clientId: process.env.AUTH_GOOGLE_ID,
+      clientSecret: process.env.AUTH_GOOGLE_SECRET,
+      authorization: process.env.AUTH_GOOGLE_HD
+        ? { params: { hd: process.env.AUTH_GOOGLE_HD } }
+        : undefined,
+    }),
+  );
+}
+
+if (devLoginEnabled) {
+  providers.push(
+    Credentials({
+      id: "dev",
+      name: "Development",
+      credentials: { email: { label: "Email", type: "email" } },
+      async authorize(credentials) {
+        const email = String(credentials?.email ?? "").toLowerCase();
+        const user = await findActiveUserByEmail(email);
+        return user ? { id: user.id, email: user.email, name: user.fullName } : null;
+      },
+    }),
+  );
+}
+
+export const configuredProviders = {
+  microsoft: Boolean(process.env.AUTH_MICROSOFT_ENTRA_ID_ID),
+  google: Boolean(process.env.AUTH_GOOGLE_ID),
+  dev: devLoginEnabled,
+};
+
+async function findActiveUserByEmail(email: string) {
+  if (!email) return undefined;
+  return getDb()
+    .selectFrom("users")
+    .select(["id", "email", "fullName"])
+    .where("email", "=", email)
+    .where("isActive", "=", true)
+    .executeTakeFirst();
+}
+
+const config: NextAuthConfig = {
+  providers,
+  session: { strategy: "jwt", maxAge: 12 * 60 * 60 },
+  pages: { signIn: "/en/login", error: "/en/login" },
+  callbacks: {
+    async signIn({ user, account, profile }) {
+      const email = String(user.email ?? profile?.email ?? "").toLowerCase();
+      if (account?.provider === "google" && process.env.AUTH_GOOGLE_HD) {
+        if ((profile as { hd?: string } | undefined)?.hd !== process.env.AUTH_GOOGLE_HD) return false;
+      }
+      const dbUser = await findActiveUserByEmail(email);
+      if (!dbUser) return false;
+      if (account && account.provider !== "dev" && account.providerAccountId) {
+        await getDb()
+          .updateTable("users")
+          .set({ ssoSubject: `${account.provider}:${account.providerAccountId}` })
+          .where("id", "=", dbUser.id)
+          .where("ssoSubject", "is", null)
+          .execute();
+      }
+      await getDb()
+        .insertInto("auditLog")
+        .values({ userId: dbUser.id, action: "login", entityType: "user", entityId: dbUser.id })
+        .execute();
+      return true;
+    },
+    async jwt({ token, user }) {
+      if (user?.email) {
+        const dbUser = await findActiveUserByEmail(user.email.toLowerCase());
+        if (dbUser) token.uid = dbUser.id;
+      }
+      return token;
+    },
+    session({ session, token }) {
+      if (token.uid && session.user) session.user.id = String(token.uid);
+      return session;
+    },
+  },
+};
+
+export const { handlers, auth, signIn, signOut } = NextAuth(config);
