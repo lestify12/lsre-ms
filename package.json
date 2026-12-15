@@ -16,6 +16,7 @@
     "job:daily": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/daily-jobs.ts",
     "job:frequent": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/frequent-jobs.ts",
     "push:keys": "web-push generate-vapid-keys",
+    "admin:create": "node --env-file-if-exists=.env.local --import tsx scripts/create-admin.ts",
     "import": "node --env-file-if-exists=.env.local --conditions=react-server --import tsx scripts/import-data.ts",
     "scheduler": "node --env-file-if-exists=.env.local --import tsx scripts/scheduler.ts"
   },

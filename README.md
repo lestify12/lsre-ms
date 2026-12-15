@@ -108,6 +108,7 @@ Needs Node.js 22+ and PostgreSQL 16.
 | `npm run job:daily` | Daily housekeeping: stale leads to the pool, expired listings, expired unit holds, payments now due, listings that no longer qualify taken off portal feeds. Schedule it once a day. |
 | `npm run job:frequent` | Every 5 minutes: task reminders, then sends queued push notifications and email |
 | `npm run scheduler` | Runs the frequent job every 5 minutes, the daily job at 02:00 Dubai time and, with `BACKUP_DIR` set, a backup at 01:30. The Compose `jobs` service runs this. |
+| `npm run admin:create -- it@… "Full Name"` | Creates the first administrator on a new server (they sign in with SSO). See [`docs/GO-LIVE-DOMAIN.md`](docs/GO-LIVE-DOMAIN.md). |
 | `npm run import -- contacts file.csv --as admin@… [--commit]` | Checks (and with `--commit`, imports) contacts or listings from the old system. See [`docs/GO-LIVE.md`](docs/GO-LIVE.md). |
 | `npm run push:keys` | Generates the VAPID key pair for push notifications |
 | `npm test` | Unit and integration tests. Integration tests reset the `lsre_test` database (`TEST_DATABASE_URL`). |

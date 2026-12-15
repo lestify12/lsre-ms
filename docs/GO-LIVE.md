@@ -2,6 +2,8 @@
 
 How to put LSRE-MS on a server, move existing data in, keep it backed up, and know when something breaks.
 Work through it top to bottom the first time; the checklist at the end is for every go-live and upgrade.
+For the company's own address (crm.luxesignaturerealestate.com: DNS, HTTPS, sign-in, keeping it private and
+creating the first administrator), see [GO-LIVE-DOMAIN.md](GO-LIVE-DOMAIN.md).
 
 ## 1. Server and hosting
 
@@ -173,7 +175,7 @@ What the company must do:
 ## 8. Go-live checklist
 
 - [ ] HTTPS works and `/api/health` answers 200 from outside
-- [ ] `AUTH_DEV_LOGIN` is unset; a staff member signs in with SSO; a non-staff account can't
+- [ ] `AUTH_DEV_LOGIN` is unset; the first administrator was created with `scripts/create-admin.ts`; a staff member signs in with SSO; a non-staff account can't
 - [ ] Every user created in Admin → Users with the right role and team; BRNs and expiry dates filled in
 - [ ] `DOCUMENT_ENCRYPTION_KEY` and the VAPID keys stored in the password manager
 - [ ] A test email (invite a colleague to the investor portal) arrives and isn't in spam
