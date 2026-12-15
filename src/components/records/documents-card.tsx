@@ -1,3 +1,4 @@
+import { shareDocumentAction } from "@/actions/portal";
 import { uploadDocumentAction } from "@/actions/records";
 import { ActionForm, CheckboxField, DateField, FileField, SelectField } from "@/components/form";
 import { Badge, Card, Empty } from "@/components/ui";
@@ -13,6 +14,7 @@ export async function DocumentsCard({
   locale,
   canUpload,
   showSensitive = true,
+  canShare = false,
   types,
 }: {
   ownerType: DocumentOwnerType;
@@ -22,6 +24,8 @@ export async function DocumentsCard({
   canUpload: boolean;
   /** False hides ID scans and other sensitive files (the user can open the record but not change it). */
   showSensitive?: boolean;
+  /** Show the "shared with client" switch (investor portal) on files that aren't sensitive. */
+  canShare?: boolean;
   /** Document types offered in the upload form. */
   types: DocumentType[];
 }) {
@@ -31,31 +35,38 @@ export async function DocumentsCard({
       {docs.length === 0 ? (
         <Empty>{m.documents.none}</Empty>
       ) : (
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-zinc-100 text-sm">
           {docs.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <div className="min-w-0">
-                <a href={`/api/documents/${d.id}`} className="font-medium text-teal-700 hover:underline">
+                <a href={`/api/documents/${d.id}`} className="font-medium text-brand-700 hover:underline">
                   {m.documents.types[d.docType as DocumentType] ?? d.docType}
                 </a>
-                <div className="truncate text-xs text-slate-500">
+                <div className="truncate text-xs text-zinc-500">
                   {d.fileName} · {d.uploadedByName} · {formatDateTime(d.uploadedAt, locale)}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 {d.expiryDate ? (
-                  <span className="text-xs text-slate-600">
+                  <span className="text-xs text-zinc-600">
                     {m.common.expires} {formatDay(d.expiryDate, locale)}
                   </span>
                 ) : null}
                 {d.isSensitive ? <Badge tone="amber">🔒</Badge> : null}
+                {d.sharedWithClient ? <Badge tone="green">{m.documents.sharedWithClient}</Badge> : null}
+                {canShare && !d.isSensitive ? (
+                  <ActionForm action={shareDocumentAction} inline submitVariant="ghost" submitLabel={d.sharedWithClient ? m.documents.unshare : m.documents.share}>
+                    <input type="hidden" name="documentId" value={d.id} />
+                    <input type="hidden" name="shared" value={d.sharedWithClient ? "false" : "true"} />
+                  </ActionForm>
+                ) : null}
               </div>
             </li>
           ))}
         </ul>
       )}
       {canUpload ? (
-        <ActionForm action={uploadDocumentAction} submitLabel={m.common.upload} resetOnSuccess className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+        <ActionForm action={uploadDocumentAction} submitLabel={m.common.upload} resetOnSuccess className="mt-4 space-y-3 border-t border-zinc-100 pt-4">
           <input type="hidden" name="ownerType" value={ownerType} />
           <input type="hidden" name="ownerId" value={ownerId} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

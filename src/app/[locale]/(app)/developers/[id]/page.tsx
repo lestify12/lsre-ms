@@ -32,10 +32,10 @@ export default async function DeveloperPage({ params }: PageProps<"/[locale]/dev
             {projects.length === 0 ? (
               <Empty>{m.common.noResults}</Empty>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-zinc-100 text-sm">
                 {projects.map((p) => (
                   <li key={p.id} className="flex items-center justify-between py-2">
-                    <Link href={`/${locale}/projects/${p.id}`} className="font-medium text-teal-700 hover:underline">
+                    <Link href={`/${locale}/projects/${p.id}`} className="font-medium text-brand-700 hover:underline">
                       {locale === "ar" && p.nameAr ? p.nameAr : p.name}
                     </Link>
                     <Badge>{m.enums.projectStatus[p.status]}</Badge>

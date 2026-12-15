@@ -109,7 +109,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
               <li className="flex items-center justify-between gap-2">
                 <span>
                   {m.listings.formA}
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-zinc-500">
                     {listing.sellerAgreementExpiry ? `${m.common.expires} ${formatDay(listing.sellerAgreementExpiry, locale)}` : "—"}
                   </span>
                 </span>
@@ -118,7 +118,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
               <li className="flex items-center justify-between gap-2">
                 <span>
                   {m.listings.permit} <span dir="ltr">{listing.permitNumber ?? ""}</span>
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-zinc-500">
                     {listing.permitExpiry ? `${m.common.expires} ${formatDay(listing.permitExpiry, locale)}` : "—"}
                   </span>
                 </span>
@@ -144,11 +144,11 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
               {visibleSellers.map((s) => (
                 <li key={s.id}>
                   {s.visible ? (
-                    <Link href={`/${locale}/contacts/${s.id}`} className="font-medium text-teal-700 hover:underline">{s.fullName}</Link>
+                    <Link href={`/${locale}/contacts/${s.id}`} className="font-medium text-brand-700 hover:underline">{s.fullName}</Link>
                   ) : (
-                    <span className="text-slate-500">{m.listings.sellerHidden}</span>
+                    <span className="text-zinc-500">{m.listings.sellerHidden}</span>
                   )}
-                  <span className="text-xs text-slate-500"> · {formatNumber(s.sharePct, locale)}%</span>
+                  <span className="text-xs text-zinc-500"> · {formatNumber(s.sharePct, locale)}%</span>
                 </li>
               ))}
             </ul>
@@ -158,21 +158,21 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
               {prices.map((p) => (
                 <li key={p.id} className="flex justify-between gap-2">
                   <span>{formatAed(p.price, locale)}</span>
-                  <span className="text-xs text-slate-500">{formatDateTime(p.changedAt, locale)}{p.changedByName ? ` · ${p.changedByName}` : ""}</span>
+                  <span className="text-xs text-zinc-500">{formatDateTime(p.changedAt, locale)}{p.changedByName ? ` · ${p.changedByName}` : ""}</span>
                 </li>
               ))}
             </ul>
           </Card>
           <Card title={m.listings.portals}>
-            <ul className="divide-y divide-slate-100 text-sm">
+            <ul className="divide-y divide-zinc-100 text-sm">
               {PORTALS.map((portal) => {
                 const pub = publications.find((p) => p.portal === portal);
                 const live = pub?.status === "pending" || pub?.status === "published";
                 return (
                   <li key={portal} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div>
-                      <div className="font-medium text-slate-900">{m.enums.portal[portal]}</div>
-                      <div className="text-xs text-slate-500">
+                      <div className="font-medium text-zinc-900">{m.enums.portal[portal]}</div>
+                      <div className="text-xs text-zinc-500">
                         {pub ? (
                           <>
                             <Badge tone={publicationTone(pub.status)}>{m.enums.publicationStatus[pub.status]}</Badge>
@@ -195,17 +195,17 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
                 );
               })}
             </ul>
-            <p className="mt-2 text-xs text-slate-500">{m.listings.portalsHint}</p>
+            <p className="mt-2 text-xs text-zinc-500">{m.listings.portalsHint}</p>
           </Card>
           <Card title={`${m.listings.photos} (${photos.length})`}>
             {photos.length === 0 ? (
-              <p className="text-sm text-slate-500">{m.listings.noPhotos}</p>
+              <p className="text-sm text-zinc-500">{m.listings.noPhotos}</p>
             ) : (
               <ul className="grid grid-cols-3 gap-2">
                 {photos.map((p, i) => (
                   <li key={p.id} className="space-y-1">
                     {/* eslint-disable-next-line @next/next/no-img-element -- served from our own route, sizes vary */}
-                    <img src={`/api/media/${p.id}`} alt={`${m.listings.photo} ${i + 1}`} className="aspect-square w-full rounded-md border border-slate-200 object-cover" />
+                    <img src={`/api/media/${p.id}`} alt={`${m.listings.photo} ${i + 1}`} className="aspect-square w-full rounded-md border border-zinc-200 object-cover" />
                     {canEdit ? (
                       <div className="flex flex-wrap gap-1 text-xs">
                         {i > 0 ? (
@@ -214,7 +214,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
                             <input type="hidden" name="op" value="cover" />
                           </ActionForm>
                         ) : (
-                          <span className="px-1 py-1 text-slate-500">{m.listings.cover}</span>
+                          <span className="px-1 py-1 text-zinc-500">{m.listings.cover}</span>
                         )}
                         <ActionForm action={listingPhotoAction} inline submitLabel={m.common.remove} submitVariant="ghost" confirm={m.listings.removePhotoConfirm}>
                           <input type="hidden" name="photoId" value={p.id} />
@@ -227,7 +227,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
               </ul>
             )}
             {canEdit ? (
-              <div className="mt-4 border-t border-slate-100 pt-4">
+              <div className="mt-4 border-t border-zinc-100 pt-4">
                 <ActionForm action={addListingPhotosAction} submitLabel={m.common.upload} resetOnSuccess>
                   <input type="hidden" name="listingId" value={listing.id} />
                   <FileField name="photos" label={m.listings.addPhotos} accept="image/jpeg,image/png,image/webp" multiple />

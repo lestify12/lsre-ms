@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
+import { flushOutboundAfterResponse } from "@/lib/outbound";
 import { intakeLead, LEAD_SOURCES, LEAD_TYPES } from "@/lib/services/lead-intake";
 import { matchesSecret } from "@/lib/tokens";
 
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
         { teamId, mode: "auto" },
       ),
     );
+  flushOutboundAfterResponse();
   return result.status === "duplicate"
     ? NextResponse.json({ status: "duplicate" }, { status: 200 })
     : NextResponse.json({ status: "created", lead_id: result.leadId }, { status: 201 });

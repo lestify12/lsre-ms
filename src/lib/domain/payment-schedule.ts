@@ -66,7 +66,7 @@ export function buildSchedule(input: {
   }));
 }
 
-const PRICE_PAYMENT_KINDS: PaymentKind[] = ["booking_payment", "installment", "balance_payment"];
+export const PRICE_PAYMENT_KINDS: PaymentKind[] = ["booking_payment", "installment", "balance_payment"];
 
 /** Percentage of the price the buyer has paid (booking, instalments, balance), 2 decimals. */
 export function paidPercent(

@@ -40,20 +40,20 @@ export default async function ExportsPage({ searchParams }: PageProps<"/[locale]
                     <tr key={e.id}>
                       <Td>
                         {e.summary}
-                        {e.decisionNote ? <div className="text-xs text-slate-500">{e.decisionNote}</div> : null}
+                        {e.decisionNote ? <div className="text-xs text-zinc-500">{e.decisionNote}</div> : null}
                       </Td>
                       <Td>
                         <Badge tone={approvalTone(e.status)}>{m.enums.approvalStatus[e.status]}</Badge>
-                        {e.approverName ? <div className="text-xs text-slate-500">{e.approverName}</div> : null}
+                        {e.approverName ? <div className="text-xs text-zinc-500">{e.approverName}</div> : null}
                       </Td>
                       <Td>{formatDateTime(e.requestedAt, locale)}</Td>
                       <Td>
                         {e.downloadable ? (
-                          <a href={`/api/exports/${e.id}`} className="font-medium text-teal-700 hover:underline">{m.exports.downloadOnce}</a>
+                          <a href={`/api/exports/${e.id}`} className="font-medium text-brand-700 hover:underline">{m.exports.downloadOnce}</a>
                         ) : e.downloadedAt ? (
-                          <span className="text-xs text-slate-500">{m.exports.downloaded} {formatDateTime(e.downloadedAt, locale)}</span>
+                          <span className="text-xs text-zinc-500">{m.exports.downloaded} {formatDateTime(e.downloadedAt, locale)}</span>
                         ) : e.status === "approved" ? (
-                          <span className="text-xs text-slate-500">{m.exports.expired}</span>
+                          <span className="text-xs text-zinc-500">{m.exports.expired}</span>
                         ) : null}
                       </Td>
                     </tr>
@@ -74,7 +74,7 @@ export default async function ExportsPage({ searchParams }: PageProps<"/[locale]
               options={Object.entries(m.enums.contactKind).map(([value, label]) => ({ value, label }))}
             />
             <TextField name="note" label={m.exports.reason} required />
-            <p className="text-xs text-slate-500">{m.exports.hint}</p>
+            <p className="text-xs text-zinc-500">{m.exports.hint}</p>
           </ActionForm>
         </Card>
       </div>

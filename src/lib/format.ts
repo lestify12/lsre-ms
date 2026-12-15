@@ -21,6 +21,19 @@ export function formatAed(value: NumLike, locale: Locale, decimals?: number): st
   }).format(n);
 }
 
+/** "AED 24.5M": short form for headline figures. */
+export function formatAedCompact(value: NumLike, locale: Locale): string {
+  const n = toNum(value);
+  if (n === null) return "—";
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency: "AED",
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  }).format(n);
+}
+
 export function formatNumber(value: NumLike, locale: Locale, maxDecimals = 2): string {
   const n = toNum(value);
   if (n === null) return "—";

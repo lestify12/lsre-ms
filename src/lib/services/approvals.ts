@@ -4,6 +4,7 @@ import type { ApprovalKind, ApprovalStatus, Json } from "../db-types";
 import { audit, getDb, withActor, type Trx } from "../db";
 import { can, type CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
+import { notify } from "../notifications";
 import { applyCommissionDiscount, applySplitChange } from "./deals";
 import { applyCrossTeamReassign } from "./leads";
 import { applyHighRiskKyc } from "./contacts";
@@ -71,6 +72,25 @@ export async function requestApproval(
     .returning("id")
     .executeTakeFirstOrThrow();
   await audit(trx, user, "insert", "approval", row.id, { new: { kind: input.kind, entityType: input.entityType, entityId: input.entityId } });
+  // Tell everyone who could decide it (never the requester).
+  const candidates = await trx
+    .selectFrom("users")
+    .select(["id", "email", "fullName", "role", "teamId", "brn", "brnExpiry"])
+    .where("isActive", "=", true)
+    .where("id", "<>", user.id)
+    .execute();
+  await notify(
+    trx,
+    candidates
+      .filter((u) => canDecideKind(u, input.kind, input.payload.teamId))
+      .map((u) => ({
+        userId: u.id,
+        kind: "approval_waiting" as const,
+        params: { summary: input.payload.summary, by: user.fullName },
+        link: "/approvals",
+        dedupeKey: `approval:${row.id}`,
+      })),
+  );
   return row.id;
 }
 
@@ -180,6 +200,15 @@ export async function decideApproval(user: CurrentUser, approvalId: string, deci
         break;
     }
     await audit(trx, user, "update", "approval", approvalId, { old: { status: "pending" }, new: { status: decision, note } });
+    await notify(trx, [
+      {
+        userId: approval.requestedBy,
+        kind: "approval_decided",
+        params: { summary: payload.summary, decision, by: user.fullName, note: note?.slice(0, 200) ?? "" },
+        link: payload.link ?? "/approvals?view=mine",
+        dedupeKey: `approval:${approvalId}:decided`,
+      },
+    ]);
   });
 }
 

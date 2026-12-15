@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
@@ -18,8 +18,15 @@ export function generateStaticParams() {
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await rootLocale();
   const m = getMessages(isLocale(locale) ? locale : "en");
-  return { title: { default: m.app.fullName, template: `%s · ${m.app.name}` }, robots: { index: false } };
+  return {
+    title: { default: m.app.fullName, template: `%s · ${m.app.name}` },
+    robots: { index: false },
+    appleWebApp: { capable: true, title: m.app.name, statusBarStyle: "default" },
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  };
 }
+
+export const viewport: Viewport = { themeColor: "#0f766e", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: LayoutProps<"/[locale]">) {
   const locale = await rootLocale();

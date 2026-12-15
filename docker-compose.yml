@@ -1,0 +1,66 @@
+# One server: the app, the background jobs and PostgreSQL 16.
+#   cp .env.example .env.production   # fill in the secrets
+#   docker compose run --rm migrate   # once, and after every upgrade
+#   docker compose up -d
+# Put a TLS reverse proxy (Caddy, nginx or the cloud load balancer) in front of port 3000.
+# Database on Supabase instead: use docker-compose.supabase.yml (see docs/GO-LIVE-DOMAIN.md).
+
+x-env: &env
+  env_file: .env.production
+  environment:
+    DATABASE_URL: postgres://lsre:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/lsre
+    STORAGE_DIR: /data/storage
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lsre
+      POSTGRES_USER: lsre
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      TZ: Asia/Dubai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lsre -d lsre"]
+      interval: 10s
+      retries: 5
+
+  app:
+    build: { context: ., target: app }
+    restart: unless-stopped
+    <<: *env
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      db: { condition: service_healthy }
+
+  jobs:
+    build: { context: ., target: tools }
+    restart: unless-stopped
+    <<: *env
+    environment:
+      DATABASE_URL: postgres://lsre:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/lsre
+      STORAGE_DIR: /data/storage
+      BACKUP_DIR: /backups
+      BACKUP_KEEP_DAYS: "30"
+    volumes:
+      - storage:/data/storage
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+
+  migrate:
+    build: { context: ., target: tools }
+    profiles: ["tools"]
+    <<: *env
+    command: ["node", "--import", "tsx", "scripts/migrate.ts"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  storage:

@@ -37,7 +37,7 @@ export default async function AuditPage({ searchParams }: PageProps<"/[locale]/a
   const base = `/${locale}/admin/audit`;
   const href = (p: number) =>
     `${base}?${new URLSearchParams(Object.entries({ entityType, entityId, userId, action, page: String(p) }).filter(([, v]) => v) as [string, string][])}`;
-  const select = "h-9 rounded-md border border-slate-300 px-2 text-sm";
+  const select = "h-9 rounded-md border border-zinc-300 px-2 text-sm";
 
   return (
     <>
@@ -62,8 +62,8 @@ export default async function AuditPage({ searchParams }: PageProps<"/[locale]/a
               <option key={u.id} value={u.id}>{u.fullName}</option>
             ))}
           </select>
-          <input name="entityId" defaultValue={entityId ?? ""} placeholder="ID" dir="ltr" aria-label="ID" className="h-9 w-72 rounded-md border border-slate-300 px-3 font-mono text-xs" />
-          <button className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm">{m.common.filter}</button>
+          <input name="entityId" defaultValue={entityId ?? ""} placeholder="ID" dir="ltr" aria-label="ID" className="h-9 w-72 rounded-md border border-zinc-300 px-3 font-mono text-xs" />
+          <button className="h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm">{m.common.filter}</button>
         </form>
         {rows.length === 0 ? (
           <Empty>{m.common.noResults}</Empty>
@@ -86,10 +86,10 @@ export default async function AuditPage({ searchParams }: PageProps<"/[locale]/a
                   <Td>{m.enums.auditAction[r.action]}</Td>
                   <Td>
                     <div>{r.entityType}</div>
-                    {r.entityId ? <a href={`${base}?entityId=${r.entityId}`} className="font-mono text-xs text-teal-700" dir="ltr">{r.entityId.slice(0, 8)}</a> : null}
+                    {r.entityId ? <a href={`${base}?entityId=${r.entityId}`} className="font-mono text-xs text-brand-700" dir="ltr">{r.entityId.slice(0, 8)}</a> : null}
                   </Td>
                   <Td className="max-w-xl">
-                    <div className="break-all font-mono text-xs text-slate-600" dir="ltr">
+                    <div className="break-all font-mono text-xs text-zinc-600" dir="ltr">
                       {r.oldValues ? <div className="text-red-700">− {summarize(r.oldValues)}</div> : null}
                       {r.newValues ? <div className="text-green-700">+ {summarize(r.newValues)}</div> : null}
                     </div>

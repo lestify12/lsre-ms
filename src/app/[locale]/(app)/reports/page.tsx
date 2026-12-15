@@ -57,19 +57,19 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
   return (
     <>
       <PageHeader title={m.reports.title} subtitle={`${formatDay(range.from, locale)} – ${formatDay(range.to, locale)}`} />
-      <form className="mb-6 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
+      <form className="mb-6 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 text-sm">
         <label className="grid gap-1">
-          <span className="text-xs font-medium text-slate-600">{m.reports.from}</span>
-          <input type="date" name="from" defaultValue={range.from} className="h-9 rounded-md border border-slate-300 px-2" />
+          <span className="text-xs font-medium text-zinc-600">{m.reports.from}</span>
+          <input type="date" name="from" defaultValue={range.from} className="h-9 rounded-md border border-zinc-300 px-2" />
         </label>
         <label className="grid gap-1">
-          <span className="text-xs font-medium text-slate-600">{m.reports.to}</span>
-          <input type="date" name="to" defaultValue={range.to} className="h-9 rounded-md border border-slate-300 px-2" />
+          <span className="text-xs font-medium text-zinc-600">{m.reports.to}</span>
+          <input type="date" name="to" defaultValue={range.to} className="h-9 rounded-md border border-zinc-300 px-2" />
         </label>
         {teams.length > 0 ? (
           <label className="grid gap-1">
-            <span className="text-xs font-medium text-slate-600">{m.reports.team}</span>
-            <select name="team" defaultValue={scope.teamId ?? ""} className="h-9 rounded-md border border-slate-300 px-2">
+            <span className="text-xs font-medium text-zinc-600">{m.reports.team}</span>
+            <select name="team" defaultValue={scope.teamId ?? ""} className="h-9 rounded-md border border-zinc-300 px-2">
               <option value="">{m.common.all}</option>
               {teams.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
@@ -77,7 +77,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
             </select>
           </label>
         ) : null}
-        <button className="h-9 rounded-md border border-slate-300 bg-white px-3">{m.common.filter}</button>
+        <button className="h-9 rounded-md border border-zinc-300 bg-white px-3">{m.common.filter}</button>
       </form>
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -114,7 +114,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
             <thead><tr><Th>{m.reports.agent}</Th><Th className="text-end">{m.reports.deals}</Th><Th className="text-end">{m.reports.expected}</Th><Th className="text-end">{m.reports.received}</Th><Th className="text-end">{m.reports.paidOut}</Th></tr></thead>
             <tbody>
               {byAgent.map((r) => (
-                <tr key={r.userId}><Td>{r.fullName}<div className="text-xs text-slate-500">{r.teamName}</div></Td><Td className="text-end">{r.deals}</Td><Td className="text-end">{aed(r.expected)}</Td><Td className="text-end">{aed(r.received)}</Td><Td className="text-end">{aed(r.paidOut)}</Td></tr>
+                <tr key={r.userId}><Td>{r.fullName}<div className="text-xs text-zinc-500">{r.teamName}</div></Td><Td className="text-end">{r.deals}</Td><Td className="text-end">{aed(r.expected)}</Td><Td className="text-end">{aed(r.received)}</Td><Td className="text-end">{aed(r.paidOut)}</Td></tr>
               ))}
             </tbody>
           </Table>
@@ -133,7 +133,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
             <tbody>
               {aging.map((r) => (
                 <tr key={r.developerId}>
-                  <Td><Link href={`/${locale}/developers/${r.developerId}`} className="text-teal-700 hover:underline">{r.name}</Link></Td>
+                  <Td><Link href={`/${locale}/developers/${r.developerId}`} className="text-brand-700 hover:underline">{r.name}</Link></Td>
                   <Td className="text-end">{aed(r.notDue)}</Td><Td className="text-end">{aed(r.d0to30)}</Td><Td className="text-end">{aed(r.d31to60)}</Td><Td className="text-end">{aed(r.d61to90)}</Td>
                   <Td className={Number(r.over90) > 0 ? "text-end font-medium text-red-700" : "text-end"}>{aed(r.over90)}</Td><Td className="text-end font-medium">{aed(r.total)}</Td>
                 </tr>
@@ -145,7 +145,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
         <Section title={m.reports.agentRanking} empty={ranking.length === 0} m={m}>
           <Table>
             <thead><tr><Th>{m.reports.agent}</Th><Th className="text-end">{m.reports.closed}</Th><Th className="text-end">{m.reports.closedValue}</Th><Th className="text-end">{m.reports.open}</Th></tr></thead>
-            <tbody>{ranking.map((r) => <tr key={r.fullName}><Td>{r.fullName}<div className="text-xs text-slate-500">{r.teamName}</div></Td><Td className="text-end">{r.closed}</Td><Td className="text-end">{aed(r.value)}</Td><Td className="text-end">{r.open}</Td></tr>)}</tbody>
+            <tbody>{ranking.map((r) => <tr key={r.fullName}><Td>{r.fullName}<div className="text-xs text-zinc-500">{r.teamName}</div></Td><Td className="text-end">{r.closed}</Td><Td className="text-end">{aed(r.value)}</Td><Td className="text-end">{r.open}</Td></tr>)}</tbody>
           </Table>
         </Section>
 
@@ -187,7 +187,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
               <tbody>
                 {highRisk.map((r) => (
                   <tr key={r.id}>
-                    <Td><Link href={`/${locale}/contacts/${r.id}`} className="text-teal-700 hover:underline">{r.fullName}</Link></Td>
+                    <Td><Link href={`/${locale}/contacts/${r.id}`} className="text-brand-700 hover:underline">{r.fullName}</Link></Td>
                     <Td>{r.risk ? m.enums.riskRating[r.risk as keyof typeof m.enums.riskRating] : "—"}{r.isPep ? " · PEP" : ""}</Td>
                     <Td>{m.enums.kycStatus[r.status as keyof typeof m.enums.kycStatus]}</Td>
                     <Td>{r.ownerName ?? "—"}</Td>
@@ -208,7 +208,7 @@ function Section({ title, hint, empty, children, m, wide }: { title: string; hin
   return (
     <div className={wide ? "xl:col-span-2" : undefined}>
       <Card title={title}>
-        {hint ? <p className="mb-3 text-xs text-slate-500">{hint}</p> : null}
+        {hint ? <p className="mb-3 text-xs text-zinc-500">{hint}</p> : null}
         {empty ? <Empty>{m.common.noResults}</Empty> : <div className="overflow-x-auto">{children}</div>}
       </Card>
     </div>

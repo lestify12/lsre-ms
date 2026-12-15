@@ -45,9 +45,9 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
             defaultValue={q ?? ""}
             placeholder={m.common.searchContacts}
             aria-label={m.common.search}
-            className="h-10 min-w-64 flex-1 rounded-md border border-slate-300 px-3 text-sm"
+            className="h-10 min-w-64 flex-1 rounded-md border border-zinc-300 px-3 text-sm"
           />
-          <select name="kind" defaultValue={kind ?? ""} aria-label={m.contacts.kind} className="h-10 rounded-md border border-slate-300 px-3 text-sm">
+          <select name="kind" defaultValue={kind ?? ""} aria-label={m.contacts.kind} className="h-10 rounded-md border border-zinc-300 px-3 text-sm">
             <option value="">{m.common.all}</option>
             <option value="individual">{m.enums.contactKind.individual}</option>
             <option value="company">{m.enums.contactKind.company}</option>
@@ -71,9 +71,9 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
             </thead>
             <tbody>
               {rows.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
+                <tr key={c.id} className="hover:bg-zinc-50">
                   <Td>
-                    <Link href={`${base}/${c.id}`} className="font-medium text-teal-700 hover:underline">
+                    <Link href={`${base}/${c.id}`} className="font-medium text-brand-700 hover:underline">
                       {locale === "ar" && c.fullNameAr ? c.fullNameAr : c.fullName}
                     </Link>
                     {c.kind === "company" ? <span className="ms-2"><Badge>{m.enums.contactKind.company}</Badge></span> : null}
