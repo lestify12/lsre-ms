@@ -35,9 +35,10 @@ HTTPS certificates are published in public logs, and bots scan every subdomain t
   `https://crm.luxesignaturerealestate.com/robots.txt` disallows everything.
 - Step 7 adds an optional extra layer.
 
-**Where the data is:** Supabase has no UAE region; this guide uses **Mumbai** for both Supabase and Vercel
-(the closest to Dubai, and the two must be in the same region or every page is slow). Client data and ID
-documents are then stored in India and processed by two US companies. Ask the company's legal adviser whether
+**Where the data is:** Supabase has no UAE region; LSRE runs in **Frankfurt** for both Supabase and Vercel
+(the two must be in the same region or every page is slow; Mumbai is closer to Dubai, but the project was
+created in Frankfurt). Client data and ID documents are then stored in Germany and processed by two US
+companies. Ask the company's legal adviser whether
 that is acceptable under UAE PDPL before going live; if it isn't, use a UAE server (GO-LIVE.md) instead.
 
 **Starting on the free plans** is fine while you set up and test with demo or test data. Before staff use it
@@ -53,7 +54,7 @@ seat (only whoever manages the hosting needs a seat; staff using the CRM don't),
 
 1. At supabase.com, create an organization on the **Pro** plan. The free plan pauses a project after a week
    without use and has no daily backups, neither of which suits a company system.
-2. **New project:** name `lsre`, region **Mumbai** (`ap-south-1`), and a long generated database password with
+2. **New project:** name `lsre`, region **Frankfurt** (`eu-central-1`), and a long generated database password with
    letters and digits only. Keep it in the company password manager.
 3. **Turn off the Data API.** LSRE doesn't use it, and it would otherwise offer the tables over the internet to
    anyone with the project's public key. Project Settings → **Data API** → turn off **Enable Data API**. (As a
@@ -75,7 +76,7 @@ seat (only whoever manages the hosting needs a seat; staff using the CRM don't),
 1. **Storage → New bucket:** name `lsre-files`, **Public bucket off**. Files are only ever reached through
    short-lived signed links the app hands out after checking who is asking.
 2. **Storage → Settings → S3 Connection:** turn on **S3 protocol connection**, note the **Endpoint** (like
-   `https://<project-ref>.storage.supabase.co/storage/v1/s3`) and **Region** (`ap-south-1`).
+   `https://<project-ref>.storage.supabase.co/storage/v1/s3`) and **Region** (`eu-central-1`).
 3. Under **S3 Access Keys**, **New access key** (description `lsre vercel`). Copy the **Access key ID** and the
    **Secret access key** now; the secret is shown once. These keys can read and write every file, so keep them
    only in Vercel and the password manager.
@@ -90,7 +91,7 @@ download, those files can be at most **4 MB**; other files up to 15 MB.
    The free plan is for personal, non-commercial use only.
 2. **Add New → Project → Import** the `lestify12/lsre-ms` repository. If it isn't listed, choose **Configure
    GitHub App** and give Vercel access to that repository. Framework: Next.js (detected). Leave the build
-   settings as they are: `vercel.json` in the code sets the build command, the region (Mumbai, `bom1`) and the
+   settings as they are: `vercel.json` in the code sets the build command, the region (Frankfurt, `fra1`) and the
    timed jobs.
 3. Before the first deploy, open **Environment Variables** and add the settings from step 4, each for the
    **Production** environment only (untick Preview and Development).
@@ -161,7 +162,7 @@ npx web-push generate-vapid-keys   # VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY
 | `MIGRATION_DATABASE_URL` | Supabase session pooler string (step 1a) |
 | `DATABASE_CA_CERT` | the whole text of the Supabase certificate (step 1a) |
 | `STORAGE_DRIVER` | `s3` |
-| `S3_ENDPOINT`, `S3_REGION` | from step 1b, e.g. `ap-south-1` |
+| `S3_ENDPOINT`, `S3_REGION` | from step 1b, e.g. `eu-central-1` |
 | `S3_BUCKET` | `lsre-files` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | from step 1b |
 | `AUTH_SECRET`, `DOCUMENT_ENCRYPTION_KEY`, `FEED_TOKEN`, `LEAD_WEBHOOK_TOKEN`, `CRON_SECRET` | generated above |
