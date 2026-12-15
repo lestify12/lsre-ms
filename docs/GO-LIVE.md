@@ -154,7 +154,8 @@ and `SHA256SUMS`, and deletes folders older than `BACKUP_KEEP_DAYS`.
 
 What the app does:
 
-- Staff sign in only with the company's Microsoft 365 or Google Workspace accounts; no passwords in the app.
+- Staff sign in with a one-time code emailed to their work address, or with the company's Microsoft 365 or Google
+  Workspace accounts; no passwords in the app.
   Deactivating a user in Admin → Users takes effect on their next click.
 - Clients (investor portal) sign in with single-use emailed links; sessions end after 7 idle days.
 - ID scans are encrypted at rest; every view of a sensitive record is in the audit log.

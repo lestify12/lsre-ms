@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       email:
-        description: "Work email, exactly as in Microsoft 365 or Google Workspace"
+        description: "Work email address (sign-in codes are sent to it)"
         required: true
       full_name:
         description: "Full name"

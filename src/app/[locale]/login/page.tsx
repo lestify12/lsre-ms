@@ -2,10 +2,12 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { configuredProviders, devLoginEnabled } from "@/auth";
 import { Alert, buttonClass } from "@/components/ui";
-import { devSignIn, signInWithProvider } from "@/lib/auth/actions";
+import { devSignIn, emailCodeSignIn, requestEmailCode, signInWithProvider } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db";
 import { getI18n } from "@/i18n/server";
+import { fmt } from "@/i18n/config";
+import { EMAIL_CODE_MINUTES } from "@/lib/services/staff-login";
 
 export default function LoginPage({ searchParams }: PageProps<"/[locale]/login">) {
   return (
@@ -20,7 +22,11 @@ export default function LoginPage({ searchParams }: PageProps<"/[locale]/login">
 async function LoginPanel({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale, m } = await getI18n();
   if (await getCurrentUser()) redirect(`/${locale}`);
-  const { error } = await searchParams;
+  const params = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const error = one(params.error);
+  const codeEmail = one(params.email).slice(0, 200);
+  const codeStep = configuredProviders.emailCode && one(params.step) === "code" && codeEmail.includes("@");
   const devUsers = devLoginEnabled
     ? await getDb()
         .selectFrom("users")
@@ -30,7 +36,60 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
         .orderBy("fullName")
         .execute()
     : [];
-  const none = !configuredProviders.microsoft && !configuredProviders.google && !configuredProviders.dev;
+  const none =
+    !configuredProviders.microsoft && !configuredProviders.google && !configuredProviders.emailCode && !configuredProviders.dev;
+  const inputClass = "block w-full rounded-md border border-zinc-300 px-3 py-2 text-sm";
+
+  if (codeStep) {
+    return (
+      <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
+        <div className="mb-6 text-center">
+          <div className="text-2xl font-semibold text-brand-800">{m.app.name}</div>
+          <h1 className="mt-2 text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
+        </div>
+        <div className="space-y-3">
+          {error === "code" ? (
+            <Alert tone="red">{m.auth.codeInvalid}</Alert>
+          ) : one(params.resent) ? (
+            <Alert tone="green">{m.auth.codeResent}</Alert>
+          ) : (
+            <Alert tone="green">{fmt(m.auth.codeSent, { email: codeEmail, minutes: EMAIL_CODE_MINUTES })}</Alert>
+          )}
+          <form action={emailCodeSignIn} className="space-y-2">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="email" value={codeEmail} />
+            <label htmlFor="code" className="text-sm font-medium text-zinc-700">
+              {m.auth.codeLabel}
+            </label>
+            <input
+              id="code"
+              name="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]{6,7}"
+              maxLength={7}
+              required
+              autoFocus
+              dir="ltr"
+              className={`${inputClass} text-center font-mono text-lg tracking-[0.4em]`}
+            />
+            <button className={`${buttonClass("primary")} w-full`}>{m.auth.verifyCode}</button>
+          </form>
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <a href={`/${locale}/login`} className="text-zinc-600 underline hover:text-zinc-900">
+              {m.auth.otherEmail}
+            </a>
+            <form action={requestEmailCode}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="email" value={codeEmail} />
+              <input type="hidden" name="resend" value="1" />
+              <button className="text-brand-700 underline hover:text-brand-900">{m.auth.resendCode}</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
@@ -40,7 +99,24 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
         <p className="text-sm text-zinc-600">{m.auth.signInSubtitle}</p>
       </div>
       <div className="space-y-3">
-        {error ? <Alert tone="red">{m.auth.accessDenied}</Alert> : null}
+        {error === "email" ? (
+          <Alert tone="red">{m.auth.emailInvalid}</Alert>
+        ) : error ? (
+          <Alert tone="red">{m.auth.accessDenied}</Alert>
+        ) : null}
+        {configuredProviders.emailCode ? (
+          <form action={requestEmailCode} className="space-y-2">
+            <input type="hidden" name="locale" value={locale} />
+            <label htmlFor="email" className="text-sm font-medium text-zinc-700">
+              {m.auth.workEmail}
+            </label>
+            <input id="email" name="email" type="email" autoComplete="email" required dir="ltr" className={inputClass} />
+            <button className={`${buttonClass("primary")} w-full`}>{m.auth.sendCode}</button>
+          </form>
+        ) : null}
+        {configuredProviders.emailCode && (configuredProviders.microsoft || configuredProviders.google) ? (
+          <div className="text-center text-xs text-zinc-500">{m.auth.or}</div>
+        ) : null}
         {none ? <Alert tone="amber">{m.auth.noProviders}</Alert> : null}
         {configuredProviders.microsoft ? (
           <form action={signInWithProvider}>

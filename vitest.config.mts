@@ -18,6 +18,7 @@ export default defineConfig({
       // Uploaded test files go to a throwaway folder, encrypted with a fixed test-only key.
       STORAGE_DIR: path.join(os.tmpdir(), "lsre-test-storage"),
       DOCUMENT_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+      AUTH_SECRET: "test-only-auth-secret",
     },
     // Integration tests share one database; run files one at a time.
     fileParallelism: false,

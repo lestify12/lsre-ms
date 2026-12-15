@@ -7,6 +7,7 @@ import { purgeExpiredPortalTokens } from "./services/client-portal";
 import { reclaimStaleLeads } from "./services/leads";
 import { expireListings } from "./services/listings";
 import { publishDuePosts } from "./services/marketing/content";
+import { purgeOldStaffCodes } from "./services/staff-login";
 import {
   notifyExpiringIds,
   notifyExpiringPermits,
@@ -53,7 +54,7 @@ export async function runFrequentJobs() {
  * - releases off-plan unit holds that ran out
  * - marks scheduled payments that are now due
  * - takes listings off the portal feeds when they no longer qualify
- * - retries queued email (portal invites and sign-in links) and drops expired portal links and sessions
+ * - retries queued email (portal invites and sign-in links) and drops expired portal links, sessions and old staff sign-in codes
  * - notifies agents of overdue client payments, expiring client IDs and expiring permits / Form As
  * - deletes notifications older than 90 days, and direct uploads that no form ever used
  */
@@ -76,6 +77,7 @@ export async function runDailyJobs() {
   const purged = await purgeOldNotifications();
   const mail = await sendPendingMail(100);
   const portal = await purgeExpiredPortalTokens();
+  const staffCodes = await purgeOldStaffCodes();
   const abandoned = await listOldObjects("incoming/", new Date(Date.now() - 24 * 3_600_000));
   for (const key of abandoned) await deleteObject(key);
   return {
@@ -94,6 +96,7 @@ export async function runDailyJobs() {
     mailFailed: mail.failed,
     portalLinksPurged: portal.links,
     portalSessionsPurged: portal.sessions,
+    staffCodesPurged: staffCodes,
     abandonedUploadsDeleted: abandoned.length,
     ms: Date.now() - started,
   };

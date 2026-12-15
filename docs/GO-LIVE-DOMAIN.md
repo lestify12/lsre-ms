@@ -29,8 +29,8 @@ the CRM. Staff bookmark the address or install it on their phone from the browse
 HTTPS certificates are published in public logs, and bots scan every subdomain they see. That is fine, because:
 
 - A visitor only ever sees the sign-in page. Every other page and file needs a signed-in staff member.
-- Sign-in is only with the company's Microsoft 365 or Google Workspace accounts, and only for people an admin
-  has added in **Admin → Users**. There is no sign-up and no password form.
+- Sign-in is by a one-time code emailed to the person's work address (or with Microsoft 365 / Google
+  Workspace), and only for people an admin has added in **Admin → Users**. There is no sign-up and no password.
 - Search engines are told to stay out: every answer carries `X-Robots-Tag: noindex`, and
   `https://crm.luxesignaturerealestate.com/robots.txt` disallows everything.
 - Step 7 adds an optional extra layer.
@@ -179,9 +179,18 @@ Never set `AUTH_DEV_LOGIN` (the development sign-in picker) or `STORAGE_DIR` on 
 variable, redeploy (Deployments → the latest → **Redeploy**) for it to take effect. Use `it@…` and `no-reply@…`
 addresses that exist (or change them to ones that do).
 
-## 5. Single sign-on for this address
+## 5. How staff sign in
 
-Staff sign in with their work accounts. Register LSRE with whichever one the company uses (or both).
+**Company email on cPanel (or any other mail host): sign-in by email code.** Staff type their work email and
+LSRE emails them a 6-digit code that works once, for 10 minutes. Only people in **Admin → Users** get a code, and
+the page says the same thing for every address, so it can't be used to find staff emails. After 5 wrong tries a
+code stops working, a person can ask for at most 3 codes in 15 minutes, and after 20 wrong tries in a day codes
+stop for that person until the next day. This is on as soon as `SMTP_URL` is set (step 8); nothing else to set
+up. Security then rests on the staff mailboxes: use strong mailbox passwords, and change a leaver's mailbox
+password (and deactivate them in Admin → Users) on their last day.
+
+**Microsoft 365 or Google Workspace (optional, instead or as well):** register LSRE with whichever one the
+company uses, and a "Sign in with …" button appears too.
 
 **Microsoft 365** (Microsoft Entra admin center → App registrations → New registration):
 
@@ -200,7 +209,7 @@ Staff sign in with their work accounts. Register LSRE with whichever one the com
 - Copy the client ID and secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`, and set `AUTH_GOOGLE_HD` as in
   step 4.
 
-Turn on multi-factor authentication for every staff account in Microsoft 365 or Google Workspace; LSRE relies
+With Microsoft 365 or Google Workspace, turn on multi-factor authentication for every staff account; LSRE relies
 on it.
 
 ## 6. Create the first administrator
@@ -213,7 +222,7 @@ email** and full name.
 (From a computer with the code instead: `MIGRATION_DATABASE_URL=… DATABASE_CA_CERT="$(cat supabase.crt)" npm run
 admin:create -- it@luxesignaturerealestate.com "Full Name"`.)
 
-That person opens https://crm.luxesignaturerealestate.com, signs in with Microsoft or Google, and adds everyone
+That person opens https://crm.luxesignaturerealestate.com, signs in (email code, or Microsoft or Google), and adds everyone
 else in **Admin → Users** with their role and team. Anyone not in that list is turned away at sign-in, even with
 a valid company account.
 
@@ -267,9 +276,21 @@ Either way, **leave these addresses open**, because people and systems outside t
 
 ## 8. Email from the domain
 
-LSRE sends investor-portal links and notifications as `no-reply@luxesignaturerealestate.com`. So that they
+**cPanel mailbox for sending.** In cPanel → **Email Accounts → Create**, make `no-reply@luxesignaturerealestate.com`
+with a long password of letters and digits. Under **Connect Devices** for that mailbox, note the **Outgoing
+Server** (often `mail.luxesignaturerealestate.com`) and its **SMTP port** (465). Then in Vercel set:
+
+| Name | Value |
+| --- | --- |
+| `SMTP_URL` | `smtps://no-reply%40luxesignaturerealestate.com:<password>@<outgoing server>:465` (the `@` in the mailbox name is written `%40`) |
+| `MAIL_FROM` | `LSRE <no-reply@luxesignaturerealestate.com>` |
+
+Redeploy, then ask for a sign-in code to check that mail arrives (and isn't in spam).
+
+LSRE sends sign-in codes, investor-portal links and notifications as `no-reply@luxesignaturerealestate.com`. So that they
 don't land in spam, the domain needs SPF and DKIM for the mail service in `SMTP_URL` (Microsoft 365 and Google
-Workspace both show the exact DNS records to add in their admin centers), plus a DMARC record, e.g.:
+Workspace both show the exact DNS records to add in their admin centers; in cPanel, **Email → Email
+Deliverability** shows them for your domain), plus a DMARC record, e.g.:
 
 | Type | Name | Value |
 | --- | --- | --- |
@@ -323,9 +344,10 @@ DATABASE_URL=<empty database, session pooler> STORAGE_DIR=$(mktemp -d) ops/resto
 ## 11. Check before telling staff
 
 - [ ] `https://crm.luxesignaturerealestate.com` shows the LSRE sign-in page with a valid padlock
-- [ ] The sign-in page shows only Microsoft and/or Google buttons: no list of demo users
+- [ ] The sign-in page shows the work-email box (and any Microsoft or Google buttons): no list of demo users
+- [ ] A sign-in code email arrives within a minute and isn't in spam
 - [ ] The first administrator signs in; someone with a company account who isn't in Admin → Users is turned away
-- [ ] A personal Gmail or Outlook account is turned away
+- [ ] A personal Gmail or Outlook address gets no code and can't sign in
 - [ ] `https://crm.luxesignaturerealestate.com/robots.txt` shows `Disallow: /`
 - [ ] `https://crm.luxesignaturerealestate.com/api/health` answers `{"status":"ok", …}`
 - [ ] Upload a large listing photo (5–10 MB) and a passport scan; both show and download correctly

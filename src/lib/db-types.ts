@@ -1082,6 +1082,16 @@ export interface SocialMessages {
   webhookEventId: string | null;
 }
 
+export interface StaffLoginCodes {
+  attempts: Generated<number>;
+  codeHash: string;
+  createdAt: Generated<Timestamp>;
+  expiresAt: Timestamp;
+  id: Generated<string>;
+  usedAt: Timestamp | null;
+  userId: string;
+}
+
 export interface Teams {
   createdAt: Generated<Timestamp>;
   id: Generated<string>;
@@ -1179,6 +1189,7 @@ export interface DB {
   socialContacts: SocialContacts;
   socialConversations: SocialConversations;
   socialMessages: SocialMessages;
+  staffLoginCodes: StaffLoginCodes;
   teams: Teams;
   users: Users;
 }

@@ -1,6 +1,6 @@
 /**
  * Creates the first administrator on a new server, so someone can sign in and add everyone else in
- * Admin → Users. The person signs in with single sign-on using this exact work email.
+ * Admin → Users. The person signs in with this exact work email (emailed code, or single sign-on).
  *
  *   npm run admin:create -- it@ourcompany.ae "Full Name"
  *   docker compose run --rm migrate node --import tsx scripts/create-admin.ts it@ourcompany.ae "Full Name"
@@ -39,7 +39,7 @@ async function main() {
       [rows[0].id, JSON.stringify({ email: email.toLowerCase(), fullName, role: "admin", via: "scripts/create-admin.ts" })],
     );
     await client.query("COMMIT");
-    console.log(`Created administrator ${fullName} <${email.toLowerCase()}>. Sign in with single sign-on using that email.`);
+    console.log(`Created administrator ${fullName} <${email.toLowerCase()}>. Sign in with that email.`);
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     throw err;

@@ -33,7 +33,7 @@
 | **Marketing agent** | Marketing Center: own and unassigned social conversations and leads, own posts and campaigns |
 
 Rules:
-- Login only through company single sign-on (Microsoft 365 or Google Workspace). Disabling the company account removes access at once.
+- Login only through company single sign-on (Microsoft 365 or Google Workspace), or a one-time code sent to the work email when the company has neither. Deactivating the user in LSRE removes access at once.
 - Agents can open their team's records but change only their own; sales managers open and change their team's records.
 - Every agent record holds their **BRN** (RERA broker registration number) and its expiry. The company record holds the **ORN**. An agent with an expired BRN cannot be set as listing agent or deal agent.
 

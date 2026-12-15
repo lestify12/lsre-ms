@@ -4,10 +4,11 @@ import Google from "next-auth/providers/google";
 import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import type { Provider } from "next-auth/providers";
 import { getDb } from "@/lib/db";
+import { emailCodeEnabled, verifyStaffCode } from "@/lib/services/staff-login";
 
 /**
- * Sign-in is only through the company's Microsoft 365 or Google Workspace accounts.
- * There is no self sign-up: an administrator must create the user first (Admin → Users),
+ * Sign-in is through the company's Microsoft 365 or Google Workspace accounts, or by a one-time code sent to
+ * the person's work email (for mail on cPanel or similar; on when SMTP_URL is set). There is no self sign-up: an administrator must create the user first (Admin → Users),
  * and a deactivated user is refused at once (the session is re-checked on every request).
  */
 
@@ -38,6 +39,20 @@ if (process.env.AUTH_GOOGLE_ID) {
   );
 }
 
+if (emailCodeEnabled()) {
+  providers.push(
+    Credentials({
+      id: "email-code",
+      name: "Email code",
+      credentials: { email: { label: "Email", type: "email" }, code: { label: "Code", type: "text" } },
+      async authorize(credentials) {
+        const user = await verifyStaffCode(String(credentials?.email ?? ""), String(credentials?.code ?? ""));
+        return user ? { id: user.id, email: user.email, name: user.fullName } : null;
+      },
+    }),
+  );
+}
+
 if (devLoginEnabled) {
   providers.push(
     Credentials({
@@ -56,6 +71,7 @@ if (devLoginEnabled) {
 export const configuredProviders = {
   microsoft: Boolean(process.env.AUTH_MICROSOFT_ENTRA_ID_ID),
   google: Boolean(process.env.AUTH_GOOGLE_ID),
+  emailCode: emailCodeEnabled(),
   dev: devLoginEnabled,
 };
 
@@ -81,7 +97,7 @@ const config: NextAuthConfig = {
       }
       const dbUser = await findActiveUserByEmail(email);
       if (!dbUser) return false;
-      if (account && account.provider !== "dev" && account.providerAccountId) {
+      if (account && account.type !== "credentials" && account.providerAccountId) {
         await getDb()
           .updateTable("users")
           .set({ ssoSubject: `${account.provider}:${account.providerAccountId}` })
