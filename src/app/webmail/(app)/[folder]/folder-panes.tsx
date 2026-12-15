@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import { messageOpAction, type MessageOp } from "@/actions/webmail";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { emptyFolderAction, messageOpAction, type MessageOp } from "@/actions/webmail";
 import { cn } from "@/components/ui";
-import type { MessageSummary } from "@/lib/webmail/mailbox";
+import type { Folder, MessageSummary } from "@/lib/webmail/mailbox";
 import { listKey, useMail } from "../../mail-context";
+import { MoveMenu } from "../move-menu";
+import { ShortcutHelp } from "../shortcut-help";
 import { SearchBox } from "../topbar";
-import { decodeFolder, Icon, ICON, listHref, messageHref, Notice, shortDate } from "../../ui";
+import { decodeFolder, Icon, ICON, ICONS, listHref, messageHref, Notice, shortDate } from "../../ui";
 
 const TZ = "Asia/Dubai";
 const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
@@ -28,6 +30,14 @@ function groupOf(iso: string | null): string {
   return d.toLocaleDateString("en-GB", { timeZone: TZ, month: "long", ...(sameYear ? {} : { year: "numeric" }) });
 }
 
+function BulkButton({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) {
+  return (
+    <button type="button" title={label} aria-label={label} onClick={onClick} className="grid size-8 place-items-center rounded-md text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900">
+      <Icon d={icon} />
+    </button>
+  );
+}
+
 function initials(name: string) {
   const parts = name.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
@@ -36,7 +46,7 @@ function initials(name: string) {
 
 /** Folder screen: the email list, and the reading pane beside it (on phones, one or the other). */
 export function FolderPanes({ children }: { children: ReactNode }) {
-  const { base, folders, list, loadList, patchMessage, removeMessage, adjustUnseen, setMenuOpen } = useMail();
+  const { base, folders, list, loadList, patchMessages, removeMessages, adjustUnseen, setMenuOpen, refreshFolders } = useMail();
   const params = useParams<{ folder: string; uid?: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -52,6 +62,10 @@ export function FolderPanes({ children }: { children: ReactNode }) {
   const info = folders.find((f) => f.path === folder);
   const role = info?.role ?? null;
   const showTo = role === "sent" || role === "drafts";
+  // Ticked emails (for the selection bar); a new folder, search or page starts with none.
+  const [ticked, setTicked] = useState<{ key: string; uids: Set<number> }>({ key: "", uids: new Set() });
+  const [help, setHelp] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void loadList(folder, q, p);
@@ -72,29 +86,135 @@ export function FolderPanes({ children }: { children: ReactNode }) {
     setClicked({ uid: m.uid, from: openUid });
     // Opening an email marks it read.
     if (!m.seen) {
-      patchMessage(m.uid, { seen: true });
+      patchMessages([m.uid], { seen: true });
       adjustUnseen(folder, -1);
     }
   }
 
-  async function quick(msg: MessageSummary, op: MessageOp) {
-    if (op === "trash" || op === "junk") {
-      removeMessage(msg.uid);
-      if (!msg.seen) adjustUnseen(folder, -1);
-      if (openUid === msg.uid) router.push(listHref(base, folder, { q, p }));
+  const hasArchive = folders.some((f) => f.role === "archive");
+
+  /** Any button on one or more emails: shows the change at once, then asks the mail server. */
+  async function act(uids: number[], op: MessageOp, target?: Folder) {
+    if (!uids.length) return;
+    const list = messages.filter((m) => uids.includes(m.uid));
+    const unseen = list.filter((m) => !m.seen).length;
+    const leaves = op === "trash" || op === "junk" || op === "inbox" || op === "archive" || op === "move";
+    if (op === "trash" && role === "trash" && !window.confirm(uids.length === 1 ? "Delete this email forever?" : `Delete ${uids.length} emails forever?`)) return;
+    if (leaves) {
+      removeMessages(uids);
+      if (unseen) adjustUnseen(folder, -unseen);
+      if (openUid && uids.includes(openUid)) router.push(listHref(base, folder, { q, p }));
     } else if (op === "read" || op === "unread") {
-      patchMessage(msg.uid, { seen: op === "read" });
-      adjustUnseen(folder, op === "read" ? -1 : 1);
+      const changing = list.filter((m) => m.seen !== (op === "read")).length;
+      patchMessages(uids, { seen: op === "read" });
+      adjustUnseen(folder, op === "read" ? -changing : changing);
     } else if (op === "flag" || op === "unflag") {
-      patchMessage(msg.uid, { flagged: op === "flag" });
+      patchMessages(uids, { flagged: op === "flag" });
     }
-    const res = await messageOpAction(folder, msg.uid, op);
+    setTicked({ key, uids: new Set() });
+    const res = await messageOpAction(folder, uids, op, target?.path);
     if (!res.ok && res.error === "expired") router.replace(`${base}/login?error=expired`);
-    if (!res.ok || op === "trash" || op === "junk") void loadList(folder, q, p, { quiet: true });
+    if (!res.ok || leaves) {
+      void loadList(folder, q, p, { quiet: true });
+      if (leaves) void refreshFolders();
+    }
+  }
+
+  async function emptyIt() {
+    if (!window.confirm(`Delete every email in ${info?.name ?? "this folder"} forever?`)) return;
+    setBusy(true);
+    const res = await emptyFolderAction(folder);
+    setBusy(false);
+    if (!res.ok && res.error === "expired") return router.replace(`${base}/login?error=expired`);
+    if (openUid) router.push(listHref(base, folder));
+    void loadList(folder, q, p, { quiet: true });
+    void refreshFolders();
   }
 
   const current = list.key === key ? list : { status: "loading" as const, data: null };
   const messages = current.data?.messages ?? [];
+  const checked = ticked.key === key ? ticked.uids : new Set<number>();
+  const tick = (uid: number) =>
+    setTicked(() => {
+      const next = new Set(checked);
+      if (next.has(uid)) next.delete(uid);
+      else next.add(uid);
+      return { key, uids: next };
+    });
+  const allTicked = messages.length > 0 && messages.every((m) => checked.has(m.uid));
+  const hrefOf = (m: MessageSummary) => (role === "drafts" ? `${base}/compose?draft=${m.uid}` : messageHref(base, folder, m.uid, { q, p }));
+
+  // Keyboard shortcuts (not while typing).
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    keys.current = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      const index = messages.findIndex((m) => m.uid === openUid);
+      const here = index >= 0 ? messages[index] : null;
+      const targets = checked.size ? [...checked] : here ? [here.uid] : [];
+      const go = (m: MessageSummary | undefined) => {
+        if (!m) return;
+        open(m);
+        router.push(hrefOf(m));
+      };
+      const reply = (mode: string) => here && role !== "drafts" && router.push(`${base}/compose?mode=${mode}&f=${encodeURIComponent(folder)}&u=${here.uid}`);
+      const handled = (() => {
+        switch (e.key) {
+          case "j":
+          case "ArrowDown":
+            return go(messages[index + 1] ?? (index < 0 ? messages[0] : undefined)), true;
+          case "k":
+          case "ArrowUp":
+            return go(messages[index - 1]), true;
+          case "x":
+            return here ? (tick(here.uid), true) : false;
+          case "#":
+          case "Delete":
+            return void act(targets, "trash"), true;
+          case "e":
+            return hasArchive && role !== "archive" ? (void act(targets, "archive"), true) : false;
+          case "u":
+          case "U": {
+            const t = messages.filter((m) => targets.includes(m.uid));
+            return void act(targets, t.some((m) => !m.seen) ? "read" : "unread"), true;
+          }
+          case "s": {
+            const t = messages.filter((m) => targets.includes(m.uid));
+            return void act(targets, t.some((m) => !m.flagged) ? "flag" : "unflag"), true;
+          }
+          case "r":
+            return reply("reply"), true;
+          case "a":
+            return reply("all"), true;
+          case "f":
+            return reply("forward"), true;
+          case "c":
+            return router.push(`${base}/compose`), true;
+          case "/": {
+            const box = Array.from(document.querySelectorAll<HTMLInputElement>('form[role="search"] input')).find((i) => i.offsetParent !== null);
+            box?.focus();
+            return true;
+          }
+          case "?":
+            return setHelp(true), true;
+          case "Escape":
+            if (checked.size) return setTicked({ key, uids: new Set() }), true;
+            if (openUid) return router.push(listHref(base, folder, { q, p })), true;
+            return false;
+          default:
+            return false;
+        }
+      })();
+      if (handled) e.preventDefault();
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keys.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const groups: { label: string; items: MessageSummary[] }[] = [];
   for (const m of messages) {
     const label = q ? "Results" : groupOf(m.date);
@@ -119,26 +239,80 @@ export function FolderPanes({ children }: { children: ReactNode }) {
           </div>
           <SearchBox className="[&_input]:border-zinc-200 [&_input]:bg-zinc-100" />
         </div>
-        {/* List header */}
-        <div className="flex h-11 shrink-0 items-center gap-2 border-b border-zinc-200 px-4">
-          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">
-            {q ? `Results for “${q}”` : info?.name ?? "Mail"}
-            {current.data && current.data.total ? <span className="ms-2 font-normal text-zinc-500">{current.data.total}</span> : null}
-          </h1>
-          {q ? (
-            <Link href={listHref(base, folder)} className="text-xs text-zinc-600 underline hover:text-zinc-900">
-              Clear
-            </Link>
-          ) : null}
+        {/* List header, or the selection bar while emails are ticked */}
+        <div className="flex h-11 shrink-0 items-center gap-1 border-b border-zinc-200 ps-2 pe-3">
           <button
             type="button"
-            aria-label="Check for new email"
-            title="Check for new email"
-            onClick={() => void loadList(folder, q, p, { quiet: true })}
-            className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+            role="checkbox"
+            aria-checked={allTicked ? "true" : checked.size ? "mixed" : "false"}
+            aria-label="Select all"
+            title="Select all"
+            onClick={() => setTicked({ key, uids: allTicked ? new Set() : new Set(messages.map((m) => m.uid)) })}
+            className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-zinc-100"
           >
-            <Icon d={ICON.refresh} />
+            <span className={cn("grid size-4 place-items-center rounded border", allTicked || checked.size ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-400")}>
+              {allTicked ? <Icon d={ICON.check} className="size-3" /> : checked.size ? <span className="h-0.5 w-2 bg-white" /> : null}
+            </span>
           </button>
+          {checked.size ? (
+            <>
+              <span className="me-1 text-sm font-medium tabular-nums">{checked.size}</span>
+              <BulkButton label={role === "trash" ? "Delete forever" : "Delete"} icon={ICON.trash} onClick={() => void act([...checked], "trash")} />
+              {role === "junk" ? (
+                <BulkButton label="Not junk" icon={ICON.inbox} onClick={() => void act([...checked], "inbox")} />
+              ) : role !== "sent" && role !== "drafts" ? (
+                <BulkButton label="Junk" icon={ICON.junk} onClick={() => void act([...checked], "junk")} />
+              ) : null}
+              {hasArchive && role !== "archive" && role !== "drafts" ? (
+                <BulkButton label="Archive" icon={ICONS.archive} onClick={() => void act([...checked], "archive")} />
+              ) : null}
+              <BulkButton
+                label={messages.some((m) => checked.has(m.uid) && !m.seen) ? "Mark as read" : "Mark as unread"}
+                icon={ICON.unread}
+                onClick={() => void act([...checked], messages.some((m) => checked.has(m.uid) && !m.seen) ? "read" : "unread")}
+              />
+              <BulkButton
+                label={messages.some((m) => checked.has(m.uid) && !m.flagged) ? "Flag" : "Remove flag"}
+                icon={ICON.flag}
+                onClick={() => void act([...checked], messages.some((m) => checked.has(m.uid) && !m.flagged) ? "flag" : "unflag")}
+              />
+              {role !== "drafts" ? <MoveMenu compact current={folder} onMove={(f) => void act([...checked], "move", f)} /> : null}
+              <button type="button" onClick={() => setTicked({ key, uids: new Set() })} className="ms-auto text-xs text-zinc-600 hover:text-zinc-900">
+                Cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <h1 className="min-w-0 flex-1 truncate ps-1 text-sm font-semibold">
+                {q ? `Results for “${q}”` : info?.name ?? "Mail"}
+                {current.data && current.data.total ? <span className="ms-2 font-normal text-zinc-500">{current.data.total}</span> : null}
+              </h1>
+              {q ? (
+                <Link href={listHref(base, folder)} className="text-xs text-zinc-600 underline hover:text-zinc-900">
+                  Clear
+                </Link>
+              ) : null}
+              {(role === "trash" || role === "junk") && !q && current.data?.total ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void emptyIt()}
+                  className="h-7 rounded-md border border-zinc-300 px-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50"
+                >
+                  {busy ? "Emptying…" : `Empty ${role === "trash" ? "Trash" : "Junk"}`}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                aria-label="Check for new email"
+                title="Check for new email"
+                onClick={() => void loadList(folder, q, p, { quiet: true })}
+                className="grid size-8 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+              >
+                <Icon d={ICON.refresh} />
+              </button>
+            </>
+          )}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -176,27 +350,21 @@ export function FolderPanes({ children }: { children: ReactNode }) {
                   {g.items.map((m) => {
                     const who = showTo ? (m.to[0] ? m.to[0].name || m.to[0].address : "(no recipient)") : m.from?.name || m.from?.address || "(unknown sender)";
                     const isSel = selected === m.uid;
+                    const isTicked = checked.has(m.uid);
                     return (
                       <li key={m.uid} className="group relative">
                         <Link
-                          href={messageHref(base, folder, m.uid, { q, p })}
+                          href={hrefOf(m)}
                           prefetch={false}
                           onClick={() => open(m)}
                           aria-current={isSel ? "true" : undefined}
                           className={cn(
                             "flex gap-3 border-s-[3px] py-2.5 ps-[13px] pe-4",
-                            isSel ? "border-zinc-900 bg-zinc-100" : "border-transparent hover:bg-zinc-50",
+                            isSel ? "border-zinc-900 bg-zinc-100" : isTicked ? "border-transparent bg-zinc-100/70" : "border-transparent hover:bg-zinc-50",
                           )}
                         >
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "mt-0.5 grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold",
-                              m.seen ? "bg-zinc-100 text-zinc-600" : "bg-zinc-900 text-white",
-                            )}
-                          >
-                            {initials(who)}
-                          </span>
+                          {/* Space for the avatar / tick box drawn over it */}
+                          <span aria-hidden className="size-9 shrink-0" />
                           <span className="min-w-0 flex-1">
                             <span className="flex items-baseline gap-2">
                               <span className={cn("min-w-0 flex-1 truncate text-sm", m.seen ? "text-zinc-800" : "font-semibold text-zinc-950")}>
@@ -214,11 +382,40 @@ export function FolderPanes({ children }: { children: ReactNode }) {
                               {m.hasAttachments ? <Icon d={ICON.clip} className="size-3.5 text-zinc-400" /> : null}
                               {m.flagged ? <Icon d={ICON.flag} className="size-3.5 fill-zinc-900 text-zinc-900" /> : null}
                             </span>
+                            {m.preview ? <span className="mt-0.5 block truncate text-xs text-zinc-500">{m.preview}</span> : null}
                             {!m.seen ? <span className="sr-only">Unread</span> : null}
                           </span>
                         </Link>
+                        {/* Avatar; a tick box on hover or while emails are ticked */}
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={isTicked}
+                          aria-label={`Select ${m.subject || "email"}`}
+                          onClick={() => tick(m.uid)}
+                          className="absolute start-4 top-3 grid size-9 place-items-center rounded-full"
+                        >
+                          <span
+                            className={cn(
+                              "grid size-9 place-items-center rounded-full text-xs font-semibold",
+                              checked.size || isTicked ? "hidden" : "group-hover:hidden",
+                              m.seen ? "bg-zinc-100 text-zinc-600" : "bg-zinc-900 text-white",
+                            )}
+                          >
+                            {initials(who)}
+                          </span>
+                          <span
+                            className={cn(
+                              "size-5 place-items-center rounded border-2",
+                              checked.size || isTicked ? "grid" : "hidden group-hover:grid",
+                              isTicked ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-400 bg-white",
+                            )}
+                          >
+                            {isTicked ? <Icon d={ICON.check} className="size-3.5" /> : null}
+                          </span>
+                        </button>
                         {/* Quick actions on hover (computers) */}
-                        <div className="absolute end-2 top-1.5 hidden items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 shadow-sm md:group-hover:flex">
+                        <div className={cn("absolute end-2 top-1.5 hidden items-center gap-0.5 rounded-md border border-zinc-200 bg-white p-0.5 shadow-sm", !checked.size && "md:group-hover:flex")}>
                           {[
                             { op: "trash" as const, label: role === "trash" ? "Delete forever" : "Delete", icon: ICON.trash },
                             { op: m.seen ? ("unread" as const) : ("read" as const), label: m.seen ? "Mark as unread" : "Mark as read", icon: ICON.unread },
@@ -229,7 +426,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
                               type="button"
                               title={a.label}
                               aria-label={a.label}
-                              onClick={() => void quick(m, a.op)}
+                              onClick={() => void act([m.uid], a.op)}
                               className="grid size-7 place-items-center rounded text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
                             >
                               <Icon d={a.icon} className="size-3.5" />
@@ -279,6 +476,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
       </section>
 
       <div className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-white", openUid ? "block" : "hidden md:block")}>{children}</div>
+      {help ? <ShortcutHelp onClose={() => setHelp(false)} /> : null}
     </>
   );
 }

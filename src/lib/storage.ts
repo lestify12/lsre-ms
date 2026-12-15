@@ -148,8 +148,8 @@ async function readObject(key: string): Promise<Buffer> {
 }
 
 /** Stores a file and returns its key. Encrypted files are stored as opaque bytes. */
-export async function putObject(bytes: Buffer, options: { encrypt: boolean; contentType?: string }): Promise<string> {
-  const key = newKey();
+export async function putObject(bytes: Buffer, options: { encrypt: boolean; contentType?: string; prefix?: string }): Promise<string> {
+  const key = newKey(options.prefix);
   if (options.encrypt) await writeObject(key, encrypt(bytes), "application/octet-stream");
   else await writeObject(key, bytes, options.contentType || "application/octet-stream");
   return key;

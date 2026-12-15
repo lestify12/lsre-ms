@@ -59,3 +59,18 @@ export function plainTextHtml(text: string): string {
   const linked = esc.replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}" target="_blank" rel="noopener noreferrer nofollow">${url}</a>`);
   return `<div style="white-space:pre-wrap">${linked}</div>`;
 }
+
+/**
+ * An email's HTML made ready to edit in the compose box (quoted in a reply, or a draft opened again): safe, with
+ * no page styles that could leak into the app, no positioned boxes, no pictures from other sites, and pictures
+ * sent inside the email given as data: addresses (`inline`, by cid).
+ */
+export function editableHtml(html: string, inline: Record<string, string>): string {
+  const { html: safe } = safeMessageHtml(html, { allowRemoteImages: false, cidUrl: (cid) => inline[cid] ?? "" });
+  return safe
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/<img[^>]*style="display:none"[^>]*>/gi, "")
+    .replace(/<img[^>]*src=""[^>]*>/gi, "")
+    .replace(/position\s*:\s*(fixed|absolute|sticky|relative)/gi, "position:static")
+    .replace(/\s(target|rel)="[^"]*"/gi, "");
+}

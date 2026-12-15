@@ -1127,6 +1127,20 @@ export interface WebmailLoginFailures {
   ip: string;
 }
 
+export interface WebmailRecipients {
+  address: string;
+  lastUsed: Generated<Timestamp>;
+  name: Generated<string>;
+  owner: string;
+  uses: Generated<number>;
+}
+
+export interface WebmailSettings {
+  email: string;
+  signatureHtml: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface DB {
   activities: Activities;
   agentAssignments: AgentAssignments;
@@ -1201,4 +1215,6 @@ export interface DB {
   teams: Teams;
   users: Users;
   webmailLoginFailures: WebmailLoginFailures;
+  webmailRecipients: WebmailRecipients;
+  webmailSettings: WebmailSettings;
 }

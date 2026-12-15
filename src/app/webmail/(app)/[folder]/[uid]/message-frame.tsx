@@ -40,7 +40,8 @@ export function MessageFrame({ doc, title }: { doc: string; title: string }) {
       srcDoc={doc}
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       referrerPolicy="no-referrer"
-      className="block w-full border-0"
+      data-email=""
+      className="mail-light block w-full rounded border-0"
       style={{ height }}
     />
   );

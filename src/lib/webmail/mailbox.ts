@@ -1,9 +1,12 @@
 import "server-only";
 import { ImapFlow, type FetchMessageObject, type ListResponse } from "imapflow";
+import { convert as htmlToText } from "html-to-text";
+import iconv from "iconv-lite";
 import { simpleParser, type ParsedMail } from "mailparser";
 import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import { webmailConfig } from "./config";
+import { parseInvite, type CalendarEvent } from "./ics";
 import type { MailSession } from "./session";
 
 /**
@@ -61,7 +64,8 @@ export async function verifyMailLogin(email: string, password: string): Promise<
 // ---- Folders ----------------------------------------------------------------------------------------------
 
 export type FolderRole = "inbox" | "sent" | "drafts" | "junk" | "trash" | "archive" | null;
-export type Folder = { path: string; name: string; role: FolderRole; unseen: number; total: number };
+/** custom: a folder the person made (can be renamed or deleted); depth: how far it is nested, for indenting. */
+export type Folder = { path: string; name: string; role: FolderRole; unseen: number; total: number; custom: boolean; depth: number };
 
 const ROLE_ORDER: FolderRole[] = ["inbox", "drafts", "sent", "archive", "junk", "trash"];
 
@@ -93,9 +97,25 @@ async function folderList(client: ImapFlow): Promise<Folder[]> {
       role: roleOf(b),
       unseen: b.status?.unseen ?? 0,
       total: b.status?.messages ?? 0,
+      custom: false,
+      depth: 0,
+      parentPath: b.parentPath,
     }));
+  for (const f of folders) {
+    f.custom = f.role === null;
+    // cPanel keeps every folder under INBOX ("INBOX.Clients"); show those at the top level.
+    let depth = 0;
+    let parent: string | undefined = f.parentPath;
+    while (parent && parent.toUpperCase() !== "INBOX") {
+      depth++;
+      parent = folders.find((x) => x.path === parent)?.parentPath;
+    }
+    f.depth = f.role ? 0 : depth;
+  }
   const rank = (f: Folder) => (f.role ? ROLE_ORDER.indexOf(f.role) : ROLE_ORDER.length);
-  return folders.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+  return folders
+    .map((f): Folder => ({ path: f.path, name: f.name, role: f.role, unseen: f.unseen, total: f.total, custom: f.custom, depth: f.depth }))
+    .sort((a, b) => rank(a) - rank(b) || (a.role ? 0 : a.path.localeCompare(b.path)));
 }
 
 export async function listFolders(session: MailSession): Promise<Folder[]> {
@@ -121,6 +141,8 @@ export type MessageSummary = {
   answered: boolean;
   hasAttachments: boolean;
   size: number;
+  /** The first words of the text, for the list. */
+  preview: string;
 };
 
 function addr(list: { name?: string; address?: string }[] | undefined): Address[] {
@@ -152,7 +174,82 @@ function summary(msg: FetchMessageObject): MessageSummary {
     answered: flags.has("\\Answered"),
     hasAttachments: hasAttachmentParts(msg.bodyStructure),
     size: msg.size ?? 0,
+    preview: "",
   };
+}
+
+type Structure = NonNullable<FetchMessageObject["bodyStructure"]>;
+
+/** The part holding the text to preview: the first plain-text part, else the first HTML part. */
+function previewPart(node: Structure | undefined): Structure | null {
+  if (!node) return null;
+  const found: Structure[] = [];
+  const walk = (n: Structure) => {
+    if (n.disposition?.toLowerCase() === "attachment") return;
+    if (n.childNodes?.length) n.childNodes.forEach(walk);
+    else if (n.type === "text/plain" || n.type === "text/html") found.push(n);
+  };
+  walk(node);
+  return found.find((n) => n.type === "text/plain") ?? found[0] ?? null;
+}
+
+function decodePart(raw: Buffer, encoding: string | undefined, charset: string | undefined): string {
+  let bytes = raw;
+  const enc = (encoding ?? "").toLowerCase();
+  if (enc === "base64") {
+    const text = raw.toString("ascii").replace(/[^A-Za-z0-9+/=]/g, "");
+    bytes = Buffer.from(text.slice(0, text.length - (text.length % 4)), "base64");
+  } else if (enc === "quoted-printable") {
+    const text = raw
+      .toString("binary")
+      .replace(/=\r?\n/g, "")
+      .replace(/=[0-9A-F]{0,1}$/i, "");
+    bytes = Buffer.from(text.replace(/=([0-9A-F]{2})/gi, (_m, h: string) => String.fromCharCode(parseInt(h, 16))), "binary");
+  }
+  const cs = (charset ?? "utf-8").toLowerCase();
+  return iconv.encodingExists(cs) ? iconv.decode(bytes, cs) : bytes.toString("utf8");
+}
+
+function previewText(text: string, html: boolean): string {
+  const plain = html ? htmlToText(text, { wordwrap: false, selectors: [{ selector: "a", options: { ignoreHref: true } }, { selector: "img", format: "skip" }] }) : text;
+  return plain
+    .split(/\r?\n/)
+    .filter((line) => !line.startsWith(">"))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .replace(/\uFFFD/g, "")
+    .trim()
+    .slice(0, 180);
+}
+
+/** Adds the first words of each email, fetching only the start of its text part. */
+async function addPreviews(client: ImapFlow, messages: MessageSummary[], structures: Map<number, Structure | undefined>) {
+  const byKey = new Map<string, { uid: number; part: Structure }[]>();
+  for (const m of messages) {
+    const part = previewPart(structures.get(m.uid));
+    if (!part) continue;
+    const key = part.part ?? "1";
+    byKey.set(key, [...(byKey.get(key) ?? []), { uid: m.uid, part }]);
+  }
+  const index = new Map(messages.map((m) => [m.uid, m]));
+  for (const [key, items] of byKey) {
+    const parts = new Map(items.map((i) => [i.uid, i.part]));
+    try {
+      for await (const msg of client.fetch(
+        items.map((i) => i.uid),
+        { uid: true, bodyParts: [{ key, start: 0, maxLength: 3000 }] },
+        { uid: true },
+      )) {
+        const raw = msg.bodyParts?.get(key) ?? msg.bodyParts?.get(key.toLowerCase());
+        const part = parts.get(msg.uid);
+        const target = index.get(msg.uid);
+        if (!raw || !part || !target) continue;
+        target.preview = previewText(decodePart(raw, part.encoding, part.parameters?.charset), part.type === "text/html");
+      }
+    } catch {
+      // A preview is a nice-to-have: show the list without it.
+    }
+  }
 }
 
 export async function listMessages(
@@ -180,10 +277,13 @@ export async function listMessages(
       const page = Math.min(Math.max(1, options.page), pages);
       const slice = uids.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
       const messages: MessageSummary[] = [];
+      const structures = new Map<number, Structure | undefined>();
       if (slice.length) {
         for await (const msg of client.fetch(slice, { uid: true, envelope: true, flags: true, internalDate: true, size: true, bodyStructure: true }, { uid: true })) {
           messages.push(summary(msg));
+          structures.set(msg.uid, msg.bodyStructure);
         }
+        await addPreviews(client, messages, structures);
       }
       messages.sort((a, b) => b.uid - a.uid);
       return { folders, folder, messages, total, page, pages };
@@ -212,11 +312,22 @@ export type FullMessage = {
   attachments: Attachment[];
   seen: boolean;
   flagged: boolean;
+  draft: boolean;
+  bcc: Address[];
+  /** A meeting invite sent with the email, and which attachment holds it. */
+  calendar: (CalendarEvent & { attachment: number }) | null;
 };
 
 function parsedAddresses(value: ParsedMail["to"]): Address[] {
   const list = Array.isArray(value) ? value : value ? [value] : [];
   return list.flatMap((group) => group.value.map((a) => ({ name: a.name ?? "", address: a.address ?? "" })));
+}
+
+function inviteOf(parsed: ParsedMail): FullMessage["calendar"] {
+  const index = parsed.attachments.findIndex((a) => /^text\/calendar$|^application\/ics$/i.test(a.contentType ?? "") || /\.ics$/i.test(a.filename ?? ""));
+  if (index < 0) return null;
+  const event = parseInvite(parsed.attachments[index].content.toString("utf8"));
+  return event ? { ...event, attachment: index } : null;
 }
 
 async function parseSource(source: Buffer): Promise<ParsedMail> {
@@ -256,6 +367,9 @@ export async function getMessage(session: MailSession, folderPath: string, uid: 
         })),
         seen: markSeen || wasSeen,
         flagged: msg.flags?.has("\\Flagged") ?? false,
+        draft: msg.flags?.has("\\Draft") ?? false,
+        bcc: parsedAddresses(parsed.bcc),
+        calendar: inviteOf(parsed),
       };
     } finally {
       lock.release();
@@ -289,8 +403,8 @@ export async function getAttachment(
   });
 }
 
-/** The files of a message, for forwarding them with it. Pictures shown inside the text are left out. */
-export async function getForwardAttachments(
+/** The files of a message (for forwarding, or a draft's), in order. Pictures shown inside the text are left out. */
+export async function getMessageFiles(
   session: MailSession,
   folderPath: string,
   uid: number,
@@ -310,45 +424,63 @@ export async function getForwardAttachments(
   });
 }
 
+/** Pictures shown inside an email's text, by cid, as data: addresses (up to `limit` bytes together). */
+export async function getInlineImages(session: MailSession, folderPath: string, uid: number, limit = 3 * 1024 * 1024): Promise<Record<string, string>> {
+  return withImap(session, async (client) => {
+    const lock = await client.getMailboxLock(folderPath, { readOnly: true });
+    try {
+      const msg = await client.fetchOne(String(uid), { uid: true, source: true }, { uid: true });
+      if (!msg || !msg.source) return {};
+      const parsed = await parseSource(msg.source);
+      const out: Record<string, string> = {};
+      let total = 0;
+      for (const a of parsed.attachments) {
+        if (!a.cid || !/^image\/(png|gif|jpe?g|webp)$/i.test(a.contentType ?? "")) continue;
+        total += a.content.length;
+        if (total > limit) break;
+        out[a.cid] = `data:${a.contentType.toLowerCase()};base64,${a.content.toString("base64")}`;
+      }
+      return out;
+    } finally {
+      lock.release();
+    }
+  });
+}
+
 // ---- Changes -----------------------------------------------------------------------------------------------
 
-export async function setSeen(session: MailSession, folderPath: string, uid: number, seen: boolean) {
-  await withImap(session, async (client) => {
-    const lock = await client.getMailboxLock(folderPath);
-    try {
-      if (seen) await client.messageFlagsAdd(String(uid), ["\\Seen"], { uid: true });
-      else await client.messageFlagsRemove(String(uid), ["\\Seen"], { uid: true });
-    } finally {
-      lock.release();
-    }
-  });
-}
+export type MoveTarget = "trash" | "junk" | "inbox" | "archive" | { path: string };
+export type Change = { seen?: boolean; flagged?: boolean; move?: MoveTarget };
 
-export async function setFlagged(session: MailSession, folderPath: string, uid: number, flagged: boolean) {
-  await withImap(session, async (client) => {
-    const lock = await client.getMailboxLock(folderPath);
-    try {
-      if (flagged) await client.messageFlagsAdd(String(uid), ["\\Flagged"], { uid: true });
-      else await client.messageFlagsRemove(String(uid), ["\\Flagged"], { uid: true });
-    } finally {
-      lock.release();
-    }
-  });
-}
+const uidSet = (uids: number[]) => uids.filter((u) => Number.isInteger(u) && u > 0).join(",");
 
 /**
- * Moves a message to the Trash, Spam or Inbox folder. Deleting from the Trash (or when there is no Trash)
- * removes it for good.
+ * Changes one or more emails in a folder: read/unread, flag, or move. Moving to the Trash from the Trash (or
+ * when there is no Trash) deletes for good.
  */
-export async function moveMessage(session: MailSession, folderPath: string, uid: number, to: "trash" | "junk" | "inbox" | "archive") {
+export async function changeMessages(session: MailSession, folderPath: string, uids: number[], change: Change) {
+  const set = uidSet(uids);
+  if (!set) return;
   await withImap(session, async (client) => {
-    const target = await folderFor(client, to);
+    let target: string | null = null;
+    if (change.move) {
+      if (typeof change.move === "object") {
+        const folders = await folderList(client);
+        if (!folders.some((f) => f.path === (change.move as { path: string }).path)) throw new Error("no such folder");
+        target = change.move.path;
+      } else {
+        target = await folderFor(client, change.move);
+      }
+    }
     const lock = await client.getMailboxLock(folderPath);
     try {
-      if (to === "trash" && (!target || target === folderPath)) {
-        await client.messageDelete(String(uid), { uid: true });
-      } else if (target && target !== folderPath) {
-        await client.messageMove(String(uid), target, { uid: true });
+      if (change.seen === true) await client.messageFlagsAdd(set, ["\\Seen"], { uid: true });
+      if (change.seen === false) await client.messageFlagsRemove(set, ["\\Seen"], { uid: true });
+      if (change.flagged === true) await client.messageFlagsAdd(set, ["\\Flagged"], { uid: true });
+      if (change.flagged === false) await client.messageFlagsRemove(set, ["\\Flagged"], { uid: true });
+      if (change.move) {
+        if (change.move === "trash" && (!target || target === folderPath)) await client.messageDelete(set, { uid: true });
+        else if (target && target !== folderPath) await client.messageMove(set, target, { uid: true });
       }
     } finally {
       lock.release();
@@ -356,45 +488,208 @@ export async function moveMessage(session: MailSession, folderPath: string, uid:
   });
 }
 
-// ---- Sending ----------------------------------------------------------------------------------------------
+/** Deletes every email in the Trash or Junk folder for good. */
+export async function emptyFolder(session: MailSession, folderPath: string) {
+  await withImap(session, async (client) => {
+    const folder = (await folderList(client)).find((f) => f.path === folderPath);
+    if (!folder || (folder.role !== "trash" && folder.role !== "junk")) throw new Error("only Trash and Junk can be emptied");
+    const lock = await client.getMailboxLock(folderPath);
+    try {
+      if ((client.mailbox && client.mailbox.exists) || 0) await client.messageDelete("1:*");
+    } finally {
+      lock.release();
+    }
+  });
+}
 
+// ---- Folders the person makes ------------------------------------------------------------------------------
+
+export class FolderNameError extends Error {}
+
+function cleanFolderName(name: string, delimiter: string): string {
+  const clean = name.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 60);
+  if (!clean || clean.includes(delimiter) || /^inbox$/i.test(clean) || /[*%]/.test(clean)) throw new FolderNameError("bad name");
+  return clean;
+}
+
+/** Where new folders go: under INBOX on cPanel servers ("INBOX.Clients"), at the top elsewhere. */
+async function newFolderPrefix(client: ImapFlow): Promise<{ prefix: string; delimiter: string }> {
+  const ns = client.namespaces?.personal?.[0];
+  const delimiter = ns?.delimiter || (await client.list()).find((b) => b.delimiter)?.delimiter || ".";
+  return { prefix: ns?.prefix ?? "", delimiter };
+}
+
+export async function createFolder(session: MailSession, name: string): Promise<string> {
+  return withImap(session, async (client) => {
+    const { prefix, delimiter } = await newFolderPrefix(client);
+    const path = `${prefix}${cleanFolderName(name, delimiter)}`;
+    if ((await folderList(client)).some((f) => f.path.toLowerCase() === path.toLowerCase())) throw new FolderNameError("exists");
+    await client.mailboxCreate(path);
+    await client.mailboxSubscribe(path).catch(() => undefined);
+    return path;
+  });
+}
+
+export async function renameFolder(session: MailSession, path: string, name: string): Promise<string> {
+  return withImap(session, async (client) => {
+    const folder = (await folderList(client)).find((f) => f.path === path);
+    if (!folder?.custom) throw new FolderNameError("not yours");
+    const { delimiter } = await newFolderPrefix(client);
+    const cut = path.lastIndexOf(delimiter);
+    const next = `${cut >= 0 ? path.slice(0, cut + 1) : ""}${cleanFolderName(name, delimiter)}`;
+    if (next !== path) await client.mailboxRename(path, next);
+    return next;
+  });
+}
+
+/** Deletes a folder the person made; its emails go to the Trash first. */
+export async function deleteFolder(session: MailSession, path: string) {
+  await withImap(session, async (client) => {
+    const folders = await folderList(client);
+    const folder = folders.find((f) => f.path === path);
+    if (!folder?.custom) throw new FolderNameError("not yours");
+    const trash = folders.find((f) => f.role === "trash")?.path;
+    if (trash && folder.total > 0) {
+      const lock = await client.getMailboxLock(path);
+      try {
+        await client.messageMove("1:*", trash);
+      } finally {
+        lock.release();
+      }
+    }
+    await client.mailboxDelete(path);
+  });
+}
+
+// ---- New mail -------------------------------------------------------------------------------------------------
+
+/** Folder counts, and Inbox emails newer than `sinceUid` (for alerts). */
+export async function checkNewMail(session: MailSession, sinceUid: number): Promise<{ folders: Folder[]; latestUid: number; fresh: MessageSummary[] }> {
+  return withImap(session, async (client) => {
+    const folders = await folderList(client);
+    const lock = await client.getMailboxLock("INBOX", { readOnly: true });
+    try {
+      const all = await client.search({ all: true }, { uid: true });
+      const uids = Array.isArray(all) ? all : [];
+      const latestUid = uids.length ? Math.max(...uids) : 0;
+      const fresh: MessageSummary[] = [];
+      const newer = sinceUid > 0 ? uids.filter((u) => u > sinceUid).sort((a, b) => b - a).slice(0, 5) : [];
+      if (newer.length) {
+        const structures = new Map<number, Structure | undefined>();
+        for await (const msg of client.fetch(newer, { uid: true, envelope: true, flags: true, internalDate: true, size: true, bodyStructure: true }, { uid: true })) {
+          const m = summary(msg);
+          structures.set(m.uid, msg.bodyStructure);
+          if (!m.seen) fresh.push(m);
+        }
+        await addPreviews(client, fresh, structures).catch(() => undefined);
+      }
+      return { folders, latestUid, fresh };
+    } finally {
+      lock.release();
+    }
+  });
+}
+
+// ---- Conversation ------------------------------------------------------------------------------------------
+
+export type ConversationItem = MessageSummary & { folder: string };
+
+/** The other emails in the same conversation, from the Inbox, Sent and the open folder, oldest first. */
+export async function getConversation(session: MailSession, msg: Pick<FullMessage, "folder" | "uid" | "messageId" | "references">): Promise<ConversationItem[]> {
+  const ids = [...new Set([...msg.references, msg.messageId].filter((x): x is string => Boolean(x)))].slice(-20);
+  if (!ids.length) return [];
+  return withImap(session, async (client) => {
+    const folders = await folderList(client);
+    const paths = [...new Set(["INBOX", msg.folder, folders.find((f) => f.role === "sent")?.path].filter((x): x is string => Boolean(x)))];
+    const items: ConversationItem[] = [];
+    for (const path of paths) {
+      const lock = await client.getMailboxLock(path, { readOnly: true });
+      try {
+        const terms = ids.flatMap((id): { header: Record<string, string> }[] => [
+          { header: { "message-id": id } },
+          { header: { references: id } },
+          { header: { "in-reply-to": id } },
+        ]);
+        const found = await client.search({ or: terms }, { uid: true });
+        const uids = (Array.isArray(found) ? found : []).filter((u) => !(path === msg.folder && u === msg.uid)).slice(-30);
+        if (!uids.length) continue;
+        for await (const m of client.fetch(uids, { uid: true, envelope: true, flags: true, internalDate: true, size: true, bodyStructure: true }, { uid: true })) {
+          items.push({ ...summary(m), folder: path });
+        }
+      } catch {
+        // A folder that can't be searched just adds nothing.
+      } finally {
+        lock.release();
+      }
+    }
+    return items.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""));
+  });
+}
+
+// ---- Sending and drafts -------------------------------------------------------------------------------------
+
+export type OutgoingFile = { filename: string; contentType: string; content: Buffer };
 export type Outgoing = {
   to: string;
   cc?: string;
   bcc?: string;
   subject: string;
-  text: string;
+  /** The body as written (already made safe); the plain-text version is made from it. */
+  html: string;
   inReplyTo?: string | null;
   references?: string[];
-  attachments?: { filename: string; contentType: string; content: Buffer }[];
+  attachments?: OutgoingFile[];
   /** Answered: the message this replies to, flagged \Answered after sending. */
   answered?: { folder: string; uid: number } | null;
+  /** The draft this was written in, deleted once sent. */
+  draftUid?: number | null;
 };
 
-function textToHtml(text: string): string {
-  const esc = text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-  const body = esc
-    .split("\n")
-    .map((line) => (line.startsWith("&gt;") ? `<span style="color:#71717a">${line}</span>` : line))
-    .join("<br>");
-  return `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#18181b">${body}</div>`;
+const BODY_STYLE = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#18181b";
+
+export function plainVersion(html: string): string {
+  return htmlToText(html, { wordwrap: 78, selectors: [{ selector: "img", format: "skip" }] });
+}
+
+function composeMessage(session: MailSession, mail: Omit<Outgoing, "answered" | "draftUid">) {
+  return {
+    from: session.name ? { name: session.name, address: session.email } : session.email,
+    to: mail.to || undefined,
+    cc: mail.cc || undefined,
+    bcc: mail.bcc || undefined,
+    subject: mail.subject,
+    text: plainVersion(mail.html),
+    html: `<div style="${BODY_STYLE}">${mail.html}</div>`,
+    inReplyTo: mail.inReplyTo || undefined,
+    references: mail.references?.length ? mail.references : undefined,
+    attachments: mail.attachments,
+    // Pictures pasted into the text travel inside the email.
+    attachDataUrls: true,
+  };
+}
+
+async function compile(message: ReturnType<typeof composeMessage>, extra: Record<string, unknown> = {}): Promise<Buffer> {
+  return new Promise<Buffer>((resolve, reject) =>
+    new MailComposer({ ...message, ...extra, date: new Date() }).compile().build((err, out) => (err ? reject(err) : resolve(out))),
+  );
+}
+
+async function removeDraft(client: ImapFlow, uid: number | null | undefined) {
+  if (!uid) return;
+  const drafts = await folderFor(client, "drafts");
+  if (!drafts) return;
+  const lock = await client.getMailboxLock(drafts);
+  try {
+    await client.messageDelete(String(uid), { uid: true });
+  } finally {
+    lock.release();
+  }
 }
 
 /** Sends as the signed-in person through the mail server, then keeps a copy in their Sent folder. */
 export async function sendMessage(session: MailSession, mail: Outgoing): Promise<void> {
   const cfg = webmailConfig();
-  const message = {
-    from: session.name ? { name: session.name, address: session.email } : session.email,
-    to: mail.to,
-    cc: mail.cc || undefined,
-    bcc: mail.bcc || undefined,
-    subject: mail.subject,
-    text: mail.text,
-    html: textToHtml(mail.text),
-    inReplyTo: mail.inReplyTo || undefined,
-    references: mail.references?.length ? mail.references : undefined,
-    attachments: mail.attachments,
-  };
+  const message = composeMessage(session, mail);
   const transport = nodemailer.createTransport({
     host: cfg.smtpHost,
     port: cfg.smtpPort,
@@ -402,14 +697,12 @@ export async function sendMessage(session: MailSession, mail: Outgoing): Promise
     auth: { user: session.email, pass: session.password },
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
-    socketTimeout: 60_000,
+    socketTimeout: 120_000,
   });
   await transport.sendMail(message);
 
-  // A copy for the Sent folder, without Bcc shown to anyone but the sender.
-  const raw = await new Promise<Buffer>((resolve, reject) =>
-    new MailComposer({ ...message, date: new Date() }).compile().build((err, out) => (err ? reject(err) : resolve(out))),
-  );
+  // A copy for the Sent folder (with Bcc, which only the sender sees).
+  const raw = await compile(message, { keepBcc: true });
   await withImap(session, async (client) => {
     const sent = await folderFor(client, "sent");
     if (sent) await client.append(sent, raw, ["\\Seen"]);
@@ -421,5 +714,27 @@ export async function sendMessage(session: MailSession, mail: Outgoing): Promise
         lock.release();
       }
     }
+    await removeDraft(client, mail.draftUid);
   }).catch(() => undefined);
+}
+
+/**
+ * Saves the email being written into Drafts, replacing the previous copy. Returns the new copy's number, so the
+ * next save (or sending) can replace it.
+ */
+export async function saveDraft(session: MailSession, mail: Omit<Outgoing, "answered">): Promise<number | null> {
+  const message = composeMessage(session, mail);
+  const raw = await compile(message, { keepBcc: true });
+  return withImap(session, async (client) => {
+    const drafts = await folderFor(client, "drafts");
+    if (!drafts) return null;
+    const res = await client.append(drafts, raw, ["\\Draft", "\\Seen"]);
+    const uid = res && res.uid ? res.uid : null;
+    if (mail.draftUid && mail.draftUid !== uid) await removeDraft(client, mail.draftUid);
+    return uid;
+  });
+}
+
+export async function discardDraft(session: MailSession, uid: number) {
+  await withImap(session, (client) => removeDraft(client, uid));
 }

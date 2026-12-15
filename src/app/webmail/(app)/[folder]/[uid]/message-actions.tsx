@@ -5,12 +5,43 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { messageOpAction, type MessageOp } from "@/actions/webmail";
 import { cn } from "@/components/ui";
+import type { Folder } from "@/lib/webmail/mailbox";
 import { useMail } from "../../../mail-context";
-import { Icon, ICON, listHref } from "../../../ui";
+import { MoveMenu } from "../../move-menu";
+import { Icon, ICON, ICONS, listHref } from "../../../ui";
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** Prints the open email: its header lines, then the email as shown (in a frame made for printing). */
+function printEmail(from: HTMLElement, head: { subject: string; from: string; to: string; date: string }) {
+  const shown = from.closest("article")?.querySelector<HTMLIFrameElement>("iframe[data-email]");
+  if (!shown) return;
+  const top = `<div style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;font-size:12px;color:#3f3f46;border-bottom:1px solid #d4d4d8;padding-bottom:10px;margin-bottom:16px"><div style="font-size:18px;font-weight:600;color:#09090b;margin-bottom:6px">${esc(head.subject)}</div><div><b>From:</b> ${esc(head.from)}</div><div><b>To:</b> ${esc(head.to)}</div><div><b>Date:</b> ${esc(head.date)}</div></div>`;
+  const doc = shown.srcdoc.replace(/<body>/i, `<body>${top}`);
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  frame.srcdoc = doc;
+  frame.onload = () => {
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+    setTimeout(() => frame.remove(), 1000);
+  };
+  document.body.appendChild(frame);
+}
 
 /** The command bar above an open email: Reply, Reply all, Forward, Delete, Junk, Mark unread, Flag. */
-export function MessageActions({ folder, uid, flagged: initialFlagged }: { folder: string; uid: number; flagged: boolean }) {
-  const { base, folders, loadList, patchMessage, removeMessage, adjustUnseen } = useMail();
+export function MessageActions({
+  folder,
+  uid,
+  flagged: initialFlagged,
+  print,
+}: {
+  folder: string;
+  uid: number;
+  flagged: boolean;
+  print: { subject: string; from: string; to: string; date: string };
+}) {
+  const { base, folders, loadList, patchMessage, removeMessage, adjustUnseen, refreshFolders } = useMail();
   const router = useRouter();
   const searchParams = useSearchParams();
   const q = searchParams.get("q") ?? "";
@@ -22,10 +53,10 @@ export function MessageActions({ folder, uid, flagged: initialFlagged }: { folde
   const back = listHref(base, folder, { q, p });
   const compose = (mode: string) => `${base}/compose?mode=${mode}&f=${encodeURIComponent(folder)}&u=${uid}`;
 
-  async function run(op: MessageOp) {
+  async function run(op: MessageOp, target?: Folder) {
     setBusy(op);
     setFailed(false);
-    const res = await messageOpAction(folder, uid, op);
+    const res = await messageOpAction(folder, uid, op, target?.path);
     setBusy(null);
     if (!res.ok) {
       if (res.error === "expired") router.replace(`${base}/login?error=expired`);
@@ -43,6 +74,7 @@ export function MessageActions({ folder, uid, flagged: initialFlagged }: { folde
     } else {
       removeMessage(uid);
       void loadList(folder, q, p, { quiet: true });
+      void refreshFolders();
     }
     router.push(back);
   }
@@ -54,6 +86,7 @@ export function MessageActions({ folder, uid, flagged: initialFlagged }: { folde
         ? { op: "inbox", label: "Restore", icon: ICON.inbox }
         : { op: "junk", label: "Junk", icon: ICON.junk };
 
+  const hasArchive = folders.some((f) => f.role === "archive");
   const btn = "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 disabled:opacity-50";
   return (
     <div className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
@@ -61,6 +94,11 @@ export function MessageActions({ folder, uid, flagged: initialFlagged }: { folde
         <Link href={back} aria-label="Back to list" className={cn(btn, "md:hidden")}>
           <Icon d={ICON.back} className="size-5" />
         </Link>
+        {role === "drafts" ? (
+          <Link href={`${base}/compose?draft=${uid}`} className={btn} title="Edit draft">
+            <Icon d={ICON.compose} /> <span>Edit draft</span>
+          </Link>
+        ) : null}
         <Link href={compose("reply")} className={btn} title="Reply">
           <Icon d={ICON.reply} /> <span className="hidden sm:inline">Reply</span>
         </Link>
@@ -77,6 +115,12 @@ export function MessageActions({ folder, uid, flagged: initialFlagged }: { folde
         <button type="button" disabled={busy !== null} onClick={() => void run(moveOp.op)} className={btn} title={moveOp.label}>
           <Icon d={moveOp.icon} /> <span className="hidden lg:inline">{moveOp.label}</span>
         </button>
+        {hasArchive && role !== "archive" && role !== "drafts" ? (
+          <button type="button" disabled={busy !== null} onClick={() => void run("archive")} className={btn} title="Archive">
+            <Icon d={ICONS.archive} /> <span className="hidden lg:inline">Archive</span>
+          </button>
+        ) : null}
+        {role !== "drafts" ? <MoveMenu compact current={folder} onMove={(f) => void run("move", f)} /> : null}
         <button type="button" disabled={busy !== null} onClick={() => void run("unread")} className={btn} title="Mark as unread">
           <Icon d={ICON.unread} /> <span className="hidden xl:inline">Mark unread</span>
         </button>
@@ -89,6 +133,9 @@ export function MessageActions({ folder, uid, flagged: initialFlagged }: { folde
           aria-pressed={flagged}
         >
           <Icon d={ICON.flag} className={flagged ? "fill-zinc-900" : ""} /> <span className="hidden xl:inline">{flagged ? "Flagged" : "Flag"}</span>
+        </button>
+        <button type="button" onClick={(e) => printEmail(e.currentTarget, print)} className={btn} title="Print">
+          <Icon d={ICON.print} /> <span className="hidden xl:inline">Print</span>
         </button>
         {failed ? <span className="ms-2 shrink-0 text-xs text-rose-700">That didn&apos;t work. Try again.</span> : null}
       </div>

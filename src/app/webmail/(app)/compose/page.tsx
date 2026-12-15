@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getMessage, MailAuthError, type Address, type FullMessage } from "@/lib/webmail/mailbox";
+import { getInlineImages, getMessage, listFolders, MailAuthError, type Address, type FullMessage } from "@/lib/webmail/mailbox";
+import { editableHtml, plainTextHtml } from "@/lib/webmail/render";
 import { mailBase, requireMailSession } from "@/lib/webmail/session";
+import { getMailSettings } from "@/lib/webmail/settings";
 import { Icon, ICON, listHref, longDate, messageHref } from "../../ui";
 import { ComposeForm, type ComposeDefaults } from "./compose-form";
 
@@ -19,36 +21,37 @@ export default function ComposePage({ searchParams }: { searchParams: Params }) 
 }
 
 const fmt = (a: Address) => (a.name ? `${a.name.replace(/[",<>]/g, "")} <${a.address}>` : a.address);
-
-function sizeLabel(bytes: number) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function prefix(subject: string, tag: "Re" | "Fwd") {
   const re = tag === "Re" ? /^\s*re\s*:/i : /^\s*(fwd?|fw)\s*:/i;
   return re.test(subject) ? subject : `${tag}: ${subject}`;
 }
 
-function quoted(msg: FullMessage) {
-  const from = msg.from.map(fmt).join(", ") || "someone";
-  const lines = msg.text.replace(/\r\n/g, "\n").trimEnd().split("\n");
-  return `\n\nOn ${longDate(msg.date)}, ${from} wrote:\n${lines.map((l) => `> ${l}`).join("\n")}`;
+function bodyOf(msg: FullMessage, inline: Record<string, string>) {
+  return msg.html ? editableHtml(msg.html, inline) : plainTextHtml(msg.text);
 }
 
-function forwarded(msg: FullMessage) {
-  return [
-    "",
-    "",
-    "---------- Forwarded message ----------",
+const QUOTE = "margin:0 0 0 .8ex;border-left:1px solid #d4d4d8;padding-left:1ex";
+
+function quoted(msg: FullMessage, inline: Record<string, string>) {
+  const from = msg.from.map(fmt).join(", ") || "someone";
+  return `<p>On ${esc(longDate(msg.date))}, ${esc(from)} wrote:</p><blockquote style="${QUOTE}">${bodyOf(msg, inline)}</blockquote>`;
+}
+
+function forwarded(msg: FullMessage, inline: Record<string, string>) {
+  const rows = [
     `From: ${msg.from.map(fmt).join(", ")}`,
     `Date: ${longDate(msg.date)}`,
     `Subject: ${msg.subject}`,
     `To: ${msg.to.map(fmt).join(", ")}`,
     ...(msg.cc.length ? [`Cc: ${msg.cc.map(fmt).join(", ")}`] : []),
-    "",
-    msg.text.replace(/\r\n/g, "\n").trimEnd(),
-  ].join("\n");
+  ];
+  return `<p>---------- Forwarded message ----------<br>${rows.map(esc).join("<br>")}</p>${bodyOf(msg, inline)}`;
+}
+
+function signatureBlock(html: string) {
+  return html ? `<p><br></p><div data-signature="1">${html}</div>` : "";
 }
 
 async function Compose({ searchParams }: { searchParams: Params }) {
@@ -56,13 +59,24 @@ async function Compose({ searchParams }: { searchParams: Params }) {
   const base = await mailBase();
   const params = await searchParams;
   const mode = one(params.mode);
-  const folderPath = one(params.f) || "INBOX";
-  const uid = Number(one(params.u));
+  const draftUid = Number(one(params.draft));
+  const editingDraft = Number.isInteger(draftUid) && draftUid > 0;
+  let folderPath = one(params.f) || "INBOX";
+  const uid = editingDraft ? draftUid : Number(one(params.u));
   const replying = (mode === "reply" || mode === "all" || mode === "forward") && Number.isInteger(uid) && uid > 0;
 
   let original: FullMessage | null = null;
+  let inline: Record<string, string> = {};
+  let signature = "";
   try {
-    original = replying ? await getMessage(session, folderPath, uid, false) : null;
+    if (editingDraft) folderPath = (await listFolders(session)).find((f) => f.role === "drafts")?.path ?? folderPath;
+    const [msg, settings] = await Promise.all([
+      editingDraft || replying ? getMessage(session, folderPath, uid, false) : null,
+      getMailSettings(session.email).catch(() => ({ signatureHtml: "" })),
+    ]);
+    original = msg;
+    signature = settings.signatureHtml;
+    if (original && original.attachments.some((a) => a.inline)) inline = await getInlineImages(session, folderPath, uid);
   } catch (err) {
     if (err instanceof MailAuthError) redirect(`${base}/login?error=expired`);
     throw err;
@@ -71,56 +85,63 @@ async function Compose({ searchParams }: { searchParams: Params }) {
   const defaults: ComposeDefaults = {
     to: one(params.to).slice(0, 500),
     cc: "",
+    bcc: "",
     subject: "",
-    text: "",
+    html: `<p><br></p>${signatureBlock(signature)}`,
     inReplyTo: "",
     references: "",
-    answeredFolder: "",
-    answeredUid: "",
-    forwardFolder: "",
-    forwardUid: "",
-    forwardFiles: [],
+    answered: null,
+    draftUid: null,
+    source: null,
   };
   let title = "New email";
-  if (original) {
+  const files = (msg: FullMessage) =>
+    msg.attachments.filter((a) => !a.inline).map((a, index) => ({ index, filename: a.filename, size: a.size }));
+
+  if (original && editingDraft) {
+    title = "Draft";
+    defaults.to = original.to.map(fmt).join(", ");
+    defaults.cc = original.cc.map(fmt).join(", ");
+    defaults.bcc = original.bcc.map(fmt).join(", ");
+    defaults.subject = original.subject;
+    defaults.html = bodyOf(original, inline);
+    defaults.inReplyTo = original.references.at(-1) ?? "";
+    defaults.references = original.references.join(" ");
+    defaults.draftUid = uid;
+    defaults.source = { folder: folderPath, uid, files: files(original) };
+  } else if (original && mode === "forward") {
+    title = "Forward";
+    defaults.subject = prefix(original.subject, "Fwd");
+    defaults.html = `<p><br></p>${signatureBlock(signature)}<p><br></p>${forwarded(original, inline)}`;
+    defaults.source = { folder: folderPath, uid, files: files(original) };
+  } else if (original) {
     const me = session.email.toLowerCase();
-    if (mode === "forward") {
-      title = "Forward";
-      defaults.subject = prefix(original.subject, "Fwd");
-      defaults.text = forwarded(original);
-      defaults.forwardFolder = folderPath;
-      defaults.forwardUid = String(uid);
-      defaults.forwardFiles = original.attachments.filter((a) => !a.inline).map((a) => ({ name: a.filename, size: sizeLabel(a.size) }));
-    } else {
-      title = mode === "all" ? "Reply all" : "Reply";
-      const sentByMe = original.from.some((a) => a.address.toLowerCase() === me);
-      // Replying to your own sent email goes to the people it was sent to.
-      const primary = sentByMe ? original.to : original.replyTo.length ? original.replyTo : original.from;
-      const seen = new Set<string>([me]);
-      const pick = (list: Address[]) =>
-        list.filter((a) => {
-          const key = a.address.toLowerCase();
-          if (!key || seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-      const to = pick(primary);
-      defaults.to = to.map(fmt).join(", ");
-      if (mode === "all") defaults.cc = pick([...(sentByMe ? [] : original.to), ...original.cc]).map(fmt).join(", ");
-      defaults.subject = prefix(original.subject, "Re");
-      defaults.text = quoted(original);
-      defaults.inReplyTo = original.messageId ?? "";
-      defaults.references = [...original.references, ...(original.messageId ? [original.messageId] : [])].join(" ");
-      defaults.answeredFolder = folderPath;
-      defaults.answeredUid = String(uid);
-    }
+    title = mode === "all" ? "Reply all" : "Reply";
+    const sentByMe = original.from.some((a) => a.address.toLowerCase() === me);
+    // Replying to your own sent email goes to the people it was sent to.
+    const primary = sentByMe ? original.to : original.replyTo.length ? original.replyTo : original.from;
+    const seen = new Set<string>([me]);
+    const pick = (list: Address[]) =>
+      list.filter((a) => {
+        const key = a.address.toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    defaults.to = pick(primary).map(fmt).join(", ");
+    if (mode === "all") defaults.cc = pick([...(sentByMe ? [] : original.to), ...original.cc]).map(fmt).join(", ");
+    defaults.subject = prefix(original.subject, "Re");
+    defaults.html = `<p><br></p>${signatureBlock(signature)}<p><br></p>${quoted(original, inline)}`;
+    defaults.inReplyTo = original.messageId ?? "";
+    defaults.references = [...original.references, ...(original.messageId ? [original.messageId] : [])].join(" ");
+    defaults.answered = { folder: folderPath, uid };
   }
-  const cancelHref = original ? messageHref(base, folderPath, uid) : listHref(base, "INBOX");
+  const cancelHref = original && !editingDraft ? messageHref(base, folderPath, uid) : listHref(base, editingDraft ? folderPath : "INBOX");
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-zinc-50/60">
       <div className="mx-auto max-w-4xl md:p-6">
-        <div className="overflow-hidden bg-white md:rounded-lg md:border md:border-zinc-200 md:shadow-sm">
+        <div className="bg-white md:rounded-lg md:border md:border-zinc-200 md:shadow-sm">
           <div
             className="flex h-12 items-center gap-2 border-b border-zinc-200 px-2 md:px-4"
             style={{ paddingTop: "env(safe-area-inset-top)" }}
@@ -130,7 +151,7 @@ async function Compose({ searchParams }: { searchParams: Params }) {
             </a>
             <h1 className="text-sm font-semibold">{title}</h1>
           </div>
-          <ComposeForm defaults={defaults} cancelHref={cancelHref} />
+          <ComposeForm defaults={defaults} cancelHref={cancelHref} doneHref={`${listHref(base, "INBOX")}?sent=1`} />
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
+import "./mail.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -15,10 +16,16 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
+const THEME_SCRIPT = `try{var t=localStorage.getItem("mail-theme")||"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.mailTheme=d?"dark":"light"}catch(e){}`;
+
 /** The webmail app: its own pages and look, served at email.<domain> (and /webmail on other addresses). */
 export default function WebmailLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full`} suppressHydrationWarning>
+      <head>
+        {/* The chosen look (light, dark or the device's) before anything is drawn, so the page never flashes. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="h-full bg-white text-zinc-900 antialiased">{children}</body>
     </html>
   );

@@ -335,10 +335,26 @@ webmail, so the app uses **email.**.
 Reading uses `SMTP_HOST` on port 993; set `WEBMAIL_IMAP_HOST` / `WEBMAIL_SMTP_HOST` only if mail ever moves
 to another server.
 
-**What it does:** Inbox and all folders, unread counts, search, paging; reading emails with attachments and
-pictures (pictures from the internet stay hidden until you tap "Show pictures", because they can tell the
-sender you opened the email); reply, reply all, forward (with the original files), new email with attachments
-up to 4 MB, delete, spam / not spam, mark unread, star.
+**What it does:**
+
+- *Reading:* three panes like Outlook (folders, the list with a preview line, the open email); unread counts;
+  search; the other emails of the same conversation; meeting invites shown as a card with **Add to calendar**;
+  pictures from the internet stay hidden until you tap "Show pictures" (they can tell the sender you opened
+  the email); Print.
+- *Writing:* formatting (bold, lists, links, quotes), pasted or dropped pictures, a signature (Settings),
+  address suggestions (people written to before, colleagues, and the CRM contacts that person may see),
+  attachments up to 20 MB per email, drafts saved every few seconds (open one from Drafts to carry on), and
+  5 seconds to **Undo** after Send. Ctrl+Enter sends.
+- *Organising:* tick several emails for delete, junk / not junk, archive, read / unread, flag or **Move**;
+  make, rename and delete your own folders; **Empty Trash** / **Empty Junk**.
+- *Alerts:* while the app is open (or installed), new emails show a notification and play a sound, and the
+  unread count shows in the tab and on the app icon. Turn these on or off in Settings, per device.
+- Keyboard shortcuts (press `?`), and light, dark or same-as-device look (Settings).
+
+**Not in the app (cPanel does these on the mail server):** out of office (cPanel → Email → *Autoresponders*),
+forwarding (*Forwarders*), filters and rules (*Email Filters*), and password changes (*Email Accounts →
+Manage*). Scheduled sending and alerts while the app is closed would need the app to keep staff passwords, so
+it doesn't do them.
 
 **Safety:** the password is checked by the mail server and never stored in the database; it is kept only
 inside an encrypted, httpOnly cookie on the person’s own device: for 12 hours, or 30 days when they tick

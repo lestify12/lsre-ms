@@ -1,0 +1,48 @@
+/* Mail app only. */
+
+/* The writing box: email-like text with readable quotes, lists and pictures. */
+.mail-editor p { margin: 0; }
+.mail-editor ul { list-style: disc; padding-left: 1.5rem; }
+.mail-editor ol { list-style: decimal; padding-left: 1.5rem; }
+.mail-editor a { color: #1d4ed8; text-decoration: underline; }
+.mail-editor img { max-width: 100%; height: auto; }
+.mail-editor blockquote { margin: 0 0 0 0.5rem; padding-left: 0.75rem; border-left: 2px solid #d4d4d8; color: #52525b; }
+.mail-editor table { max-width: 100%; }
+.mail-editor:empty::before { content: attr(data-placeholder); color: #a1a1aa; }
+
+/*
+ * Dark mode: the app is built from the zinc scale with white and black, so turning that scale round turns the
+ * whole app dark and keeps every contrast. Status tints (rose, emerald) are turned the same way. Emails
+ * themselves and the writing box stay light, as they were written to be read on white.
+ */
+html[data-mail-theme="dark"] {
+  color-scheme: dark;
+  --color-white: oklch(17.5% 0.005 285.8);
+  --color-black: #fff;
+  --color-zinc-50: oklch(20% 0.005 285.8);
+  --color-zinc-100: oklch(25% 0.006 286);
+  --color-zinc-200: oklch(30% 0.006 286);
+  --color-zinc-300: oklch(40% 0.013 285.8);
+  --color-zinc-400: oklch(55% 0.016 285.9);
+  --color-zinc-500: oklch(65% 0.016 285.9);
+  --color-zinc-600: oklch(75% 0.015 286);
+  --color-zinc-700: oklch(85% 0.006 286.3);
+  --color-zinc-800: oklch(90% 0.004 286.3);
+  --color-zinc-900: oklch(95% 0.002 286.4);
+  --color-zinc-950: oklch(98.5% 0 0);
+  --color-rose-50: oklch(28% 0.07 16);
+  --color-rose-700: oklch(80% 0.11 13);
+  --color-rose-800: oklch(85% 0.08 13);
+  --color-emerald-50: oklch(28% 0.05 163);
+  --color-emerald-800: oklch(85% 0.1 163);
+}
+html[data-mail-theme="dark"] .mail-editor,
+html[data-mail-theme="dark"] .mail-light {
+  background: #fff;
+  color: #18181b;
+  color-scheme: light;
+}
+
+@media print {
+  .no-print { display: none !important; }
+}

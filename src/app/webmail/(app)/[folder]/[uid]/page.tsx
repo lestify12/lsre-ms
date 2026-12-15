@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getMessage, MailAuthError, MailUnavailableError, type Address } from "@/lib/webmail/mailbox";
+import { getConversation, getMessage, MailAuthError, MailUnavailableError, type Address, type FullMessage } from "@/lib/webmail/mailbox";
 import { messageDocument, plainTextHtml, safeMessageHtml } from "@/lib/webmail/render";
-import { mailBase, requireMailSession } from "@/lib/webmail/session";
-import { decodeFolder, Icon, ICON, longDate, messageHref, Notice } from "../../../ui";
+import { mailBase, requireMailSession, type MailSession } from "@/lib/webmail/session";
+import { decodeFolder, Icon, ICON, longDate, messageHref, Notice, shortDate } from "../../../ui";
 import { MessageActions } from "./message-actions";
 import { MessageFrame } from "./message-frame";
 import LoadingMessage from "./loading";
@@ -88,9 +88,20 @@ async function ReadMessage({ params, searchParams }: Props) {
 
   return (
     <article className="min-h-full">
-      <MessageActions folder={folderPath} uid={uid} flagged={msg.flagged} />
+      <MessageActions
+        folder={folderPath}
+        uid={uid}
+        flagged={msg.flagged}
+        print={{ subject: msg.subject || "(no subject)", from: msg.from.map(who).join(", "), to: [...msg.to, ...msg.cc].map(who).join(", "), date: longDate(msg.date) }}
+      />
       <div className="mx-auto max-w-4xl px-4 pb-16 md:px-8">
         <h1 className="pt-5 text-xl font-semibold leading-snug text-zinc-950">{msg.subject || "(no subject)"}</h1>
+
+        <Suspense fallback={null}>
+          <Conversation session={session} base={base} msg={msg} />
+        </Suspense>
+
+        {msg.calendar ? <InviteCard event={msg.calendar} download={attachmentUrl(`i=${msg.calendar.attachment}`)} /> : null}
 
         <div className="mt-4 rounded-lg border border-zinc-200 bg-white">
           <header className="flex items-start gap-3 p-4">
@@ -184,5 +195,71 @@ async function ReadMessage({ params, searchParams }: Props) {
         </div>
       </div>
     </article>
+  );
+}
+
+const TZ = "Asia/Dubai";
+
+function when(event: NonNullable<FullMessage["calendar"]>) {
+  if (!event.start) return "";
+  if (event.allDay) {
+    const d = new Date(`${event.start}T00:00:00Z`);
+    return d.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · all day";
+  }
+  const start = new Date(event.start);
+  const day = start.toLocaleDateString("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const time = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+  return `${day} · ${time(start)}${event.end ? `–${time(new Date(event.end))}` : ""} (Dubai time)`;
+}
+
+/** A meeting invite sent with the email, with a file to add it to the person's calendar. */
+function InviteCard({ event, download }: { event: NonNullable<FullMessage["calendar"]>; download: string }) {
+  const cancelled = event.method?.toUpperCase() === "CANCEL";
+  return (
+    <div className="mt-4 flex gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+      <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-zinc-700 shadow-sm">
+        <Icon d={ICON.calendar} className="size-5" />
+      </div>
+      <div className="min-w-0 flex-1 text-sm">
+        <div className="font-semibold text-zinc-900">
+          {cancelled ? <span className="me-1.5 text-rose-700">Cancelled:</span> : null}
+          {event.summary || "Meeting"}
+        </div>
+        <div className="mt-0.5 text-zinc-700">{when(event)}</div>
+        {event.location ? <div className="mt-0.5 break-words text-zinc-600">{event.location}</div> : null}
+        {event.organizer ? <div className="mt-0.5 text-xs text-zinc-500">Organiser: {event.organizer}</div> : null}
+        {!cancelled ? (
+          <a href={download} download="invite.ics" className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 text-xs font-medium text-zinc-800 hover:bg-zinc-100">
+            <Icon d={ICON.download} className="size-3.5" /> Add to calendar
+          </a>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** The other emails of the same conversation (replies both ways), newest last. */
+async function Conversation({ session, base, msg }: { session: MailSession; base: string; msg: FullMessage }) {
+  const items = await getConversation(session, msg).catch(() => []);
+  if (!items.length) return null;
+  return (
+    <details className="mt-4 rounded-lg border border-zinc-200 bg-white" open={items.length <= 4}>
+      <summary className="cursor-pointer select-none px-4 py-2.5 text-xs font-medium text-zinc-600 hover:text-zinc-900">
+        {items.length} more {items.length === 1 ? "email" : "emails"} in this conversation
+      </summary>
+      <ul className="divide-y divide-zinc-100 border-t border-zinc-100">
+        {items.map((m) => (
+          <li key={`${m.folder}:${m.uid}`}>
+            <Link href={messageHref(base, m.folder, m.uid)} className="flex items-baseline gap-3 px-4 py-2 text-sm hover:bg-zinc-50">
+              <span className={`w-40 shrink-0 truncate ${m.seen ? "text-zinc-700" : "font-semibold text-zinc-950"}`}>
+                {m.from?.name || m.from?.address || "(unknown)"}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-zinc-500">{m.preview || m.subject}</span>
+              <span className="shrink-0 text-xs tabular-nums text-zinc-500">{shortDate(m.date)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

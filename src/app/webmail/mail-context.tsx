@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Folder, MessageSummary } from "@/lib/webmail/mailbox";
 
 export type ListData = { folder: Folder | null; messages: MessageSummary[]; total: number; page: number; pages: number };
@@ -18,8 +18,42 @@ type MailContextValue = {
   loadList: (folder: string, q: string, p: number, opts?: { quiet?: boolean }) => Promise<void>;
   patchMessage: (uid: number, patch: Partial<MessageSummary>) => void;
   removeMessage: (uid: number) => void;
+  patchMessages: (uids: number[], patch: Partial<MessageSummary>) => void;
+  removeMessages: (uids: number[]) => void;
   adjustUnseen: (folder: string, delta: number) => void;
+  /** Reads the folders (and unread counts) again, after a folder was added, renamed or removed. */
+  refreshFolders: () => Promise<void>;
 };
+
+/** Device settings for alerts (kept in this browser). */
+export const ALERTS_KEY = "mail-alerts";
+export const SOUND_KEY = "mail-sound";
+const CHECK_MS = 45_000;
+
+function beep() {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const tone = (freq: number, at: number) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + at);
+      gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.25);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ctx.currentTime + at);
+      osc.stop(ctx.currentTime + at + 0.3);
+    };
+    tone(880, 0);
+    tone(1320, 0.14);
+    setTimeout(() => void ctx.close(), 800);
+  } catch {
+    // No sound on this device.
+  }
+}
 
 const MailContext = createContext<MailContextValue | null>(null);
 
@@ -79,13 +113,102 @@ export function MailProvider({ base, email, folders: initialFolders, children }:
     );
   }, []);
 
+  const patchMessages = useCallback((uids: number[], patch: Partial<MessageSummary>) => {
+    const set = new Set(uids);
+    setList((cur) => (cur.data ? { ...cur, data: { ...cur.data, messages: cur.data.messages.map((m) => (set.has(m.uid) ? { ...m, ...patch } : m)) } } : cur));
+  }, []);
+
+  const removeMessages = useCallback((uids: number[]) => {
+    const set = new Set(uids);
+    setList((cur) => {
+      if (!cur.data) return cur;
+      const messages = cur.data.messages.filter((m) => !set.has(m.uid));
+      return { ...cur, data: { ...cur.data, messages, total: Math.max(0, cur.data.total - (cur.data.messages.length - messages.length)) } };
+    });
+  }, []);
+
+  // ---- New mail while the app is open -------------------------------------------------------------------
+  const lastUid = useRef(0);
+  const listRef = useRef(list);
+  useEffect(() => {
+    listRef.current = list;
+  }, [list]);
+
+  const check = useCallback(async () => {
+    const res = await fetch(`/api/webmail/check?since=${lastUid.current}`, { cache: "no-store" }).catch(() => null);
+    if (!res) return;
+    if (res.status === 401) {
+      router.replace(`${base}/login?error=expired`);
+      return;
+    }
+    if (!res.ok) return;
+    const data = (await res.json()) as { folders: Folder[]; latestUid: number; fresh: MessageSummary[] };
+    if (data.folders.length) setFolders(data.folders);
+    const first = lastUid.current === 0;
+    lastUid.current = Math.max(lastUid.current, data.latestUid);
+    if (first || !data.fresh.length) return;
+    // The inbox list on screen shows them at once.
+    const [folder, q, p] = JSON.parse(listRef.current.key || "[null]") as [string | null, string, number];
+    if (folder === "INBOX" && !q) void loadList("INBOX", "", p, { quiet: true });
+    let alerts = "on";
+    let sound = "on";
+    try {
+      alerts = localStorage.getItem(ALERTS_KEY) ?? "on";
+      sound = localStorage.getItem(SOUND_KEY) ?? "on";
+    } catch {}
+    if (sound === "on") beep();
+    if (alerts === "on" && typeof Notification !== "undefined" && Notification.permission === "granted" && document.visibilityState !== "visible") {
+      for (const m of data.fresh.slice(0, 3)) {
+        const n = new Notification(m.from?.name || m.from?.address || "New email", {
+          body: `${m.subject || "(no subject)"}${m.preview ? `\n${m.preview}` : ""}`,
+          icon: "/icons/mail-192.png",
+          tag: `mail-${m.uid}`,
+        });
+        n.onclick = () => {
+          window.focus();
+          router.push(`${base}/INBOX/${m.uid}`);
+          n.close();
+        };
+      }
+    }
+  }, [base, router, loadList]);
+
+  useEffect(() => {
+    void check();
+    const timer = window.setInterval(() => void check(), CHECK_MS);
+    const onFocus = () => void check();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [check]);
+
+  const refreshFolders = useCallback(async () => {
+    await check();
+  }, [check]);
+
+  // Unread count in the tab title and on the app's icon.
+  const pathname = usePathname();
+  const inboxUnseen = folders.find((f) => f.role === "inbox")?.unseen ?? 0;
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const plain = document.title.replace(/^\(\d+\)\s*/, "");
+      document.title = inboxUnseen ? `(${inboxUnseen}) ${plain}` : plain;
+    }, 50);
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (inboxUnseen) nav.setAppBadge?.(inboxUnseen).catch(() => undefined);
+    else nav.clearAppBadge?.().catch(() => undefined);
+    return () => window.clearTimeout(t);
+  }, [inboxUnseen, pathname]);
+
   const adjustUnseen = useCallback((folder: string, delta: number) => {
     setFolders((cur) => cur.map((f) => (f.path === folder ? { ...f, unseen: Math.max(0, f.unseen + delta) } : f)));
   }, []);
 
   const value = useMemo(
-    () => ({ base, email, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, removeMessage, adjustUnseen }),
-    [base, email, folders, list, menuOpen, loadList, patchMessage, removeMessage, adjustUnseen],
+    () => ({ base, email, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders }),
+    [base, email, folders, list, menuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders],
   );
   return <MailContext.Provider value={value}>{children}</MailContext.Provider>;
 }

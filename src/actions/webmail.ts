@@ -4,8 +4,24 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { mailLogin } from "@/lib/webmail/login";
-import { getForwardAttachments, MAX_ATTACHMENT_BYTES, MAX_FORWARD_BYTES, MailAuthError, moveMessage, sendMessage, setFlagged, setSeen } from "@/lib/webmail/mailbox";
-import { endMailSession, getMailSession, mailBase, requireMailSession, startMailSession } from "@/lib/webmail/session";
+import {
+  changeMessages,
+  createFolder,
+  deleteFolder,
+  discardDraft,
+  emptyFolder,
+  FolderNameError,
+  getMessageFiles,
+  listFolders,
+  MailAuthError,
+  renameFolder,
+  saveDraft,
+  sendMessage,
+  type Change,
+} from "@/lib/webmail/mailbox";
+import { cleanEmailHtml, parseAddressList, rememberRecipients, saveMailSettings } from "@/lib/webmail/settings";
+import { loadMailUploads, MAIL_ATTACHMENT_LIMIT, removeMailUploads } from "@/lib/webmail/uploads";
+import { endMailSession, getMailSession, mailBase, startMailSession, type MailSession } from "@/lib/webmail/session";
 
 function str(formData: FormData, name: string, max = 500): string {
   return String(formData.get(name) ?? "").slice(0, max);
@@ -31,67 +47,159 @@ export async function mailLogoutAction() {
   redirect(`${await mailBase()}/login`);
 }
 
-export type MessageOp = "trash" | "junk" | "inbox" | "archive" | "read" | "unread" | "flag" | "unflag";
-export type MessageOpResult = { ok: true } | { ok: false; error: "expired" | "failed" };
+export type MessageOp = "trash" | "junk" | "inbox" | "archive" | "read" | "unread" | "flag" | "unflag" | "move";
+type Fail = { ok: false; error: "expired" | "failed" | "bad_name" | "exists" | "too_large" | "recipients" | "auth" };
+export type MessageOpResult = { ok: true } | Fail;
 
-/** Buttons on a message (in the list or the reading pane): delete, spam, not spam, read/unread, flag. */
-export async function messageOpAction(folder: string, uid: number, op: MessageOp): Promise<MessageOpResult> {
+async function run<T>(fn: (session: MailSession) => Promise<T>): Promise<{ ok: true; value: T } | Fail> {
   const session = await getMailSession();
   if (!session) return { ok: false, error: "expired" };
-  if (typeof folder !== "string" || !folder || !Number.isInteger(uid) || uid <= 0) return { ok: false, error: "failed" };
   try {
-    if (op === "trash" || op === "junk" || op === "inbox" || op === "archive") await moveMessage(session, folder, uid, op);
-    else if (op === "read" || op === "unread") await setSeen(session, folder, uid, op === "read");
-    else if (op === "flag" || op === "unflag") await setFlagged(session, folder, uid, op === "flag");
-    else return { ok: false, error: "failed" };
-    return { ok: true };
+    return { ok: true, value: await fn(session) };
   } catch (err) {
     if (err instanceof MailAuthError) return { ok: false, error: "expired" };
-    console.error("webmail action failed", op);
+    if (err instanceof FolderNameError) return { ok: false, error: err.message === "exists" ? "exists" : "bad_name" };
+    console.error("webmail action failed", err instanceof Error ? err.message : "");
     return { ok: false, error: "failed" };
   }
 }
 
-export type SendState = { error?: "recipients" | "too_large" | "failed" | "auth" } | null;
+const strip = <T,>(r: { ok: true; value: T } | Fail): MessageOpResult => (r.ok ? { ok: true } : r);
 
-export async function sendAction(_prev: SendState, formData: FormData): Promise<SendState> {
-  const session = await requireMailSession();
-  const base = await mailBase();
-  const to = str(formData, "to", 2000).trim();
-  if (!to || !/@/.test(to)) return { error: "recipients" };
-  const files = formData.getAll("attachments").filter((f): f is File => f instanceof File && f.size > 0);
-  const total = files.reduce((sum, f) => sum + f.size, 0);
-  if (total > MAX_ATTACHMENT_BYTES) return { error: "too_large" };
-  const answeredUid = Number(formData.get("answeredUid"));
-  const answeredFolder = str(formData, "answeredFolder");
-  const forwardUid = Number(formData.get("forwardUid"));
-  const forwardFolder = str(formData, "forwardFolder");
+/**
+ * Buttons on one or more emails (list, selection bar, reading pane): delete, junk, not junk, archive,
+ * read/unread, flag, move to a folder (`target`).
+ */
+export async function messageOpAction(folder: string, uids: number | number[], op: MessageOp, target?: string): Promise<MessageOpResult> {
+  const list = (Array.isArray(uids) ? uids : [uids]).filter((u) => Number.isInteger(u) && u > 0).slice(0, 500);
+  if (typeof folder !== "string" || !folder || !list.length) return { ok: false, error: "failed" };
+  const change: Change =
+    op === "read" || op === "unread"
+      ? { seen: op === "read" }
+      : op === "flag" || op === "unflag"
+        ? { flagged: op === "flag" }
+        : op === "move"
+          ? { move: { path: String(target ?? "") } }
+          : { move: op };
+  if (op === "move" && !target) return { ok: false, error: "failed" };
+  return strip(await run((s) => changeMessages(s, folder, list, change)));
+}
+
+export async function emptyFolderAction(folder: string): Promise<MessageOpResult> {
+  return strip(await run((s) => emptyFolder(s, String(folder))));
+}
+
+export async function createFolderAction(name: string): Promise<{ ok: true; path: string } | Fail> {
+  const r = await run((s) => createFolder(s, String(name)));
+  return r.ok ? { ok: true, path: r.value } : r;
+}
+
+export async function renameFolderAction(path: string, name: string): Promise<{ ok: true; path: string } | Fail> {
+  const r = await run((s) => renameFolder(s, String(path), String(name)));
+  return r.ok ? { ok: true, path: r.value } : r;
+}
+
+export async function deleteFolderAction(path: string): Promise<MessageOpResult> {
+  return strip(await run((s) => deleteFolder(s, String(path))));
+}
+
+export async function saveSignatureAction(signatureHtml: string): Promise<MessageOpResult> {
+  return strip(await run((s) => saveMailSettings(s.email, { signatureHtml: String(signatureHtml ?? "") })));
+}
+
+// ---- Writing ---------------------------------------------------------------------------------------------------
+
+export type ComposePayload = {
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  html: string;
+  inReplyTo: string;
+  references: string;
+  /** The email being answered, flagged as answered once sent. */
+  answered: { folder: string; uid: number } | null;
+  /** The saved draft this email replaces. */
+  draftUid: number | null;
+  /** Files carried over from another email (forwarding, or the draft being edited): its numbers of the files kept. */
+  source: { folder: string; uid: number; keep: number[] } | null;
+  /** Files uploaded for this email (tokens from the upload route). */
+  uploads: string[];
+};
+
+async function outgoing(session: MailSession, p: ComposePayload) {
+  const s = (v: unknown, max: number) => String(v ?? "").slice(0, max);
+  const carried = p.source ? await getMessageFiles(session, s(p.source.folder, 500), Number(p.source.uid)) : [];
+  const keep = new Set((p.source?.keep ?? []).map(Number));
+  const kept = carried.filter((_f, i) => keep.has(i));
+  const uploaded = await loadMailUploads(session.email, (p.uploads ?? []).map(String));
+  const total = [...kept, ...uploaded].reduce((sum, f) => sum + f.content.length, 0);
+  if (total > MAIL_ATTACHMENT_LIMIT) throw new TooLargeError();
+  return {
+    to: s(p.to, 4000).trim(),
+    cc: s(p.cc, 4000).trim(),
+    bcc: s(p.bcc, 4000).trim(),
+    subject: s(p.subject, 500),
+    html: cleanEmailHtml(s(p.html, 3_000_000)),
+    inReplyTo: s(p.inReplyTo, 1000) || null,
+    references: s(p.references, 8000).split(/\s+/).filter(Boolean),
+    attachments: [
+      ...kept,
+      ...uploaded.map((f) => ({ filename: f.filename, contentType: f.contentType, content: f.content })),
+    ],
+    draftUid: Number.isInteger(Number(p.draftUid)) && Number(p.draftUid) > 0 ? Number(p.draftUid) : null,
+  };
+}
+
+class TooLargeError extends Error {}
+
+export type DraftResult = { ok: true; uid: number | null; files: { index: number; filename: string; size: number }[]; folder: string | null } | Fail;
+
+/** Saves what is being written into Drafts (replacing the previous copy); the files then live in the draft. */
+export async function saveDraftAction(p: ComposePayload): Promise<DraftResult> {
+  const session = await getMailSession();
+  if (!session) return { ok: false, error: "expired" };
   try {
-    const uploaded = await Promise.all(
-      files.map(async (f) => ({ filename: f.name, contentType: f.type || "application/octet-stream", content: Buffer.from(await f.arrayBuffer()) })),
-    );
-    const forwarded =
-      forwardFolder && Number.isInteger(forwardUid) && forwardUid > 0 && formData.get("forwardFiles") === "1"
-        ? await getForwardAttachments(session, forwardFolder, forwardUid)
-        : [];
-    if (forwarded.reduce((sum, f) => sum + f.content.length, 0) > MAX_FORWARD_BYTES) return { error: "too_large" };
-    await sendMessage(session, {
-      to,
-      cc: str(formData, "cc", 2000).trim(),
-      bcc: str(formData, "bcc", 2000).trim(),
-      subject: str(formData, "subject", 500),
-      text: String(formData.get("text") ?? "").slice(0, 200_000),
-      inReplyTo: str(formData, "inReplyTo", 1000) || null,
-      references: str(formData, "references", 8000).split(/\s+/).filter(Boolean),
-      attachments: [...forwarded, ...uploaded],
-      answered: answeredFolder && Number.isInteger(answeredUid) && answeredUid > 0 ? { folder: answeredFolder, uid: answeredUid } : null,
-    });
+    const mail = await outgoing(session, p);
+    const uid = await saveDraft(session, mail);
+    await removeMailUploads(session.email, p.uploads ?? []);
+    const folder = (await listFolders(session)).find((f) => f.role === "drafts")?.path ?? null;
+    const files = uid && folder ? (await getMessageFiles(session, folder, uid)).map((f, index) => ({ index, filename: f.filename, size: f.content.length })) : [];
+    return { ok: true, uid, files, folder };
   } catch (err) {
-    if (err instanceof MailAuthError) return { error: "auth" };
-    const e = err as { responseCode?: number; code?: string };
-    if (e.code === "EAUTH" || e.responseCode === 535) return { error: "auth" };
-    console.error("webmail send failed", e.code ?? "", e.responseCode ?? "");
-    return { error: "failed" };
+    if (err instanceof MailAuthError) return { ok: false, error: "expired" };
+    if (err instanceof TooLargeError) return { ok: false, error: "too_large" };
+    console.error("webmail draft failed", err instanceof Error ? err.message : "");
+    return { ok: false, error: "failed" };
   }
-  redirect(`${base}/INBOX?sent=1`);
+}
+
+export async function discardDraftAction(uid: number): Promise<MessageOpResult> {
+  if (!Number.isInteger(uid) || uid <= 0) return { ok: true };
+  return strip(await run((s) => discardDraft(s, uid)));
+}
+
+export async function sendAction(p: ComposePayload): Promise<MessageOpResult> {
+  const session = await getMailSession();
+  if (!session) return { ok: false, error: "expired" };
+  const all = [p.to, p.cc, p.bcc].join(",");
+  if (!parseAddressList(String(p.to ?? "")).length && !parseAddressList(all).length) return { ok: false, error: "recipients" };
+  try {
+    const mail = await outgoing(session, p);
+    const answeredUid = Number(p.answered?.uid);
+    await sendMessage(session, {
+      ...mail,
+      answered: p.answered && Number.isInteger(answeredUid) && answeredUid > 0 ? { folder: String(p.answered.folder), uid: answeredUid } : null,
+    });
+    await removeMailUploads(session.email, p.uploads ?? []);
+    await rememberRecipients(session.email, [mail.to, mail.cc, mail.bcc]).catch(() => undefined);
+    return { ok: true };
+  } catch (err) {
+    if (err instanceof TooLargeError) return { ok: false, error: "too_large" };
+    if (err instanceof MailAuthError) return { ok: false, error: "expired" };
+    const e = err as { responseCode?: number; code?: string };
+    if (e.code === "EAUTH" || e.responseCode === 535) return { ok: false, error: "auth" };
+    console.error("webmail send failed", e.code ?? "", e.responseCode ?? "");
+    return { ok: false, error: "failed" };
+  }
 }
