@@ -5,15 +5,10 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { mailLogin } from "@/lib/webmail/login";
 import { getForwardAttachments, MAX_ATTACHMENT_BYTES, MAX_FORWARD_BYTES, MailAuthError, moveMessage, sendMessage, setFlagged, setSeen } from "@/lib/webmail/mailbox";
-import { endMailSession, mailBase, requireMailSession, startMailSession } from "@/lib/webmail/session";
+import { endMailSession, getMailSession, mailBase, requireMailSession, startMailSession } from "@/lib/webmail/session";
 
 function str(formData: FormData, name: string, max = 500): string {
   return String(formData.get(name) ?? "").slice(0, max);
-}
-
-function folderUrl(base: string, folder: string, extra = "") {
-  const q = folder && folder !== "INBOX" ? `?f=${encodeURIComponent(folder)}${extra ? `&${extra}` : ""}` : extra ? `?${extra}` : "";
-  return `${base}/${q}`;
 }
 
 async function clientIp(): Promise<string> {
@@ -28,7 +23,7 @@ export async function mailLoginAction(formData: FormData) {
   if (!result.ok) redirect(`${base}/login?error=${result.reason}&email=${encodeURIComponent(email.trim().toLowerCase())}`);
   const user = await getDb().selectFrom("users").select("fullName").where("email", "=", result.email).executeTakeFirst();
   await startMailSession({ email: result.email, password: str(formData, "password", 500), name: user?.fullName ?? "" }, formData.get("remember") === "1");
-  redirect(`${base}/`);
+  redirect(`${base}/INBOX`);
 }
 
 export async function mailLogoutAction() {
@@ -36,35 +31,25 @@ export async function mailLogoutAction() {
   redirect(`${await mailBase()}/login`);
 }
 
-/** Buttons on a message: delete, spam, not spam, mark unread, flag. */
-export async function messageAction(formData: FormData) {
-  const session = await requireMailSession();
-  const base = await mailBase();
-  const folder = str(formData, "f") || "INBOX";
-  const uid = Number(formData.get("u"));
-  const op = str(formData, "op", 20);
-  if (!Number.isInteger(uid) || uid <= 0) redirect(folderUrl(base, folder));
+export type MessageOp = "trash" | "junk" | "inbox" | "archive" | "read" | "unread" | "flag" | "unflag";
+export type MessageOpResult = { ok: true } | { ok: false; error: "expired" | "failed" };
+
+/** Buttons on a message (in the list or the reading pane): delete, spam, not spam, read/unread, flag. */
+export async function messageOpAction(folder: string, uid: number, op: MessageOp): Promise<MessageOpResult> {
+  const session = await getMailSession();
+  if (!session) return { ok: false, error: "expired" };
+  if (typeof folder !== "string" || !folder || !Number.isInteger(uid) || uid <= 0) return { ok: false, error: "failed" };
   try {
-    if (op === "trash" || op === "junk" || op === "inbox" || op === "archive") {
-      await moveMessage(session, folder, uid, op);
-      redirect(folderUrl(base, folder));
-    }
-    if (op === "unread") {
-      await setSeen(session, folder, uid, false);
-      redirect(folderUrl(base, folder));
-    }
-    if (op === "flag" || op === "unflag") {
-      await setFlagged(session, folder, uid, op === "flag");
-      redirect(`${base}/read?f=${encodeURIComponent(folder)}&u=${uid}`);
-    }
+    if (op === "trash" || op === "junk" || op === "inbox" || op === "archive") await moveMessage(session, folder, uid, op);
+    else if (op === "read" || op === "unread") await setSeen(session, folder, uid, op === "read");
+    else if (op === "flag" || op === "unflag") await setFlagged(session, folder, uid, op === "flag");
+    else return { ok: false, error: "failed" };
+    return { ok: true };
   } catch (err) {
-    if (err instanceof MailAuthError) {
-      await endMailSession();
-      redirect(`${base}/login?error=expired`);
-    }
-    throw err;
+    if (err instanceof MailAuthError) return { ok: false, error: "expired" };
+    console.error("webmail action failed", op);
+    return { ok: false, error: "failed" };
   }
-  redirect(folderUrl(base, folder));
 }
 
 export type SendState = { error?: "recipients" | "too_large" | "failed" | "auth" } | null;
@@ -108,5 +93,5 @@ export async function sendAction(_prev: SendState, formData: FormData): Promise<
     console.error("webmail send failed", e.code ?? "", e.responseCode ?? "");
     return { error: "failed" };
   }
-  redirect(`${base}/?sent=1`);
+  redirect(`${base}/INBOX?sent=1`);
 }

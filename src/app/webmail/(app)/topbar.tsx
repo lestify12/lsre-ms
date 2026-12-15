@@ -1,0 +1,113 @@
+"use client";
+
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { mailLogoutAction } from "@/actions/webmail";
+import { useMail } from "../mail-context";
+import { decodeFolder, Icon, ICON, listHref } from "../ui";
+
+/** Search within the open folder. */
+export function SearchBox({ className = "" }: { className?: string }) {
+  const params = useParams<{ folder?: string }>();
+  const searchParams = useSearchParams();
+  const folder = params.folder ? decodeFolder(params.folder) : "INBOX";
+  const q = searchParams.get("q") ?? "";
+  // A new folder or search starts the box afresh.
+  return <SearchForm key={`${folder}\n${q}`} folder={folder} q={q} className={className} />;
+}
+
+function SearchForm({ folder, q, className }: { folder: string; q: string; className: string }) {
+  const { base, folders } = useMail();
+  const router = useRouter();
+  const name = folders.find((f) => f.path === folder)?.name ?? "Inbox";
+  const [value, setValue] = useState(q);
+  return (
+    <form
+      role="search"
+      className={`relative ${className}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        router.push(listHref(base, folder, { q: value.trim() }));
+      }}
+    >
+      <Icon d={ICON.search} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+      <input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder={`Search ${name}`}
+        aria-label="Search"
+        className="h-9 w-full rounded-md border border-transparent bg-white/95 ps-9 pe-8 text-sm text-zinc-900 outline-none placeholder:text-zinc-500 focus:border-zinc-300 focus:bg-white"
+      />
+      {value ? (
+        <button
+          type="button"
+          aria-label="Clear search"
+          onClick={() => {
+            setValue("");
+            router.push(listHref(base, folder));
+          }}
+          className="absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded text-zinc-500 hover:bg-zinc-100"
+        >
+          ×
+        </button>
+      ) : null}
+    </form>
+  );
+}
+
+function initials(email: string) {
+  return email.slice(0, 1).toUpperCase();
+}
+
+/** The dark band across the top on tablets and computers, as in desktop mail apps. */
+export function TopBar() {
+  const { email, setMenuOpen } = useMail();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  return (
+    <header className="hidden h-12 shrink-0 items-center gap-3 bg-zinc-900 px-3 text-white md:flex">
+      <button type="button" aria-label="Folders" onClick={() => setMenuOpen(true)} className="grid size-9 place-items-center rounded-md hover:bg-white/10 lg:hidden">
+        <Icon d={ICON.menu} className="size-5" />
+      </button>
+      <div className="flex w-52 shrink-0 items-center gap-2 ps-1 text-[15px] font-semibold tracking-tight">
+        <span className="grid size-7 place-items-center rounded-md bg-white text-zinc-900">
+          <Icon d={ICON.unread} className="size-4" />
+        </span>
+        Mail
+      </div>
+      <SearchBox className="mx-auto w-full max-w-xl" />
+      <div ref={ref} className="relative ms-auto shrink-0">
+        <button
+          type="button"
+          aria-label="Account"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="grid size-8 place-items-center rounded-full bg-white text-sm font-semibold text-zinc-900 ring-white/30 hover:ring-4"
+        >
+          {initials(email)}
+        </button>
+        {open ? (
+          <div className="absolute end-0 top-10 z-30 w-64 rounded-lg border border-zinc-200 bg-white p-3 text-zinc-900 shadow-lg">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-full bg-zinc-900 text-sm font-semibold text-white">{initials(email)}</span>
+              <span className="min-w-0 truncate text-sm" title={email}>
+                {email}
+              </span>
+            </div>
+            <form action={mailLogoutAction} className="mt-3 border-t border-zinc-100 pt-2">
+              <button className="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-sm text-zinc-700 hover:bg-zinc-100">
+                <Icon d={ICON.signOut} /> Sign out
+              </button>
+            </form>
+          </div>
+        ) : null}
+      </div>
+    </header>
+  );
+}

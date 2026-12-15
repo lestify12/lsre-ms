@@ -29,8 +29,9 @@ export default function MailLoginPage({ searchParams }: { searchParams: Promise<
 
 async function LoginForm({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const base = await mailBase();
-  if (await getMailSession()) redirect(`${base}/`);
   const params = await searchParams;
+  // "expired": the saved password no longer works (changed in cPanel), so show the form instead of the inbox.
+  if (params.error !== "expired" && (await getMailSession())) redirect(`${base}/INBOX`);
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const error = ERRORS[one(params.error)];
   const domain = webmailConfig().domain;

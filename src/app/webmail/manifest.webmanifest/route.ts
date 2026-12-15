@@ -10,7 +10,7 @@ export async function GET() {
     name: "Mail",
     short_name: "Mail",
     description: "Company email",
-    start_url: root,
+    start_url: root === "/" ? "/INBOX" : "/webmail/INBOX",
     scope: root,
     display: "standalone",
     background_color: "#ffffff",

@@ -45,12 +45,15 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The mail address (email.<domain>) opens the mail app instead of the CRM.
-    return [{ source: "/", destination: "/en", permanent: false, missing: [{ type: "host", value: MAIL_HOST }] }];
+    return [
+      { source: "/", destination: "/en", permanent: false, missing: [{ type: "host", value: MAIL_HOST }] },
+      { source: "/", destination: "/INBOX", permanent: false, has: [{ type: "host", value: MAIL_HOST }] },
+      { source: "/webmail", destination: "/webmail/INBOX", permanent: false },
+    ];
   },
   async rewrites() {
     return {
       beforeFiles: [
-        { source: "/", has: [{ type: "host", value: MAIL_HOST }], destination: "/webmail" },
         {
           // Everything on the mail address is the mail app, except its shared files and APIs.
           source: "/:path((?!api/|_next/|icons/|webmail(?:/|$)|sw\\.js$|favicon\\.ico$).+)",
