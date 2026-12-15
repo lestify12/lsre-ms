@@ -14,8 +14,10 @@ crm.luxesignaturerealestate.com    → LSRE on Vercel, staff sign-in only
                                        └─ files: Supabase Storage (photos, documents, post images)
 ```
 
-- **Vercel** runs the app: every page, the sign-in, the portal feeds and the background jobs (Vercel Cron calls
-  them every 5 minutes and at 02:00 Dubai time). It deploys by itself whenever the `main` branch changes.
+- **Vercel** runs the app: every page, the sign-in, the portal feeds and the background jobs. Vercel Cron starts
+  the daily job at 02:00 Dubai time; Supabase starts the 5-minute job (reminders, scheduled posts, retries), as
+  Vercel's free plan allows timed jobs only once a day. It deploys by itself whenever the production branch
+  changes.
 - **Supabase** keeps the data: the database and the uploaded files. Browsers upload files straight to Supabase
   Storage, so Vercel's 4.5 MB request limit doesn't apply; listing photos are also served from there.
 - **GitHub** holds the code and runs two helpers: creating the first administrator and a nightly extra backup.
@@ -37,6 +39,10 @@ HTTPS certificates are published in public logs, and bots scan every subdomain t
 (the closest to Dubai, and the two must be in the same region or every page is slow). Client data and ID
 documents are then stored in India and processed by two US companies. Ask the company's legal adviser whether
 that is acceptable under UAE PDPL before going live; if it isn't, use a UAE server (GO-LIVE.md) instead.
+
+**Starting on the free plans** is fine while you set up and test with demo or test data. Before staff use it
+with real clients, upgrade: Vercel's free (Hobby) plan is for non-commercial use only, and Supabase's free plan
+pauses a project after a week without use and keeps no backups. Nothing needs to change in LSRE when you do.
 
 **Cost (list prices; check before subscribing):** Supabase Pro about $25/month, Vercel Pro $20/month for one
 seat (only whoever manages the hosting needs a seat; staff using the CRM don't), so about $45–70/month.
@@ -213,6 +219,30 @@ a valid company account.
 Do **not** run `npm run db:seed` against the live database: it loads demo people and data, and its `--reset`
 option empties the database.
 
+### 6b. Start the 5-minute job
+
+Once the CRM answers on its address, open Supabase → **SQL Editor**, paste this with your `CRON_SECRET` in place
+of `<CRON_SECRET>`, and **Run**. Supabase then calls the CRM every 5 minutes; the secret is kept encrypted in
+Supabase's Vault.
+
+```sql
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select vault.create_secret('<CRON_SECRET>', 'lsre_cron_secret');
+select cron.schedule('lsre-frequent', '*/5 * * * *', $job$
+  select net.http_get(
+    url := 'https://crm.luxesignaturerealestate.com/api/cron/frequent',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || (
+      select decrypted_secret from vault.decrypted_secrets where name = 'lsre_cron_secret')),
+    timeout_milliseconds := 60000);
+$job$);
+```
+
+Check it after 10 minutes: `select status, return_message, start_time from cron.job_run_details order by
+start_time desc limit 5;` should show `succeeded`, and `select status_code from net._http_response order by
+created desc limit 5;` should show `200`. If you ever change `CRON_SECRET` in Vercel, update it here too:
+`select vault.update_secret((select id from vault.secrets where name = 'lsre_cron_secret'), '<new secret>');`.
+
 ## 7. Optional: keep outsiders off the sign-in page too
 
 The sign-in already keeps everyone else out of the data. If the company also wants most of the internet not to
@@ -230,7 +260,7 @@ Either way, **leave these addresses open**, because people and systems outside t
 | `/api/leads/inbound` | Website forms and ad platforms send leads (protected by `LEAD_WEBHOOK_TOKEN`) |
 | `/en/portal/*`, `/ar/portal/*`, `/api/portal/*`, `/api/auth/*` | Clients open the investor portal from their emailed sign-in link |
 | `/api/health` | Your uptime monitor |
-| `/api/cron/*` | Vercel Cron runs the background jobs (protected by `CRON_SECRET`) |
+| `/api/cron/*` | Vercel Cron and Supabase start the background jobs (protected by `CRON_SECRET`) |
 | `/api/uploads` | Staff browsers ask where to upload (needs sign-in) |
 
 
@@ -298,7 +328,8 @@ DATABASE_URL=<empty database, session pooler> STORAGE_DIR=$(mktemp -d) ops/resto
 - [ ] `https://crm.luxesignaturerealestate.com/robots.txt` shows `Disallow: /`
 - [ ] `https://crm.luxesignaturerealestate.com/api/health` answers `{"status":"ok", …}`
 - [ ] Upload a large listing photo (5–10 MB) and a passport scan; both show and download correctly
-- [ ] Vercel → Project → **Cron Jobs** lists both jobs, and their latest runs succeeded (Logs)
+- [ ] Vercel → Project → **Cron Jobs** lists the daily job; Supabase's `cron.job_run_details` shows the 5-minute
+      job succeeding (step 6b)
 - [ ] Supabase: the Data API is off, SSL is enforced, and the `lsre-files` bucket is not public
 - [ ] Vercel spend limit is set; preview deployments are protected
 - [ ] The `Backup` workflow has run once (Actions → Backup → Run workflow) and produced an artifact

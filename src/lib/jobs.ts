@@ -20,7 +20,7 @@ import { deleteObject, listOldObjects } from "./storage";
 
 /**
  * The background jobs, run every 5 minutes and daily at 02:00 Dubai time: by the scripts (`npm run job:*`,
- * the Docker scheduler) or by Vercel Cron through /api/cron/<job>. Each returns a summary for the logs.
+ * the Docker scheduler) or through /api/cron/<job> (Vercel Cron daily, Supabase pg_cron every 5 minutes). Each returns a summary for the logs.
  */
 
 /**

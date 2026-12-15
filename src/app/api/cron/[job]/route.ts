@@ -16,8 +16,9 @@ function authorized(request: Request) {
 }
 
 /**
- * Background jobs for hosting without a scheduler process. Vercel Cron calls these on the timetable in
- * vercel.json, sending `Authorization: Bearer <CRON_SECRET>`; without CRON_SECRET set, the route is closed.
+ * Background jobs for hosting without a scheduler process: Vercel Cron calls /api/cron/daily (vercel.json) and
+ * Supabase's pg_cron calls /api/cron/frequent every 5 minutes (Vercel's free plan allows daily jobs only). Both
+ * send `Authorization: Bearer <CRON_SECRET>`; without CRON_SECRET set, the route is closed.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/cron/[job]">) {
   if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

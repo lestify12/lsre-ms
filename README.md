@@ -135,5 +135,6 @@ monitoring are in [`docs/GO-LIVE.md`](docs/GO-LIVE.md). In short:
   and DKIM, or the links land in spam. `PUBLIC_BASE_URL` must be the address clients reach the portal on.
 - Run `npm run job:daily` once a day (it also retries queued email and removes expired portal links) and
   `npm run job:frequent` every 5 minutes, or run `npm run scheduler`, which does both. On Vercel, Vercel Cron
-  calls `/api/cron/daily` and `/api/cron/frequent` instead (`vercel.json`, `CRON_SECRET`).
+  calls `/api/cron/daily` (`vercel.json`) and Supabase's pg_cron calls `/api/cron/frequent`, both with
+  `CRON_SECRET` (docs/GO-LIVE-DOMAIN.md step 6b).
 - Generate VAPID keys with `npm run push:keys` and set `VAPID_*` to turn on push notifications.
