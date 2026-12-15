@@ -1120,6 +1120,13 @@ export interface Users {
   teamId: string | null;
 }
 
+export interface WebmailLoginFailures {
+  createdAt: Generated<Timestamp>;
+  email: string;
+  id: Generated<string>;
+  ip: string;
+}
+
 export interface DB {
   activities: Activities;
   agentAssignments: AgentAssignments;
@@ -1193,4 +1200,5 @@ export interface DB {
   staffLoginCodes: StaffLoginCodes;
   teams: Teams;
   users: Users;
+  webmailLoginFailures: WebmailLoginFailures;
 }

@@ -1,0 +1,85 @@
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { mailLoginAction } from "@/actions/webmail";
+import { PendingButton } from "@/components/pending-button";
+import { buttonClass } from "@/components/ui";
+import { webmailConfig } from "@/lib/webmail/config";
+import { getMailSession, mailBase } from "@/lib/webmail/session";
+import { Notice } from "../ui";
+
+export const metadata = { title: "Sign in" };
+
+const ERRORS: Record<string, string> = {
+  invalid: "That email address or password is wrong.",
+  not_allowed: "Only company email addresses can sign in here.",
+  locked: "Too many wrong passwords. Wait 15 minutes, then try again.",
+  unavailable: "The mail server didn't answer. Try again in a minute.",
+  expired: "Your session has ended. Sign in again.",
+};
+
+export default function MailLoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-zinc-50 p-4">
+      <Suspense fallback={<div className="h-96 w-full max-w-sm animate-pulse rounded-2xl bg-white shadow-sm" />}>
+        <LoginForm searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function LoginForm({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const base = await mailBase();
+  if (await getMailSession()) redirect(`${base}/`);
+  const params = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  const error = ERRORS[one(params.error)];
+  const domain = webmailConfig().domain;
+  return (
+    <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <div className="mb-3 grid size-12 place-items-center rounded-xl bg-zinc-900 text-white">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-6" aria-hidden>
+            <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
+          </svg>
+        </div>
+        <h1 className="text-lg font-semibold">Sign in to Mail</h1>
+        <p className="mt-1 text-sm text-zinc-500">Use your company email address and its password.</p>
+      </div>
+      <form action={mailLoginAction} className="space-y-4">
+        {error ? <Notice tone="red">{error}</Notice> : null}
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="text-sm font-medium text-zinc-700">
+            Email address
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            defaultValue={one(params.email).slice(0, 200)}
+            placeholder={domain ? `name@${domain}` : "name@company.com"}
+            className="block h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="password" className="text-sm font-medium text-zinc-700">
+            Password
+          </label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            className="block h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
+          />
+        </div>
+        <PendingButton className={`${buttonClass("primary")} h-11 w-full`} label="Sign in" pendingLabel="Signing in…" />
+      </form>
+      <p className="mt-5 text-center text-xs leading-5 text-zinc-500">
+        Same password as your email on phone or Outlook. Forgot it? Ask IT to reset it in cPanel.
+      </p>
+    </div>
+  );
+}

@@ -1,10 +1,13 @@
 import type { NextConfig } from "next";
 
+/** Hosts that serve the webmail app; keep in step with isMailHost() in src/lib/webmail/session.ts. */
+const MAIL_HOST = "(?:email|webmail-app)\\..*";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // Postgres driver and Kysely run on the server only.
-  serverExternalPackages: ["pg"],
+  serverExternalPackages: ["pg", "imapflow", "mailparser"],
   experimental: {
     // Document uploads (scans of IDs, title deeds, SPAs) go through server actions.
     serverActions: { bodySizeLimit: "15mb" },
@@ -41,7 +44,23 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
-    return [{ source: "/", destination: "/en", permanent: false }];
+    // The mail address (email.<domain>) opens the mail app instead of the CRM.
+    return [{ source: "/", destination: "/en", permanent: false, missing: [{ type: "host", value: MAIL_HOST }] }];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", has: [{ type: "host", value: MAIL_HOST }], destination: "/webmail" },
+        {
+          // Everything on the mail address is the mail app, except its shared files and APIs.
+          source: "/:path((?!api/|_next/|icons/|webmail(?:/|$)|sw\\.js$|favicon\\.ico$).+)",
+          has: [{ type: "host", value: MAIL_HOST }],
+          destination: "/webmail/:path",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   turbopack: {
     rules: {

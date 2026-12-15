@@ -311,7 +311,48 @@ A domain may have **only one** SPF record: if one exists, edit it and add the ne
 rather than adding a second; if a `_dmarc` record exists, keep it rather than adding another. When the CRM sends
 through the same mailbox service as the website and staff email, the existing SPF and DKIM already cover it.
 
-## 9. Connect the portals and the website
+## 9. Company webmail at email.luxesignaturerealestate.com
+
+LSRE also serves a mail app: staff open **https://email.luxesignaturerealestate.com**, sign in with their company
+email address and its cPanel password, and read and send their email. It talks to the same GoDaddy mail server
+(`mail.luxesignaturerealestate.com`, IMAP 993 and SMTP 465/587), so nothing moves: phones and Outlook keep
+working as before, and every email sent from the app also lands in the mailbox's Sent folder.
+
+`mail.` stays the mail server's own name (phones and Outlook connect to it) and `webmail.` is cPanel's own
+webmail, so the app uses **email.**.
+
+**Turn it on (once):**
+
+1. Vercel → the project → Settings → Domains → **Add** `email.luxesignaturerealestate.com`. Vercel shows a
+   CNAME value.
+2. GoDaddy → DNS for luxesignaturerealestate.com → **Add** record: Type `CNAME`, Name `email`, Value = what
+   Vercel showed, TTL 1 hour. Wait for Vercel to show "Valid Configuration" (SSL is automatic).
+3. Vercel → Settings → Environment Variables (Production), then **Redeploy**:
+   - `WEBMAIL_DOMAIN` = `luxesignaturerealestate.com` — only company addresses may sign in.
+   - `WEBMAIL_SMTP_PORT` = `587` — optional; without it the app sends on `SMTP_PORT` (587 is what works from
+     Vercel today).
+
+Reading uses `SMTP_HOST` on port 993; set `WEBMAIL_IMAP_HOST` / `WEBMAIL_SMTP_HOST` only if mail ever moves
+to another server.
+
+**What it does:** Inbox and all folders, unread counts, search, paging; reading emails with attachments and
+pictures (pictures from the internet stay hidden until you tap "Show pictures", because they can tell the
+sender you opened the email); reply, reply all, forward (with the original files), new email with attachments
+up to 4 MB, delete, spam / not spam, mark unread, star.
+
+**Safety:** the password is checked by the mail server and never stored in the database; it is kept only
+inside an encrypted, httpOnly cookie on the person's own device for 12 hours, then they sign in again. After 8
+wrong passwords for one address (or 30 from one network) sign-in pauses for 15 minutes. Emails are cleaned of
+scripts and shown in a sealed frame. On `email.` none of the CRM pages can be opened.
+
+**Install on a phone (as its own "Mail" app):**
+
+- iPhone: open the address in **Safari** → Share → **Add to Home Screen** → Add.
+- Android: open it in **Chrome** → ⋮ menu → **Install app** (or "Add to Home screen").
+
+It then opens full-screen from its own icon, like an app.
+
+## 10. Connect the portals and the website
 
 Once live, give each portal its feed address (replace the token with your `FEED_TOKEN`):
 
@@ -327,7 +368,7 @@ If the website has an enquiry form, its developer sends each enquiry to
 `Authorization: Bearer <LEAD_WEBHOOK_TOKEN>`, from the website's server, never from code in the visitor's
 browser (that would expose the token). The fields are in [INTEGRATIONS.md](INTEGRATIONS.md).
 
-## 10. Backups
+## 11. Backups
 
 - **Supabase** keeps daily backups of the database for 7 days on Pro (Database → Backups); restore from there
   for most problems. It does not back up the stored files.
@@ -347,7 +388,7 @@ openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in lsre-<date>.tar.gz.enc -pas
 DATABASE_URL=<empty database, session pooler> STORAGE_DIR=$(mktemp -d) ops/restore.sh restore/
 ```
 
-## 11. Check before telling staff
+## 12. Check before telling staff
 
 - [ ] `https://crm.luxesignaturerealestate.com` shows the LSRE sign-in page with a valid padlock
 - [ ] The sign-in page shows the work-email box (and any Microsoft or Google buttons): no list of demo users
@@ -363,6 +404,8 @@ DATABASE_URL=<empty database, session pooler> STORAGE_DIR=$(mktemp -d) ops/resto
 - [ ] Vercel spend limit is set; preview deployments are protected
 - [ ] The `Backup` workflow has run once (Actions → Backup → Run workflow) and produced an artifact
 - [ ] The public website has no link to the CRM (menus, footer, sitemap.xml)
+- [ ] `https://email.luxesignaturerealestate.com` shows "Sign in to Mail"; a company mailbox signs in, sees its
+      Inbox, and an email sent from it arrives and shows in Sent; `/en` there answers "not found"
 - [ ] An investor-portal invite email arrives, isn't in spam, and its link opens the portal
 - [ ] Then the rest of the checklist in GO-LIVE.md section 8
 
