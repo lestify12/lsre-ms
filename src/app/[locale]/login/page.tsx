@@ -45,8 +45,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
     return (
       <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
         <div className="mb-6 text-center">
-          <div className="text-2xl font-semibold text-brand-800">{m.app.name}</div>
-          <h1 className="mt-2 text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
+          <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         </div>
         <div className="space-y-3">
           {error === "code" ? (
@@ -95,8 +94,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
   return (
     <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
       <div className="mb-6 text-center">
-        <div className="text-2xl font-semibold text-brand-800">{m.app.name}</div>
-        <h1 className="mt-2 text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
+        <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         <p className="text-sm text-zinc-600">{m.auth.signInSubtitle}</p>
       </div>
       <div className="space-y-3">
