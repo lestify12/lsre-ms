@@ -8,7 +8,7 @@ import { signOutAction } from "@/lib/auth/actions";
 import { Icon, type IconName } from "./icons";
 import { Avatar, cn } from "./ui";
 
-export type NavItem = { href: string; label: string; icon: IconName; section: string; count?: number };
+export type NavItem = { href: string; label: string; icon: IconName; section: string; count?: number; /** Path prefix that marks the item active, when not its href. */ match?: string };
 
 function Count({ n }: { n: number }) {
   return (
@@ -68,7 +68,11 @@ export function SidebarNav({
   const [open, setOpen] = useState(false);
   const { otherLocale, switchHref } = useLocaleSwitch();
 
-  const isActive = (href: string) => (href === `/${locale}` ? pathname === href : pathname.startsWith(href));
+  // The most specific item wins, so /marketing/leads does not also light up /marketing.
+  const matches = (href: string) => (href === `/${locale}` ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+  const key = (i: (typeof items)[number]) => i.match ?? i.href;
+  const current = items.filter((i) => matches(key(i))).sort((a, b) => key(b).length - key(a).length)[0]?.href;
+  const isActive = (href: string) => href === current;
 
   const nav = (
     <nav className="flex-1 overflow-y-auto px-3 py-3">

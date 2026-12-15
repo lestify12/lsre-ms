@@ -16,7 +16,9 @@ target="$BACKUP_DIR/lsre-$stamp"
 partial="$target.partial"
 mkdir -p "$partial"
 
-pg_dump --format=custom --no-owner --no-privileges --file="$partial/database.dump" "$DATABASE_URL"
+# Only LSRE's own schema: on a hosted database (Supabase) the other schemas belong to the provider.
+# Extensions are not in the dump; restore.sh creates them first.
+pg_dump --format=custom --no-owner --no-privileges --schema=public --file="$partial/database.dump" "$DATABASE_URL"
 if [ -d "$STORAGE_DIR" ]; then
   # Sensitive documents are already encrypted on disk; the key (DOCUMENT_ENCRYPTION_KEY) is NOT in the backup.
   tar -C "$STORAGE_DIR" -czf "$partial/storage.tar.gz" .

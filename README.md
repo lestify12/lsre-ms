@@ -44,6 +44,26 @@ Not built, by decision: invoicing and accounting sync, automated sanctions scree
 
 Not built: DLD integrations (Trakheesi, Ejari, Oqood, Dubai REST), which need DLD API access first.
 
+## Marketing Center
+
+A section of the menu for Instagram, Facebook and WhatsApp work, built to be connected to Meta later. **Nothing is connected to Meta in this version:** no API calls are made, replies and publishing are simulated and labelled as such, and the sample figures are marked "Demonstration data".
+
+| Page | What it does |
+| --- | --- |
+| Overview | Social leads, conversations, posts, campaigns, ad spend and cost per lead for 30 days, 90 days or 12 months; leads by platform, by campaign and by month; per-person performance; pending approvals; recent activity. Every figure is computed from the records. |
+| Social inbox | Conversations from all three platforms with filters (unassigned, mine, unread, closed) and search. Reply (simulated), take, assign or transfer, mark read/unread, close/reopen, tags, internal notes, history, create or link a social lead. Phone numbers received from a platform are shown as "Not verified". |
+| Social leads | Leads from DMs, lead forms and manual entry, with the statuses New → Contacted → Qualified → Follow-up → Viewing scheduled → Negotiation → Converted / Lost, priorities, follow-up reminders, duplicate warnings (same email, phone, Instagram or Facebook account), assignment history. A qualified lead is **handed to sales**, which creates a normal CRM lead (or reuses the client) for the sales agent or team. Phone is optional. |
+| Content planner | Month, week and day calendar of Instagram and Facebook posts, with status colours and a list of posts without a date. |
+| Post composer | Caption, hashtags, images or media placeholders, platforms, campaign and preferred time, with a live Instagram and Facebook preview. Saves a draft or submits for approval. |
+| Campaigns | Ad campaigns with objective, platform, target listing or project, audience, budgets and dates. A campaign needs approval before it is ready for publishing; activation, pause and spend are simulated. Budget changes on an approved campaign need approval too. |
+| Ad analytics | Impressions, reach, clicks, leads, spend, cost per lead, conversion rate, deals won, commission and ROAS by month, platform and campaign. Clearly labelled as demonstration data. |
+| Approval center | Approve, reject (comment required) or ask for changes on posts, campaigns and budget changes, with the full audit trail. Nobody decides their own request. |
+| Marketing settings | Admin only. The six Meta integrations and the server settings each one needs, approval and routing rules, and who answers which platform. |
+
+Roles: the new **Marketing manager** and **Marketing agent** roles, plus the existing ones. Directors (management) and admins see everything and approve campaigns; marketing managers see everything and approve posts (can be switched off); marketing agents see their own and unassigned conversations and leads; sales agents see the social leads and conversations assigned to them; sales managers see their team's and unassigned ones. The same rules are checked on the server for every action.
+
+Adapted to brokerage: the spec's hotel-style fields became sales fields (check-in/check-out/guests → buying timeline and bedrooms; "booking opportunity" → hand to sales as a CRM lead; bookings and revenue → deals won and commission earned).
+
 ## Running it locally
 
 Needs Node.js 22+ and PostgreSQL 16.
@@ -88,6 +108,7 @@ Needs Node.js 22+ and PostgreSQL 16.
 | `npm run job:daily` | Daily housekeeping: stale leads to the pool, expired listings, expired unit holds, payments now due, listings that no longer qualify taken off portal feeds. Schedule it once a day. |
 | `npm run job:frequent` | Every 5 minutes: task reminders, then sends queued push notifications and email |
 | `npm run scheduler` | Runs the frequent job every 5 minutes, the daily job at 02:00 Dubai time and, with `BACKUP_DIR` set, a backup at 01:30. The Compose `jobs` service runs this. |
+| `npm run admin:create -- it@… "Full Name"` | Creates the first administrator on a new server (they sign in with SSO). See [`docs/GO-LIVE-DOMAIN.md`](docs/GO-LIVE-DOMAIN.md). |
 | `npm run import -- contacts file.csv --as admin@… [--commit]` | Checks (and with `--commit`, imports) contacts or listings from the old system. See [`docs/GO-LIVE.md`](docs/GO-LIVE.md). |
 | `npm run push:keys` | Generates the VAPID key pair for push notifications |
 | `npm test` | Unit and integration tests. Integration tests reset the `lsre_test` database (`TEST_DATABASE_URL`). |
@@ -96,19 +117,24 @@ Needs Node.js 22+ and PostgreSQL 16.
 
 ## Before go-live
 
-The full checklist, including hosting, secrets, backups and data import, is in [`docs/GO-LIVE.md`](docs/GO-LIVE.md). In short:
+The recommended hosting is **Vercel + Supabase** on crm.luxesignaturerealestate.com: step by step in
+[`docs/GO-LIVE-DOMAIN.md`](docs/GO-LIVE-DOMAIN.md). Running on your own server with Docker, data import and
+monitoring are in [`docs/GO-LIVE.md`](docs/GO-LIVE.md). In short:
 
 
 - All regulated fees and thresholds (VAT, DLD fee, AML cash threshold, etc.) are rows in `fee_rules`,
   not hard-coded. Check them against current DLD, RERA and FTA guidance in Admin → Fees & thresholds.
 - Register the app in Microsoft Entra ID or Google Cloud, set the `AUTH_*` variables, and create the
   users in Admin → Users with the same email addresses.
-- `STORAGE_DIR` holds uploaded documents on the server's disk. Back it up together with the
-  database, and keep `DOCUMENT_ENCRYPTION_KEY` safe: sensitive files can't be read without it.
+- Uploaded files go to `STORAGE_DIR` on the server's disk, or with `STORAGE_DRIVER=s3` (required on Vercel) to
+  Supabase Storage, where browsers upload them directly. Back them up together with the database, and keep
+  `DOCUMENT_ENCRYPTION_KEY` safe: sensitive files can't be read without it.
 - Set `PUBLIC_BASE_URL`, `FEED_TOKEN` and `LEAD_WEBHOOK_TOKEN` to turn on portal feeds and inbound leads, and
   confirm each portal's feed format first (see [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md)).
 - Set `SMTP_URL` and `MAIL_FROM` so portal invites and sign-in links are emailed. The sending domain needs SPF
   and DKIM, or the links land in spam. `PUBLIC_BASE_URL` must be the address clients reach the portal on.
 - Run `npm run job:daily` once a day (it also retries queued email and removes expired portal links) and
-  `npm run job:frequent` every 5 minutes, or run `npm run scheduler`, which does both.
+  `npm run job:frequent` every 5 minutes, or run `npm run scheduler`, which does both. On Vercel, Vercel Cron
+  calls `/api/cron/daily` (`vercel.json`) and Supabase's pg_cron calls `/api/cron/frequent`, both with
+  `CRON_SECRET` (docs/GO-LIVE-DOMAIN.md step 6b).
 - Generate VAPID keys with `npm run push:keys` and set `VAPID_*` to turn on push notifications.

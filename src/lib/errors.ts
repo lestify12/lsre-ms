@@ -47,6 +47,20 @@ export const ERROR_CODES = [
   "portal_link_invalid",
   "file_too_large",
   "file_required",
+  "upload_failed",
+  "encrypted_file_too_large",
+  "conversation_closed",
+  "marketing_not_editable",
+  "marketing_invalid_transition",
+  "possible_duplicate_lead",
+  "lead_already_converted",
+  "lead_not_qualified",
+  "lead_needs_contact_detail",
+  "schedule_in_past",
+  "post_not_approved",
+  "post_needs_content",
+  "budget_total_below_daily",
+  "decision_comment_required",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

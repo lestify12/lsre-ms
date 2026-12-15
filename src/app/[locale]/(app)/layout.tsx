@@ -7,6 +7,9 @@ import { requireUser } from "@/lib/auth/session";
 import { getI18n } from "@/i18n/server";
 import { unreadCount } from "@/lib/notifications";
 import { countToDecide } from "@/lib/services/approvals";
+import { countMarketingToDecide } from "@/lib/services/marketing/approvals";
+import { canViewContent } from "@/lib/services/marketing/content";
+import { unreadConversations } from "@/lib/services/marketing/inbox";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -37,7 +40,12 @@ async function Sidebar() {
   const user = await requireUser();
   const { locale, m } = await getI18n();
   const base = `/${locale}`;
-  const [toDecide, unread] = await Promise.all([countToDecide(user), unreadCount(user.id)]);
+  const [toDecide, unread, socialUnread, marketingToDecide] = await Promise.all([
+    countToDecide(user),
+    unreadCount(user.id),
+    unreadConversations(user),
+    countMarketingToDecide(user),
+  ]);
   const work = m.nav.workspace;
   const crm = m.nav.crm;
   const all: (NavItem & { show: boolean })[] = [
@@ -50,6 +58,7 @@ async function Sidebar() {
     { href: `${base}/listings`, label: m.nav.listings, icon: "listings", section: crm, show: true },
     { href: `${base}/projects`, label: m.nav.projects, icon: "projects", section: crm, show: true },
     { href: `${base}/developers`, label: m.nav.developers, icon: "developers", section: crm, show: true },
+    ...marketingItems(),
     { href: `${base}/approvals`, label: m.nav.approvals, icon: "approvals", section: m.nav.office, count: toDecide, show: true },
     { href: `${base}/payouts`, label: m.nav.payouts, icon: "payouts", section: m.nav.office, show: can(user, "managePayouts") || can(user, "approvePayouts") },
     { href: `${base}/reports`, label: m.nav.reports, icon: "reports", section: m.nav.office, show: can(user, "viewReports") },
@@ -61,6 +70,23 @@ async function Sidebar() {
     { href: `${base}/admin/audit`, label: m.nav.auditLog, icon: "audit", section: m.nav.admin, show: can(user, "viewAuditLog") },
   ];
   const items: NavItem[] = all.filter((i) => i.show);
+
+  function marketingItems(): (NavItem & { show: boolean })[] {
+    const mk = m.marketing;
+    const section = mk.section;
+    const content = canViewContent(user);
+    return [
+      { href: `${base}/marketing`, label: mk.nav.overview, icon: "megaphone", section, show: can(user, "viewMarketing") },
+      { href: `${base}/marketing/inbox`, label: mk.nav.inbox, icon: "inbox", section, count: socialUnread, show: can(user, "viewMarketing") },
+      { href: `${base}/marketing/leads`, label: mk.nav.leads, icon: "target", section, show: can(user, "viewMarketing") },
+      { href: `${base}/marketing/planner`, label: mk.nav.planner, icon: "calendar", section, show: content },
+      { href: `${base}/marketing/posts/new`, match: `${base}/marketing/posts`, label: mk.nav.composer, icon: "pen", section, show: can(user, "manageMarketingContent") },
+      { href: `${base}/marketing/campaigns`, label: mk.nav.campaigns, icon: "source", section, show: content },
+      { href: `${base}/marketing/analytics`, label: mk.nav.analytics, icon: "analytics", section, show: can(user, "viewMarketingAnalytics") },
+      { href: `${base}/marketing/approvals`, label: mk.nav.approvals, icon: "approvals", section, count: marketingToDecide, show: content },
+      { href: `${base}/marketing/settings`, label: mk.nav.settings, icon: "settings", section, show: can(user, "manageMarketingSettings") },
+    ];
+  }
   return <SidebarNav items={items} userName={user.fullName} roleLabel={m.enums.userRole[user.role]} unread={unread} />;
 }
 

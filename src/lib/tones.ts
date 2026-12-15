@@ -1,7 +1,13 @@
 import type { Tone } from "@/components/ui";
 import type {
   ApprovalStatus,
+  CampaignStatus,
   CommissionStatus,
+  IntegrationStatus,
+  MarketingApprovalStatus,
+  MarketingLeadStatus,
+  MarketingPriority,
+  PostStatus,
   DealStage,
   InventoryStatus,
   KycStatus,
@@ -43,3 +49,22 @@ export const publicationTone = (s: PublicationStatus): Tone =>
 
 export const payoutBatchTone = (s: "pending_approval" | "approved" | "rejected" | "paid"): Tone =>
   s === "paid" ? "green" : s === "approved" ? "teal" : s === "rejected" ? "red" : "amber";
+
+// ---- Marketing Center ----
+
+export const marketingLeadTone = (s: MarketingLeadStatus): Tone =>
+  s === "converted" ? "green" : s === "lost" ? "red" : s === "new" ? "blue" : s === "follow_up" ? "amber" : s === "contacted" ? "gray" : "teal";
+
+export const priorityTone = (p: MarketingPriority): Tone => (p === "urgent" ? "red" : p === "high" ? "amber" : p === "low" ? "gray" : "blue");
+
+export const postTone = (s: PostStatus): Tone =>
+  s === "published" ? "green" : s === "scheduled" ? "teal" : s === "approved" ? "blue" : s === "pending_approval" ? "amber" : s === "rejected" || s === "failed" ? "red" : "gray";
+
+export const campaignTone = (s: CampaignStatus): Tone =>
+  s === "active" ? "green" : s === "approved" ? "blue" : s === "pending_approval" ? "amber" : s === "paused" ? "teal" : s === "rejected" ? "red" : "gray";
+
+export const marketingApprovalTone = (s: MarketingApprovalStatus): Tone =>
+  s === "approved" ? "green" : s === "pending" ? "amber" : s === "rejected" ? "red" : s === "changes_requested" ? "teal" : "gray";
+
+export const integrationTone = (s: IntegrationStatus): Tone =>
+  s === "connected" ? "green" : s === "pending_configuration" ? "amber" : s === "connection_error" ? "red" : "gray";

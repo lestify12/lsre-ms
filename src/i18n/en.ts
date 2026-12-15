@@ -37,6 +37,7 @@ import type {
   NotificationKind,
 } from "@/lib/db-types";
 import type { ErrorCode } from "@/lib/errors";
+import { marketingEn } from "./marketing.en";
 
 export const en = {
   app: {
@@ -193,7 +194,21 @@ export const en = {
     sensitive_not_shared: "ID scans and other sensitive files can't be shared with clients.",
     portal_link_invalid: "This sign-in link has expired or has already been used.",
     file_too_large: "The file is too large (maximum 15 MB).",
+    encrypted_file_too_large: "ID documents (Emirates ID, passport, visa and files marked sensitive) can be at most 4 MB. Scan at a lower resolution or save as a smaller PDF.",
+    upload_failed: "A file didn't finish uploading. Check the connection and try again.",
     file_required: "Choose a file to upload.",
+    conversation_closed: "This conversation is closed. Reopen it to reply.",
+    marketing_not_editable: "This item can no longer be changed in its current status.",
+    marketing_invalid_transition: "That step is not possible from the current status.",
+    possible_duplicate_lead: "This looks like an existing lead. Open it, or tick \"Create anyway\" to save a separate lead",
+    lead_already_converted: "This lead has already been handed to sales.",
+    lead_not_qualified: "Only qualified leads (or later stages) can be handed to sales.",
+    lead_needs_contact_detail: "Add a phone number or email before handing this lead to sales.",
+    schedule_in_past: "Choose a time in the future.",
+    post_not_approved: "The post must be approved first.",
+    post_needs_content: "Add a caption or at least one image before submitting.",
+    budget_total_below_daily: "The total budget must be at least the daily budget.",
+    decision_comment_required: "Add a comment explaining the decision.",
   } satisfies Record<ErrorCode, string>,
   validation: {
     required: "Required",
@@ -222,6 +237,8 @@ export const en = {
       listing_coordinator: "Listing coordinator",
       finance: "Finance",
       compliance: "Compliance",
+      marketing_manager: "Marketing manager",
+      marketing_agent: "Marketing agent",
     } satisfies Record<UserRole, string>,
     contactKind: { individual: "Individual", company: "Company" } satisfies Record<ContactKind, string>,
     idDocType: {
@@ -1331,6 +1348,7 @@ export const en = {
     linkSubject: "Your sign-in link",
     linkBody: "Dear {name},\n\nHere is your sign-in link for the investor portal:\n{link}\n\nIt works once and expires in {minutes} minutes. If you did not ask for it, you can ignore this email.",
   },
+  marketing: marketingEn,
 };
 
 export type Messages = typeof en;

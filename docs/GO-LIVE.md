@@ -2,15 +2,18 @@
 
 How to put LSRE-MS on a server, move existing data in, keep it backed up, and know when something breaks.
 Work through it top to bottom the first time; the checklist at the end is for every go-live and upgrade.
+**The recommended setup is Vercel + Supabase on crm.luxesignaturerealestate.com: follow
+[GO-LIVE-DOMAIN.md](GO-LIVE-DOMAIN.md).** This page covers running on your own server with Docker, and, for
+either setup, moving data in and monitoring.
 
 ## 1. Server and hosting
 
 - One Linux server with Docker is enough for an office of up to a few hundred users: 2 vCPU, 4 GB RAM,
   50 GB disk to start. Host it in the UAE (e.g. AWS `me-central-1`, Azure UAE North) so client data stays
   in the country (UAE PDPL; check with the company's legal adviser for cross-border transfer rules).
-- PostgreSQL 16. The `db` service in `docker-compose.yml` is fine to start; a managed database (Amazon RDS)
-  adds automatic snapshots and point-in-time recovery. If you use one, drop the `db` service and point
-  `DATABASE_URL` at it.
+- PostgreSQL 16 or newer. The `db` service in `docker-compose.yml` is fine to start; a hosted database adds
+  automatic backups. For **Supabase**, use `docker-compose.supabase.yml` and follow
+  [GO-LIVE-DOMAIN.md](GO-LIVE-DOMAIN.md) section 1.
 - Put HTTPS in front of port 3000: Caddy, nginx, or the cloud load balancer. The app sends HSTS, so it must
   only ever be reached over HTTPS in production. Phone notifications and the installable app need HTTPS too.
 
@@ -54,7 +57,7 @@ Set these in `.env.production` (never commit it) or the hosting platform's secre
 
 | Variable | What it is |
 | --- | --- |
-| `DATABASE_URL` | Set by docker-compose from `POSTGRES_PASSWORD`, or your managed database |
+| `DATABASE_URL` | Set by docker-compose from `POSTGRES_PASSWORD`; for Supabase, the session pooler string (GO-LIVE-DOMAIN.md 1a) |
 | `AUTH_SECRET`, `AUTH_URL`, `AUTH_MICROSOFT_ENTRA_ID_*` or `AUTH_GOOGLE_*` | Single sign-on. `AUTH_DEV_LOGIN` must be unset in production |
 | `DOCUMENT_ENCRYPTION_KEY` | Encrypts ID scans. **Store a copy outside the server** (password manager): backups can't be read without it, and it is not in the backups |
 | `PUBLIC_BASE_URL` | The HTTPS address people use, e.g. `https://crm.ourcompany.ae` |
@@ -173,7 +176,7 @@ What the company must do:
 ## 8. Go-live checklist
 
 - [ ] HTTPS works and `/api/health` answers 200 from outside
-- [ ] `AUTH_DEV_LOGIN` is unset; a staff member signs in with SSO; a non-staff account can't
+- [ ] `AUTH_DEV_LOGIN` is unset; the first administrator was created with `scripts/create-admin.ts`; a staff member signs in with SSO; a non-staff account can't
 - [ ] Every user created in Admin → Users with the right role and team; BRNs and expiry dates filled in
 - [ ] `DOCUMENT_ENCRYPTION_KEY` and the VAPID keys stored in the password manager
 - [ ] A test email (invite a colleague to the investor portal) arrives and isn't in spam
