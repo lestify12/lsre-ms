@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveSignatureAction } from "@/actions/webmail";
 import { cn } from "@/components/ui";
 import { ALERTS_KEY, SOUND_KEY, useMail } from "../../mail-context";
+import { readPushState, turnOffMailPush, turnOnMailPush, type PushState } from "../../push-client";
 import { RichEditor } from "../editor";
 import { Icon, ICON, listHref } from "../../ui";
 
@@ -81,6 +82,75 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
     >
       {children}
     </button>
+  );
+}
+
+const PUSH_NOTE: Record<PushState | "loading" | "working" | "failed", string> = {
+  loading: "",
+  working: "",
+  unsupported: "This browser can't get alerts while the app is closed.",
+  "needs-home-screen": "On iPhone and iPad: open this page in Safari, tap Share → Add to Home Screen, open Mail from the Home Screen, then turn this on (iOS 16.4 or later).",
+  blocked: "Notifications are blocked for this site. Allow them in the browser's or phone's settings, then try again.",
+  off: "",
+  on: "On for this device. New emails in the Inbox are sent to it within about a minute.",
+  stopped: "Paused: the mail server refused the saved password (it was probably changed). Sign out and sign in again to start them again.",
+  failed: "Couldn't turn them on. Try again in a moment.",
+};
+
+/** Alerts while the app is closed: the server checks the Inbox every minute and pushes new emails to this device. */
+function ClosedAppAlerts() {
+  const { base } = useMail();
+  const [state, setState] = useState<PushState | "loading" | "working" | "failed">("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    readPushState()
+      .catch(() => "unsupported" as const)
+      .then((s) => {
+        if (!cancelled) setState(s);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const on = state === "on" || state === "stopped";
+  const canToggle = state === "on" || state === "off" || state === "stopped" || state === "failed";
+
+  return (
+    <div className="space-y-2 border-t border-zinc-100 pt-3">
+      <label className={cn("flex items-center gap-3", !canToggle && "opacity-60")}>
+        <input
+          type="checkbox"
+          className="size-4"
+          checked={on}
+          disabled={!canToggle}
+          onChange={async (e) => {
+            const want = e.target.checked;
+            setState("working");
+            try {
+              if (want) setState(await turnOnMailPush());
+              else {
+                await turnOffMailPush(base === "");
+                setState("off");
+              }
+            } catch {
+              setState("failed");
+            }
+          }}
+        />
+        Also alert me when the app is closed
+        {state === "working" ? <span className="text-xs text-zinc-500">…</span> : null}
+      </label>
+      <p className="ms-7 text-xs text-zinc-500">
+        Sender, subject and the first line show on the lock screen. For this, the server keeps your mail password encrypted until you turn it off or sign out on this device.
+      </p>
+      {PUSH_NOTE[state] ? (
+        <p role="status" className={cn("ms-7 text-xs", state === "blocked" || state === "failed" || state === "stopped" ? "text-rose-700" : "text-zinc-600")}>
+          {PUSH_NOTE[state]}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -179,6 +249,7 @@ export function SettingsForm({ email, signatureHtml }: { email: string; signatur
             <input type="checkbox" className="size-4" checked={sound === "on"} onChange={(e) => store(SOUND_KEY, e.target.checked ? "on" : "off")} />
             Play a sound
           </label>
+          <ClosedAppAlerts />
         </div>
       </Section>
 

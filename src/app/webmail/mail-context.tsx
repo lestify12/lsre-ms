@@ -15,7 +15,7 @@ type MailContextValue = {
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
   /** Loads a folder's list; quiet keeps the current list on screen while it refreshes. */
-  loadList: (folder: string, q: string, p: number, opts?: { quiet?: boolean }) => Promise<void>;
+  loadList: (folder: string, q: string, p: number, opts?: ListOptions) => Promise<void>;
   patchMessage: (uid: number, patch: Partial<MessageSummary>) => void;
   removeMessage: (uid: number) => void;
   patchMessages: (uids: number[], patch: Partial<MessageSummary>) => void;
@@ -63,7 +63,10 @@ export function useMail(): MailContextValue {
   return ctx;
 }
 
-export const listKey = (folder: string, q: string, p: number) => JSON.stringify([folder, q, p]);
+/** quiet: keep the list on screen while it refreshes; filter: unread | flagged | files; all: every folder. */
+export type ListOptions = { quiet?: boolean; filter?: string; all?: boolean };
+
+export const listKey = (folder: string, q: string, p: number, filter = "", all = false) => JSON.stringify([folder, q, p, filter, all]);
 
 /**
  * State the mail app keeps in the browser between screens: the folders with their unread counts and the email
@@ -77,13 +80,15 @@ export function MailProvider({ base, email, folders: initialFolders, children }:
   const router = useRouter();
 
   const loadList = useCallback(
-    async (folder: string, q: string, p: number, opts: { quiet?: boolean } = {}) => {
-      const key = listKey(folder, q, p);
+    async (folder: string, q: string, p: number, opts: ListOptions = {}) => {
+      const key = listKey(folder, q, p, opts.filter ?? "", Boolean(opts.all));
       latest.current = key;
       if (!opts.quiet) setList((cur) => (cur.key === key && cur.data ? cur : { key, status: "loading", data: null }));
       const qs = new URLSearchParams({ f: folder });
       if (q) qs.set("q", q);
       if (p > 1) qs.set("p", String(p));
+      if (opts.filter) qs.set("filter", opts.filter);
+      if (opts.all) qs.set("all", "1");
       try {
         const res = await fetch(`/api/webmail/list?${qs}`, { cache: "no-store" });
         if (res.status === 401) {
@@ -148,8 +153,8 @@ export function MailProvider({ base, email, folders: initialFolders, children }:
     lastUid.current = Math.max(lastUid.current, data.latestUid);
     if (first || !data.fresh.length) return;
     // The inbox list on screen shows them at once.
-    const [folder, q, p] = JSON.parse(listRef.current.key || "[null]") as [string | null, string, number];
-    if (folder === "INBOX" && !q) void loadList("INBOX", "", p, { quiet: true });
+    const [folder, q, p, filter, all] = JSON.parse(listRef.current.key || "[null]") as [string | null, string, number, string, boolean];
+    if (folder === "INBOX" && !q && !all) void loadList("INBOX", "", p, { quiet: true, filter: filter || undefined });
     let alerts = "on";
     let sound = "on";
     try {

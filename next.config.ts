@@ -56,7 +56,7 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         {
           // Everything on the mail address is the mail app, except its shared files and APIs.
-          source: "/:path((?!api/|_next/|icons/|webmail(?:/|$)|sw\\.js$|favicon\\.ico$).+)",
+          source: "/:path((?!api/|_next/|icons/|webmail(?:/|$)|sw\\.js$|offline\\.html$|favicon\\.ico$).+)",
           has: [{ type: "host", value: MAIL_HOST }],
           destination: "/webmail/:path",
         },

@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "kysely";
 import { sendNotification } from "web-push";
+import { vapidKeys } from "./push-keys";
 import type { Locale } from "@/i18n/config";
 import { fmt } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
@@ -229,8 +230,9 @@ export async function saveNotificationSettings(
 // Push (Web Push with VAPID keys)
 // ---------------------------------------------------------------------------
 
-export function vapidPublicKey(): string | null {
-  return process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY ? process.env.VAPID_PUBLIC_KEY : null;
+/** The key browsers subscribe with (from the environment, or the server's own: see lib/push-keys). */
+export async function vapidPublicKey(): Promise<string | null> {
+  return (await vapidKeys().catch(() => null))?.publicKey ?? null;
 }
 
 export type PushSubscriptionInput = { endpoint: string; keys: { p256dh: string; auth: string } };
@@ -257,10 +259,10 @@ const PUSH_MAX_AGE_MINUTES = 60;
 /** Sends pending push messages. Safe to run from several places at once (rows are claimed with SKIP LOCKED). */
 export async function deliverPendingPush(limit = 50): Promise<{ sent: number; failed: number; skipped: number }> {
   const result = { sent: 0, failed: 0, skipped: 0 };
-  const publicKey = vapidPublicKey();
-  if (!publicKey) return result;
+  const keys = await vapidKeys().catch(() => null);
+  if (!keys) return result;
   const options = {
-    vapidDetails: { subject: process.env.VAPID_SUBJECT ?? "mailto:it@example.com", publicKey, privateKey: process.env.VAPID_PRIVATE_KEY! },
+    vapidDetails: { subject: keys.subject, publicKey: keys.publicKey, privateKey: keys.privateKey },
     TTL: 60 * 60,
   };
   for (let i = 0; i < limit; i++) {

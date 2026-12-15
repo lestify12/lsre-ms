@@ -143,7 +143,28 @@ export type MessageSummary = {
   size: number;
   /** The first words of the text, for the list. */
   preview: string;
+  /** Set when the list spans several folders (searching everywhere): the folder this email is in. */
+  folder?: string;
 };
+
+/** Narrows a list: unread, flagged, or with attached files. */
+export type ListFilter = "unread" | "flagged" | "files";
+export const LIST_FILTERS: ListFilter[] = ["unread", "flagged", "files"];
+
+// imapflow's search query shape (kept loose: the library's own type is not exported in a stable way).
+type SearchQuery = Record<string, unknown>;
+
+function searchQuery(query: string | undefined, filter: ListFilter | undefined): SearchQuery {
+  const parts: SearchQuery = {};
+  const q = query?.trim();
+  if (q) parts.or = [{ from: q }, { to: q }, { cc: q }, { subject: q }, { body: q }];
+  if (filter === "unread") parts.seen = false;
+  if (filter === "flagged") parts.flagged = true;
+  // Emails with files are "multipart/mixed"; a good guide without opening every email.
+  if (filter === "files") parts.header = { "content-type": "multipart/mixed" };
+  if (!Object.keys(parts).length) parts.all = true;
+  return parts;
+}
 
 function addr(list: { name?: string; address?: string }[] | undefined): Address[] {
   return (list ?? []).map((a) => ({ name: a.name ?? "", address: a.address ?? "" }));
@@ -255,7 +276,7 @@ async function addPreviews(client: ImapFlow, messages: MessageSummary[], structu
 export async function listMessages(
   session: MailSession,
   folderPath: string,
-  options: { page: number; query?: string },
+  options: { page: number; query?: string; filter?: ListFilter },
 ): Promise<{ folders: Folder[]; folder: Folder | null; messages: MessageSummary[]; total: number; page: number; pages: number }> {
   return withImap(session, async (client) => {
     const folders = await folderList(client);
@@ -263,15 +284,8 @@ export async function listMessages(
     if (!folder) return { folders, folder, messages: [], total: 0, page: 1, pages: 1 };
     const lock = await client.getMailboxLock(folder.path, { readOnly: true });
     try {
-      const q = options.query?.trim();
-      let uids: number[];
-      if (q) {
-        const found = await client.search({ or: [{ from: q }, { to: q }, { subject: q }, { body: q }] }, { uid: true });
-        uids = (Array.isArray(found) ? found : []).sort((a, b) => b - a);
-      } else {
-        const all = await client.search({ all: true }, { uid: true });
-        uids = (Array.isArray(all) ? all : []).sort((a, b) => b - a);
-      }
+      const found = await client.search(searchQuery(options.query, options.filter), { uid: true });
+      const uids = (Array.isArray(found) ? found : []).sort((a, b) => b - a);
       const total = uids.length;
       const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       const page = Math.min(Math.max(1, options.page), pages);
@@ -290,6 +304,49 @@ export async function listMessages(
     } finally {
       lock.release();
     }
+  });
+}
+
+/** How many matches searching everywhere shows (the newest). */
+export const SEARCH_ALL_LIMIT = 60;
+
+/**
+ * Searches every folder except Trash and Junk, and returns the newest matches with the folder each is in.
+ * Paging doesn't apply: it shows the newest SEARCH_ALL_LIMIT.
+ */
+export async function searchAllFolders(
+  session: MailSession,
+  options: { query?: string; filter?: ListFilter },
+): Promise<{ folders: Folder[]; messages: MessageSummary[]; total: number }> {
+  return withImap(session, async (client) => {
+    const folders = await folderList(client);
+    const messages: MessageSummary[] = [];
+    let total = 0;
+    for (const f of folders) {
+      if (f.role === "trash" || f.role === "junk" || f.total === 0) continue;
+      const lock = await client.getMailboxLock(f.path, { readOnly: true });
+      try {
+        const found = await client.search(searchQuery(options.query, options.filter), { uid: true });
+        const uids = (Array.isArray(found) ? found : []).sort((a, b) => b - a);
+        total += uids.length;
+        const slice = uids.slice(0, SEARCH_ALL_LIMIT);
+        if (!slice.length) continue;
+        const batch: MessageSummary[] = [];
+        const structures = new Map<number, Structure | undefined>();
+        for await (const msg of client.fetch(slice, { uid: true, envelope: true, flags: true, internalDate: true, size: true, bodyStructure: true }, { uid: true })) {
+          batch.push({ ...summary(msg), folder: f.path });
+          structures.set(msg.uid, msg.bodyStructure);
+        }
+        await addPreviews(client, batch, structures).catch(() => undefined);
+        messages.push(...batch);
+      } catch {
+        // A folder that can't be searched adds nothing.
+      } finally {
+        lock.release();
+      }
+    }
+    messages.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+    return { folders, messages: messages.slice(0, SEARCH_ALL_LIMIT), total };
   });
 }
 

@@ -8,7 +8,8 @@ import { cache } from "react";
 /**
  * The webmail session lives only in the person's browser: an HttpOnly cookie holding their address and mailbox
  * password, encrypted and signed with AES-256-GCM under a key derived from AUTH_SECRET. Nothing is stored on the
- * server, so a leak of the database reveals no mailbox password. Signing out ends it; otherwise it lasts 12 hours, or
+ * server, so a leak of the database alone reveals no mailbox password (the one exception, also encrypted: a device
+ * that turned on alerts while the app is closed, see ./push.ts). Signing out ends it; otherwise it lasts 12 hours, or
  * 30 days when the person ticks "Keep me signed in on this device". A password changed in cPanel ends it too: the
  * mail server then refuses the old one and the app asks to sign in again.
  */

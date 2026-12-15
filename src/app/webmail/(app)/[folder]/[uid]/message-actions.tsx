@@ -50,7 +50,9 @@ export function MessageActions({
   const [flagged, setFlagged] = useState(initialFlagged);
   const [busy, setBusy] = useState<MessageOp | null>(null);
   const [failed, setFailed] = useState(false);
-  const back = listHref(base, folder, { q, p });
+  const filter = searchParams.get("filter") || undefined;
+  const all = searchParams.get("all") === "1" && Boolean(q || filter);
+  const back = listHref(base, folder, { q, p, filter, all: all || undefined });
   const compose = (mode: string) => `${base}/compose?mode=${mode}&f=${encodeURIComponent(folder)}&u=${uid}`;
 
   async function run(op: MessageOp, target?: Folder) {
@@ -73,7 +75,8 @@ export function MessageActions({
       adjustUnseen(folder, 1);
     } else {
       removeMessage(uid);
-      void loadList(folder, q, p, { quiet: true });
+      if (all) void loadList("INBOX", q, 1, { quiet: true, filter, all: true });
+      else void loadList(folder, q, p, { quiet: true, filter });
       void refreshFolders();
     }
     router.push(back);

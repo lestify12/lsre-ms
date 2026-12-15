@@ -185,6 +185,12 @@ export interface AmlReports {
   triggerPaymentId: string | null;
 }
 
+export interface AppKeys {
+  createdAt: Generated<Timestamp>;
+  name: string;
+  value: string;
+}
+
 export interface ApprovalHistory {
   action: string;
   actorId: string;
@@ -1127,6 +1133,23 @@ export interface WebmailLoginFailures {
   ip: string;
 }
 
+export interface WebmailPush {
+  auth: string;
+  base: Generated<string>;
+  createdAt: Generated<Timestamp>;
+  email: string;
+  endpoint: string;
+  failures: Generated<number>;
+  id: Generated<string>;
+  lastCheckAt: Timestamp | null;
+  lastSentAt: Timestamp | null;
+  lastUid: Generated<number>;
+  p256dh: string;
+  secret: string;
+  stopped: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface WebmailRecipients {
   address: string;
   lastUsed: Generated<Timestamp>;
@@ -1145,6 +1168,7 @@ export interface DB {
   activities: Activities;
   agentAssignments: AgentAssignments;
   amlReports: AmlReports;
+  appKeys: AppKeys;
   approvalHistory: ApprovalHistory;
   approvals: Approvals;
   auditLog: AuditLog;
@@ -1215,6 +1239,7 @@ export interface DB {
   teams: Teams;
   users: Users;
   webmailLoginFailures: WebmailLoginFailures;
+  webmailPush: WebmailPush;
   webmailRecipients: WebmailRecipients;
   webmailSettings: WebmailSettings;
 }

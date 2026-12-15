@@ -21,6 +21,7 @@ import {
 } from "@/lib/webmail/mailbox";
 import { cleanEmailHtml, parseAddressList, rememberRecipients, saveMailSettings } from "@/lib/webmail/settings";
 import { loadMailUploads, MAIL_ATTACHMENT_LIMIT, removeMailUploads } from "@/lib/webmail/uploads";
+import { refreshPushPassword } from "@/lib/webmail/push";
 import { endMailSession, getMailSession, mailBase, startMailSession, type MailSession } from "@/lib/webmail/session";
 
 function str(formData: FormData, name: string, max = 500): string {
@@ -39,6 +40,7 @@ export async function mailLoginAction(formData: FormData) {
   if (!result.ok) redirect(`${base}/login?error=${result.reason}&email=${encodeURIComponent(email.trim().toLowerCase())}`);
   const user = await getDb().selectFrom("users").select("fullName").where("email", "=", result.email).executeTakeFirst();
   await startMailSession({ email: result.email, password: str(formData, "password", 500), name: user?.fullName ?? "" }, formData.get("remember") === "1");
+  await refreshPushPassword(result.email, str(formData, "password", 500)).catch(() => undefined);
   redirect(`${base}/INBOX`);
 }
 

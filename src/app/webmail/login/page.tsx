@@ -36,8 +36,8 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
   const error = ERRORS[one(params.error)];
   const domain = webmailConfig().domain;
   return (
-    <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-      <div className="mb-6 flex flex-col items-center text-center">
+    <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in sm:p-8">
+      <div className="stagger-in mb-6 flex flex-col items-center text-center">
         <div className="mb-3 grid size-12 place-items-center rounded-xl bg-zinc-900 text-white">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-6" aria-hidden>
             <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
@@ -46,7 +46,7 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
         <h1 className="text-lg font-semibold">Sign in to Mail</h1>
         <p className="mt-1 text-sm text-zinc-500">Use your company email address and its password.</p>
       </div>
-      <form action={mailLoginAction} className="space-y-4">
+      <form action={mailLoginAction} className="stagger-in space-y-4">
         {error ? <Notice tone="red">{error}</Notice> : null}
         <div className="space-y-1.5">
           <label htmlFor="email" className="text-sm font-medium text-zinc-700">

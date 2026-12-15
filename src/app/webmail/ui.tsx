@@ -85,15 +85,20 @@ export function Notice({ tone = "gray", children }: { tone?: "gray" | "green" | 
 }
 
 /** Addresses inside the mail app. `base` is "" on email.<domain> and "/webmail" elsewhere. */
-export function listHref(base: string, folder: string, opts: { q?: string; p?: number } = {}) {
+/** What a list shows: search words, page, a filter (unread, flagged, files), and whether it searches every folder. */
+export type ListView = { q?: string; p?: number; filter?: string; all?: boolean };
+
+export function listHref(base: string, folder: string, opts: ListView = {}) {
   const qs = new URLSearchParams();
   if (opts.q) qs.set("q", opts.q);
+  if (opts.filter) qs.set("filter", opts.filter);
+  if (opts.all) qs.set("all", "1");
   if (opts.p && opts.p > 1) qs.set("p", String(opts.p));
   const s = qs.toString();
   return `${base}/${encodeURIComponent(folder)}${s ? `?${s}` : ""}`;
 }
 
-export function messageHref(base: string, folder: string, uid: number, opts: { q?: string; p?: number } = {}) {
+export function messageHref(base: string, folder: string, uid: number, opts: ListView = {}) {
   const list = listHref(base, folder, opts);
   const [path, query] = list.split("?");
   return `${path}/${uid}${query ? `?${query}` : ""}`;

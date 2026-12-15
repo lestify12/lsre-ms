@@ -1,8 +1,8 @@
 "use client";
 
+import { SignOutForm } from "./sign-out";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { mailLogoutAction } from "@/actions/webmail";
 import { useMail } from "../mail-context";
 import { decodeFolder, Icon, ICON, listHref } from "../ui";
 
@@ -100,11 +100,11 @@ export function TopBar() {
                 {email}
               </span>
             </div>
-            <form action={mailLogoutAction} className="mt-3 border-t border-zinc-100 pt-2">
+            <SignOutForm className="mt-3 border-t border-zinc-100 pt-2">
               <button className="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-sm text-zinc-700 hover:bg-zinc-100">
                 <Icon d={ICON.signOut} /> Sign out
               </button>
-            </form>
+            </SignOutForm>
           </div>
         ) : null}
       </div>

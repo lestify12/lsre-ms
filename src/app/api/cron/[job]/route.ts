@@ -1,11 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { runDailyJobs, runFrequentJobs } from "@/lib/jobs";
+import { runMailPush } from "@/lib/webmail/push";
 
 // The jobs touch many rows; allow them up to 5 minutes (the Vercel Pro default).
 export const maxDuration = 300;
 
-const JOBS = { frequent: runFrequentJobs, daily: runDailyJobs } as const;
+const JOBS = { frequent: runFrequentJobs, daily: runDailyJobs, mail: runMailPush } as const;
 
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -17,7 +18,8 @@ function authorized(request: Request) {
 
 /**
  * Background jobs for hosting without a scheduler process: Vercel Cron calls /api/cron/daily (vercel.json) and
- * Supabase's pg_cron calls /api/cron/frequent every 5 minutes (Vercel's free plan allows daily jobs only). Both
+ * Supabase's pg_cron calls /api/cron/frequent every 5 minutes and /api/cron/mail (phone alerts for new email)
+ * every minute (Vercel's free plan allows daily jobs only). All
  * send `Authorization: Bearer <CRON_SECRET>`; without CRON_SECRET set, the route is closed.
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/cron/[job]">) {

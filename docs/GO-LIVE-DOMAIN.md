@@ -248,6 +248,19 @@ select cron.schedule('lsre-frequent', '*/5 * * * *', $job$
 $job$);
 ```
 
+For phone alerts from the mail app while it is closed (section 9), also add the every-minute mail check (it
+uses the same saved secret):
+
+```sql
+select cron.schedule('lsre-mail', '* * * * *', $job$
+  select net.http_get(
+    url := 'https://crm.luxesignaturerealestate.com/api/cron/mail',
+    headers := jsonb_build_object('Authorization', 'Bearer ' || (
+      select decrypted_secret from vault.decrypted_secrets where name = 'lsre_cron_secret')),
+    timeout_milliseconds := 60000);
+$job$);
+```
+
 Check it after 10 minutes: `select status, return_message, start_time from cron.job_run_details order by
 start_time desc limit 5;` should show `succeeded`, and `select status_code from net._http_response order by
 created desc limit 5;` should show `200`. If you ever change `CRON_SECRET` in Vercel, update it here too:
@@ -349,14 +362,26 @@ to another server.
   make, rename and delete your own folders; **Empty Trash** / **Empty Junk**.
 - *Alerts:* while the app is open (or installed), new emails show a notification and play a sound, and the
   unread count shows in the tab and on the app icon. Turn these on or off in Settings, per device.
+- *Alerts while the app is closed:* in Settings, **Also alert me when the app is closed**. The server then
+  checks that Inbox every minute (the `lsre-mail` job in section 6b) and sends sender, subject and first line
+  to the phone. On iPhone, first add Mail to the Home Screen (Safari → Share → *Add to Home Screen*, iOS 16.4
+  or later) and turn it on from there. To do this the server keeps that person's mail password, encrypted
+  with a key made from `AUTH_SECRET`, until they turn it off or sign out on that device. If the password is
+  changed in cPanel, checking stops at once (no repeated failed logins) and starts again when they sign in
+  with the new one. The push keys are made by the server on first use; `VAPID_PUBLIC_KEY` /
+  `VAPID_PRIVATE_KEY` in Vercel are used instead if set (the CRM's own notifications use the same keys).
+- *Phone gestures:* swipe an email left to delete, right to archive (or mark read / unread when there is no
+  Archive folder); pull the list down to check for new email.
+- *Search:* sender, recipients, subject and the text of the email; quick filters (Unread, Flagged, Has files);
+  and **All folders** to look everywhere except Trash and Junk.
 - Keyboard shortcuts (press `?`), and light, dark or same-as-device look (Settings).
 
 **Not in the app (cPanel does these on the mail server):** out of office (cPanel → Email → *Autoresponders*),
 forwarding (*Forwarders*), filters and rules (*Email Filters*), and password changes (*Email Accounts →
-Manage*). Scheduled sending and alerts while the app is closed would need the app to keep staff passwords, so
-it doesn't do them.
+Manage*). Scheduled sending isn't offered.
 
-**Safety:** the password is checked by the mail server and never stored in the database; it is kept only
+**Safety:** the password is checked by the mail server and not stored in the database (except, encrypted,
+for a device that turned on alerts while the app is closed, as above); otherwise it is kept only
 inside an encrypted, httpOnly cookie on the person’s own device: for 12 hours, or 30 days when they tick
 "Keep me signed in on this device" (ticked by default; untick it on shared computers). Changing the password in
 cPanel signs every device out. After 8

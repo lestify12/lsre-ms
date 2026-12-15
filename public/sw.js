@@ -1,6 +1,7 @@
 // LSRE service worker. It caches only the offline page and the app icons: client data is never stored
 // on the phone. When a page can't load because the phone is offline, the offline page is shown instead.
-// It also shows push notifications (new lead, task due, approvals) and opens the app when one is tapped.
+// It also shows push notifications (new lead, task due, approvals; new email in the mail app) and opens the app
+// when one is tapped.
 const CACHE = "lsre-shell-v2";
 const SHELL = ["/offline.html", "/icons/icon-192.png"];
 
@@ -29,15 +30,21 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { title: event.data ? event.data.text() : "LSRE" };
   }
-  event.waitUntil(
-    self.registration.showNotification(data.title || "LSRE", {
-      body: data.body || "",
-      tag: data.tag,
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-      data: { url: data.url || "/" },
-    }),
-  );
+  // Only icons of this app (the mail app sends its own).
+  const icon = typeof data.icon === "string" && data.icon.startsWith("/icons/") ? data.icon : "/icons/icon-192.png";
+  const shown = self.registration.showNotification(data.title || "LSRE", {
+    body: data.body || "",
+    tag: data.tag,
+    icon,
+    badge: icon,
+    data: { url: data.url || "/" },
+  });
+  // The unread count on the app icon, where the phone supports it.
+  const badge =
+    typeof data.badge === "number" && self.navigator.setAppBadge
+      ? (data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge()).catch(() => {})
+      : Promise.resolve();
+  event.waitUntil(Promise.all([shown, badge]));
 });
 
 self.addEventListener("notificationclick", (event) => {

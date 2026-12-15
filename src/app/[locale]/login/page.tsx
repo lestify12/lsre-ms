@@ -43,11 +43,11 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
 
   if (codeStep) {
     return (
-      <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
+      <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in">
         <div className="mb-6 text-center">
           <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         </div>
-        <div className="space-y-3">
+        <div className="stagger-in space-y-3">
           {error === "code" ? (
             <Alert tone="red">{m.auth.codeInvalid}</Alert>
           ) : one(params.resent) ? (
@@ -92,12 +92,12 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
   }
 
   return (
-    <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm">
+    <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in">
       <div className="mb-6 text-center">
         <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         <p className="text-sm text-zinc-600">{m.auth.signInSubtitle}</p>
       </div>
-      <div className="space-y-3">
+      <div className="stagger-in space-y-3">
         {error === "email" ? (
           <Alert tone="red">{m.auth.emailInvalid}</Alert>
         ) : error ? (

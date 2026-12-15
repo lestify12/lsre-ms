@@ -13,7 +13,7 @@ export default async function NotificationSettingsPage() {
   const { locale, m } = await getI18n();
   const t = m.notifications;
   const settings = await notificationSettings(user.id);
-  const publicKey = vapidPublicKey();
+  const publicKey = await vapidPublicKey();
   return (
     <>
       <PageHeader

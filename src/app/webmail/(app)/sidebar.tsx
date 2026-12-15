@@ -1,9 +1,10 @@
 "use client";
 
+import { SignOutForm } from "./sign-out";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createFolderAction, deleteFolderAction, mailLogoutAction, renameFolderAction } from "@/actions/webmail";
+import { createFolderAction, deleteFolderAction, renameFolderAction } from "@/actions/webmail";
 import { cn } from "@/components/ui";
 import type { Folder } from "@/lib/webmail/mailbox";
 import { useMail } from "../mail-context";
@@ -191,11 +192,11 @@ function SidebarBody({ onPick, drawer = false }: { onPick?: () => void; drawer?:
       >
         <Icon d={ICON.settings} /> Settings
       </Link>
-      <form action={mailLogoutAction} className={cn("pt-3", !drawer && "hidden")}>
+      <SignOutForm className={cn("pt-3", !drawer && "hidden")}>
         <button className="flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900">
           <Icon d={ICON.signOut} /> Sign out
         </button>
-      </form>
+      </SignOutForm>
     </>
   );
 }

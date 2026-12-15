@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 import "./mail.css";
+import { ServiceWorker } from "@/components/service-worker";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -26,7 +27,10 @@ export default function WebmailLayout({ children }: { children: React.ReactNode 
         {/* The chosen look (light, dark or the device's) before anything is drawn, so the page never flashes. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="h-full bg-white text-zinc-900 antialiased">{children}</body>
+      <body className="h-full bg-white text-zinc-900 antialiased">
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }
