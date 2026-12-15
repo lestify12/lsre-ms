@@ -12,6 +12,7 @@ import {
   removeLeadNoteAction,
   updateMarketingLeadAction,
 } from "@/actions/marketing";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, CheckboxField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { Alert, Badge, Card, DescriptionList, LinkButton, NoAccess, PageHeader } from "@/components/ui";
 import { fmt } from "@/i18n/config";
@@ -100,7 +101,19 @@ export default async function SocialLeadPage({ params }: PageProps<"/[locale]/ma
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-4">
-          <Card title={t.details}>
+          <Card
+            title={t.details}
+            actions={
+              !closed ? (
+                <FormDrawer label={t.editDetails} title={`${t.editDetails} · ${lead.fullName}`} size="xl">
+                  <ActionForm action={updateMarketingLeadAction} submitLabel={t.save}>
+                    {hiddenInputs}
+                    <LeadFields m={m} options={{ campaigns, ...props }} values={lead} followUp={false} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <DescriptionList
               items={[
                 { label: t.phone, value: lead.phone ? <span dir="ltr">{lead.phone}</span> : null },
@@ -165,18 +178,6 @@ export default async function SocialLeadPage({ params }: PageProps<"/[locale]/ma
             )}
           </Card>
 
-          {!closed ? (
-            <details className="rounded-xl border border-zinc-200 bg-white">
-              <summary className="cursor-pointer px-4 py-3 text-[0.9375rem] font-semibold text-zinc-900">{t.editDetails}</summary>
-              <div className="border-t border-zinc-100 p-4">
-                <ActionForm action={updateMarketingLeadAction} submitLabel={t.save} successMessage={m.common.saved}>
-                  {hiddenInputs}
-                  <LeadFields m={m} options={{ campaigns, ...props }} values={lead} followUp={false} />
-                </ActionForm>
-              </div>
-            </details>
-          ) : null}
-
           <NotesCard notes={lead.notes} m={m} locale={locale} addAction={leadNoteAction} removeAction={removeLeadNoteAction} hidden={hidden} userId={user.id} canRemoveAny={can(user, "manageAllMarketingContent")} />
 
           <Card title={t.activity}>
@@ -186,30 +187,41 @@ export default async function SocialLeadPage({ params }: PageProps<"/[locale]/ma
 
         <div className="min-w-0 space-y-4">
           {!closed ? (
-            <Card title={t.changeStatus}>
-              <ActionForm action={marketingLeadStatusAction} submitLabel={t.updateStatus} submitVariant="secondary">
-                {hiddenInputs}
-                <SelectField
-                  name="status"
-                  label={<span className="sr-only">{t.changeStatus}</span>}
-                  defaultValue={lead.status}
-                  options={MARKETING_LEAD_STATUSES.filter((s) => s !== "converted").map((s) => ({ value: s, label: mk.enums.leadStatus[s] }))}
-                />
-                <TextField name="lostReason" label={t.lostReason} />
-              </ActionForm>
+            <Card
+              title={t.changeStatus}
+              actions={
+                <FormDrawer label={t.updateStatus} size="md">
+                  <ActionForm action={marketingLeadStatusAction} submitLabel={t.updateStatus}>
+                    {hiddenInputs}
+                    <SelectField
+                      name="status"
+                      label={t.changeStatus}
+                      defaultValue={lead.status}
+                      options={MARKETING_LEAD_STATUSES.filter((s) => s !== "converted").map((s) => ({ value: s, label: mk.enums.leadStatus[s] }))}
+                    />
+                    <TextField name="lostReason" label={t.lostReason} />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <Badge tone={marketingLeadTone(lead.status)}>{mk.enums.leadStatus[lead.status]}</Badge>
             </Card>
           ) : null}
 
           {!closed ? (
             <Card title={t.convertTitle}>
               {CONVERTIBLE.includes(lead.status) ? (
-                <ActionForm action={convertMarketingLeadAction} submitLabel={t.convert}>
-                  {hiddenInputs}
-                  <input type="hidden" name="locale" value={locale} />
+                <div className="space-y-3">
                   <p className="text-xs text-zinc-500">{t.convertHint}</p>
-                  <SelectField name="leadType" label={t.leadType} options={LEAD_TYPES.map((v) => ({ value: v, label: m.enums.leadType[v] }))} />
-                  <SelectField name="teamId" label={t.team} hint={t.teamHint} placeholder="—" options={teams.map((tm) => ({ value: tm.id, label: tm.name }))} />
-                </ActionForm>
+                  <FormDrawer label={t.convert} description={t.convertHint} variant="primary" size="md">
+                    <ActionForm action={convertMarketingLeadAction} submitLabel={t.convert}>
+                      {hiddenInputs}
+                      <input type="hidden" name="locale" value={locale} />
+                      <SelectField name="leadType" label={t.leadType} options={LEAD_TYPES.map((v) => ({ value: v, label: m.enums.leadType[v] }))} />
+                      <SelectField name="teamId" label={t.team} hint={t.teamHint} placeholder="—" options={teams.map((tm) => ({ value: tm.id, label: tm.name }))} />
+                    </ActionForm>
+                  </FormDrawer>
+                </div>
               ) : (
                 <p className="text-sm text-zinc-500">{t.convertNeedsQualified}</p>
               )}
@@ -217,16 +229,23 @@ export default async function SocialLeadPage({ params }: PageProps<"/[locale]/ma
           ) : null}
 
           {!closed && agents.length > 0 ? (
-            <Card title={mk.assignTo}>
-              <ActionForm action={assignMarketingLeadAction} submitLabel={mk.assign} submitVariant="secondary">
-                {hiddenInputs}
-                <SelectField
-                  name="assigneeId"
-                  label={<span className="sr-only">{mk.assignTo}</span>}
-                  defaultValue={lead.assignedUserId ?? "none"}
-                  options={[{ value: "none", label: mk.unassigned }, ...agents.map((a) => ({ value: a.id, label: a.id === user.id ? `${a.fullName} (${mk.you})` : a.fullName }))]}
-                />
-              </ActionForm>
+            <Card
+              title={t.assigned}
+              actions={
+                <FormDrawer label={mk.assignTo} size="md">
+                  <ActionForm action={assignMarketingLeadAction} submitLabel={mk.assign}>
+                    {hiddenInputs}
+                    <SelectField
+                      name="assigneeId"
+                      label={mk.assignTo}
+                      defaultValue={lead.assignedUserId ?? "none"}
+                      options={[{ value: "none", label: mk.unassigned }, ...agents.map((a) => ({ value: a.id, label: a.id === user.id ? `${a.fullName} (${mk.you})` : a.fullName }))]}
+                    />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <p className="text-sm text-zinc-800">{lead.assigneeName ?? mk.unassigned}</p>
               {lead.assignments.length > 0 ? (
                 <div className="mt-4 border-t border-zinc-100 pt-3">
                   <h3 className="mb-2 text-xs font-medium text-zinc-500">{t.assignmentHistory}</h3>
@@ -243,22 +262,43 @@ export default async function SocialLeadPage({ params }: PageProps<"/[locale]/ma
           ) : null}
 
           {!closed ? (
-            <Card title={t.followUpTitle}>
-              <ActionForm action={followUpAction} submitLabel={t.setFollowUp} submitVariant="secondary">
-                {hiddenInputs}
-                <TextField name="at" label={t.nextFollowUp} type="datetime-local" defaultValue={toDubaiInput(lead.nextFollowUpAt)} />
-                <TextField name="note" label={t.followUpNote} defaultValue={lead.followUpNote ?? ""} />
-                {lead.nextFollowUpAt ? <CheckboxField name="clear" label={t.clearFollowUp} /> : null}
-              </ActionForm>
+            <Card
+              title={t.followUpTitle}
+              actions={
+                <FormDrawer label={t.setFollowUp} title={t.followUpTitle} size="md">
+                  <ActionForm action={followUpAction} submitLabel={t.setFollowUp}>
+                    {hiddenInputs}
+                    <TextField name="at" label={t.nextFollowUp} type="datetime-local" defaultValue={toDubaiInput(lead.nextFollowUpAt)} />
+                    <TextField name="note" label={t.followUpNote} defaultValue={lead.followUpNote ?? ""} />
+                    {lead.nextFollowUpAt ? <CheckboxField name="clear" label={t.clearFollowUp} /> : null}
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              {lead.nextFollowUpAt ? (
+                <div className="text-sm">
+                  <p className={overdue ? "font-medium text-rose-700" : "text-zinc-800"}>{formatDateTime(lead.nextFollowUpAt, locale)}</p>
+                  {lead.followUpNote ? <p className="mt-1 text-zinc-600">{lead.followUpNote}</p> : null}
+                </div>
+              ) : (
+                <p className="text-sm text-zinc-500">{mk.none}</p>
+              )}
             </Card>
           ) : null}
 
           {!closed ? (
-            <Card title={t.logContact}>
-              <ActionForm action={logLeadContactAction} submitLabel={t.logContact} submitVariant="secondary" resetOnSuccess>
-                {hiddenInputs}
-                <TextAreaField name="note" label={t.logContactNote} rows={2} />
-              </ActionForm>
+            <Card
+              title={t.lastContact}
+              actions={
+                <FormDrawer label={t.logContact} size="md">
+                  <ActionForm action={logLeadContactAction} submitLabel={t.logContact}>
+                    {hiddenInputs}
+                    <TextAreaField name="note" label={t.logContactNote} rows={4} />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <p className="text-sm text-zinc-800">{lead.lastContactAt ? formatDateTime(lead.lastContactAt, locale) : mk.none}</p>
             </Card>
           ) : null}
 

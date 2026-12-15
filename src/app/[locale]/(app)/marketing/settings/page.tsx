@@ -1,4 +1,5 @@
 import { addAgentAssignmentAction, agentAssignmentStepAction, checkIntegrationAction, integrationLabelAction, saveMarketingSettingsAction } from "@/actions/marketing";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, CheckboxField, SelectField, TextField } from "@/components/form";
 import { Alert, Badge, Card, NoAccess, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
@@ -66,10 +67,15 @@ export default async function MarketingSettingsPage() {
                   </Td>
                   <Td className="text-xs whitespace-nowrap text-zinc-600">{i.lastCheckedAt ? formatDateTime(i.lastCheckedAt, locale) : t.never}</Td>
                   <Td>
-                    <ActionForm action={integrationLabelAction} inline submitLabel={t.saveLabel} submitVariant="ghost">
-                      <input type="hidden" name="provider" value={i.provider} />
-                      <TextField name="displayName" label={<span className="sr-only">{t.label}</span>} placeholder={t.labelHint} defaultValue={i.displayName ?? ""} maxLength={120} className="w-48" />
-                    </ActionForm>
+                    <div className="flex items-center gap-2">
+                      <span className={i.displayName ? "text-sm text-zinc-900" : "text-sm text-zinc-400"}>{i.displayName || mk.none}</span>
+                      <FormDrawer label={mk.edit} title={`${t.label} · ${mk.enums.provider[i.provider]}`} variant="ghost" size="md">
+                        <ActionForm action={integrationLabelAction} submitLabel={t.saveLabel}>
+                          <input type="hidden" name="provider" value={i.provider} />
+                          <TextField name="displayName" label={t.label} placeholder={t.labelHint} defaultValue={i.displayName ?? ""} maxLength={120} />
+                        </ActionForm>
+                      </FormDrawer>
+                    </div>
                   </Td>
                   <Td className="text-end">
                     <ActionForm action={checkIntegrationAction} inline submitLabel={t.check} submitVariant="secondary">
@@ -83,11 +89,30 @@ export default async function MarketingSettingsPage() {
         </Card>
 
         <div className="grid gap-4 xl:grid-cols-2">
-          <Card title={t.rules}>
-            <ActionForm action={saveMarketingSettingsAction} submitLabel={t.save} successMessage={t.saved}>
-              <CheckboxField name="managersApprovePosts" label={t.managersApprovePosts} defaultChecked={settings?.managersApprovePosts ?? true} />
-              <CheckboxField name="autoAssignConversations" label={t.autoAssign} defaultChecked={settings?.autoAssignConversations ?? false} />
-            </ActionForm>
+          <Card
+            title={t.rules}
+            actions={
+              <FormDrawer label={mk.edit} title={t.rules}>
+                <ActionForm action={saveMarketingSettingsAction} submitLabel={t.save}>
+                  <CheckboxField name="managersApprovePosts" label={t.managersApprovePosts} defaultChecked={settings?.managersApprovePosts ?? true} />
+                  <CheckboxField name="autoAssignConversations" label={t.autoAssign} defaultChecked={settings?.autoAssignConversations ?? false} />
+                </ActionForm>
+              </FormDrawer>
+            }
+          >
+            <dl className="space-y-3 text-sm">
+              {[
+                { label: t.managersApprovePosts, on: settings?.managersApprovePosts ?? true },
+                { label: t.autoAssign, on: settings?.autoAssignConversations ?? false },
+              ].map((r) => (
+                <div key={r.label} className="flex items-start justify-between gap-3">
+                  <dt className="text-zinc-700">{r.label}</dt>
+                  <dd className="shrink-0">
+                    <Badge tone={r.on ? "green" : "gray"}>{r.on ? m.common.yes : m.common.no}</Badge>
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </Card>
 
           <Card title={t.tokensTitle}>
@@ -95,12 +120,18 @@ export default async function MarketingSettingsPage() {
           </Card>
         </div>
 
-        <Card title={t.routing}>
-          <p className="mb-3 text-sm text-zinc-600">{t.routingHint}</p>
-          <ActionForm action={addAgentAssignmentAction} inline submitLabel={t.add} submitVariant="secondary" resetOnSuccess>
-            <SelectField name="userId" label={t.person} required placeholder="—" options={people.map((p) => ({ value: p.id, label: `${p.fullName} · ${m.enums.userRole[p.role]}` }))} />
-            <SelectField name="platform" label={t.platform} required options={PLATFORMS.map((p) => ({ value: p, label: mk.platform[p] }))} />
-          </ActionForm>
+        <Card
+          title={t.routing}
+          actions={
+            <FormDrawer label={t.add} title={t.routing} description={t.routingHint} size="md">
+              <ActionForm action={addAgentAssignmentAction} submitLabel={t.add}>
+                <SelectField name="userId" label={t.person} required placeholder="—" options={people.map((p) => ({ value: p.id, label: `${p.fullName} · ${m.enums.userRole[p.role]}` }))} />
+                <SelectField name="platform" label={t.platform} required options={PLATFORMS.map((p) => ({ value: p, label: mk.platform[p] }))} />
+              </ActionForm>
+            </FormDrawer>
+          }
+        >
+          <p className="text-sm text-zinc-600">{t.routingHint}</p>
           {rota.length === 0 ? (
             <p className="mt-4 text-sm text-zinc-500">{t.noRouting}</p>
           ) : (

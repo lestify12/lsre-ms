@@ -66,7 +66,8 @@ export function PostComposer({
   const toggle = (p: Platform) => setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="@container">
+    <div className="grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0 rounded-xl border border-zinc-200 bg-white p-4">
         <ActionForm action={action} submitLabel={mode === "edit" ? mk.leads.save : undefined} successMessage={mode === "edit" ? m.common.saved : undefined}>
           {postId ? <input type="hidden" name="postId" value={postId} /> : null}
@@ -202,6 +203,7 @@ export function PostComposer({
         ) : null}
         <p className="text-xs text-zinc-500">{t.previewNote}</p>
       </aside>
+    </div>
     </div>
   );
 }

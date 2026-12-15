@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { simulateLeadAdAction } from "@/actions/marketing";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, FieldGrid, SelectField, TextField } from "@/components/form";
 import { Badge, Card, Empty, LinkButton, NoAccess, PageHeader, Stat, StatGroup, Table, Td, Th, cn } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
@@ -77,7 +78,25 @@ export default async function SocialLeadsPage({ searchParams }: PageProps<"/[loc
       <PageHeader
         title={t.title}
         subtitle={t.subtitle}
-        actions={<LinkButton href={`${base}/new`}>{t.new}</LinkButton>}
+        actions={
+          <>
+            {canSimulate ? (
+              <FormDrawer label={t.simulate} title={t.simulateTitle} description={t.simulateHint} buttonSize="md">
+                <ActionForm action={simulateLeadAdAction} submitLabel={t.simulate}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <FieldGrid>
+                    <SelectField name="platform" label={mk.campaigns.platform} options={[{ value: "instagram", label: mk.platform.instagram }, { value: "facebook", label: mk.platform.facebook }]} />
+                    <SelectField name="campaignId" label={t.campaign} placeholder={t.noCampaign} options={campaigns.map((c) => ({ value: c.id, label: `${c.reference} · ${c.name}` }))} />
+                    <TextField name="fullName" label={t.fullName} required />
+                    <TextField name="email" label={t.email} type="email" dir="ltr" />
+                    <TextField name="interestedProperty" label={t.interestedProperty} />
+                  </FieldGrid>
+                </ActionForm>
+              </FormDrawer>
+            ) : null}
+            <LinkButton href={`${base}/new`}>{t.new}</LinkButton>
+          </>
+        }
       />
       <StatGroup title={mk.nav.leads} className="mb-4">
         <Stat label={t.counts.open} value={counts.open} href={base} />
@@ -180,22 +199,6 @@ export default async function SocialLeadsPage({ searchParams }: PageProps<"/[loc
         {rows.length >= 300 ? <p className="mt-3 text-xs text-zinc-500">{t.truncated}</p> : null}
       </Card>
 
-      {canSimulate ? (
-        <details className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-white p-4">
-          <summary className="cursor-pointer text-sm font-medium text-zinc-700">{t.simulateTitle}</summary>
-          <p className="mt-2 text-xs text-zinc-500">{t.simulateHint}</p>
-          <ActionForm action={simulateLeadAdAction} submitLabel={t.simulate} submitVariant="secondary" className="mt-3 space-y-3">
-            <input type="hidden" name="locale" value={locale} />
-            <FieldGrid cols={3}>
-              <SelectField name="platform" label={mk.campaigns.platform} options={[{ value: "instagram", label: mk.platform.instagram }, { value: "facebook", label: mk.platform.facebook }]} />
-              <SelectField name="campaignId" label={t.campaign} placeholder={t.noCampaign} options={campaigns.map((c) => ({ value: c.id, label: `${c.reference} · ${c.name}` }))} />
-              <TextField name="fullName" label={t.fullName} required />
-              <TextField name="email" label={t.email} type="email" dir="ltr" />
-              <TextField name="interestedProperty" label={t.interestedProperty} />
-            </FieldGrid>
-          </ActionForm>
-        </details>
-      ) : null}
     </>
   );
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ActionForm, TextAreaField, TextField } from "@/components/form";
+import { FormDrawer } from "@/components/drawer";
+import { ActionForm, FormActions, TextAreaField, TextField } from "@/components/form";
 import { Icon } from "@/components/icons";
 import { Alert, Badge, buttonClass, Card, cn } from "@/components/ui";
 import type { getI18n } from "@/i18n/server";
@@ -114,14 +115,20 @@ export function NotesCard({
 }) {
   const mk = m.marketing;
   return (
-    <Card title={mk.notes}>
-      <p className="mb-3 text-xs text-zinc-500">{mk.notesHint}</p>
-      <ActionForm action={addAction} submitLabel={mk.addNote} submitVariant="secondary" resetOnSuccess>
-        {Object.entries(hidden).map(([k, v]) => (
-          <input key={k} type="hidden" name={k} value={v} />
-        ))}
-        <TextAreaField name="body" label={<span className="sr-only">{mk.addNote}</span>} rows={2} />
-      </ActionForm>
+    <Card
+      title={mk.notes}
+      actions={
+        <FormDrawer label={mk.addNote} description={mk.notesHint} size="md">
+          <ActionForm action={addAction} submitLabel={mk.addNote}>
+            {Object.entries(hidden).map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
+            <TextAreaField name="body" label={<span className="sr-only">{mk.addNote}</span>} rows={5} />
+          </ActionForm>
+        </FormDrawer>
+      }
+    >
+      <p className="text-xs text-zinc-500">{mk.notesHint}</p>
       {notes.length === 0 ? (
         <p className="mt-3 text-sm text-zinc-500">{mk.noNotes}</p>
       ) : (
@@ -161,11 +168,21 @@ export function TagsCard({
   const mk = m.marketing;
   const inputs = Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />);
   return (
-    <Card title={mk.tags}>
+    <Card
+      title={mk.tags}
+      actions={
+        <FormDrawer label={mk.addTag} size="md">
+          <ActionForm action={action} submitLabel={mk.addTag}>
+            {inputs}
+            <TextField name="tag" label={<span className="sr-only">{mk.addTag}</span>} placeholder={mk.tagPlaceholder} maxLength={40} />
+          </ActionForm>
+        </FormDrawer>
+      }
+    >
       {tags.length === 0 ? (
-        <p className="mb-3 text-sm text-zinc-500">{mk.noTags}</p>
+        <p className="text-sm text-zinc-500">{mk.noTags}</p>
       ) : (
-        <ul className="mb-3 flex flex-wrap gap-1.5">
+        <ul className="flex flex-wrap gap-1.5">
           {tags.map((t) => (
             <li key={t.id} className="inline-flex items-center gap-1 rounded-md bg-zinc-100 py-0.5 ps-2 pe-0.5 text-xs text-zinc-700">
               {t.name}
@@ -180,10 +197,6 @@ export function TagsCard({
           ))}
         </ul>
       )}
-      <ActionForm action={action} inline submitLabel={mk.addTag} submitVariant="secondary" resetOnSuccess>
-        {inputs}
-        <TextField name="tag" label={<span className="sr-only">{mk.addTag}</span>} placeholder={mk.tagPlaceholder} maxLength={40} />
-      </ActionForm>
     </Card>
   );
 }
@@ -248,18 +261,20 @@ export function ApprovalTrail({ approvals, m, locale, empty }: { approvals: Appr
   );
 }
 
-/** Approve / ask for changes / reject one pending request. */
-export function DecisionForm({ approvalId, m, action }: { approvalId: string; m: Messages; action: FormActionFn }) {
+/** Approve / ask for changes / reject one pending request: a button that opens the decision form in a drawer. */
+export function DecisionForm({ approvalId, m, action, title }: { approvalId: string; m: Messages; action: FormActionFn; title?: ReactNode }) {
   const a = m.marketing.approvals;
   return (
-    <ActionForm action={action} className="space-y-3">
-      <input type="hidden" name="approvalId" value={approvalId} />
-      <TextAreaField name="comment" label={a.comment} hint={a.commentHint} rows={2} />
-      <div className="flex flex-wrap justify-end gap-2">
-        <button type="submit" name="decision" value="rejected" className={buttonClass("danger", "sm")}>{a.reject}</button>
-        <button type="submit" name="decision" value="changes_requested" className={buttonClass("secondary", "sm")}>{a.requestChanges}</button>
-        <button type="submit" name="decision" value="approved" className={buttonClass("primary", "sm")}>{a.approve}</button>
-      </div>
-    </ActionForm>
+    <FormDrawer label={a.decide} title={title ? <>{a.decide} · {title}</> : a.decide} variant="primary" size="md">
+      <ActionForm action={action}>
+        <input type="hidden" name="approvalId" value={approvalId} />
+        <TextAreaField name="comment" label={a.comment} hint={a.commentHint} rows={4} />
+        <FormActions>
+          <button type="submit" name="decision" value="rejected" className={buttonClass("danger", "md")}>{a.reject}</button>
+          <button type="submit" name="decision" value="changes_requested" className={buttonClass("secondary", "md")}>{a.requestChanges}</button>
+          <button type="submit" name="decision" value="approved" className={buttonClass("primary", "md")}>{a.approve}</button>
+        </FormActions>
+      </ActionForm>
+    </FormDrawer>
   );
 }

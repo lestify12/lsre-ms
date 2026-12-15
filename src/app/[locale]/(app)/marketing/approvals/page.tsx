@@ -102,7 +102,11 @@ export default async function MarketingApprovalsPage({ searchParams }: PageProps
                     ) : null}
                   </div>
                   <div className="min-w-0">
-                    {decidable ? <DecisionForm approvalId={r.id} m={m} action={decideMarketingApprovalAction} /> : null}
+                    {decidable ? (
+                      <div className="flex lg:justify-end">
+                        <DecisionForm approvalId={r.id} m={m} action={decideMarketingApprovalAction} title={r.postTitle ?? r.campaignName ?? r.summary ?? undefined} />
+                      </div>
+                    ) : null}
                     {r.status === "pending" && r.requestedBy === user.id ? (
                       <div className="space-y-2">
                         <p className="text-xs text-zinc-500">{t.notYou}</p>

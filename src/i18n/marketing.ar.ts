@@ -568,6 +568,7 @@ export const marketingAr: typeof marketingEn = {
     commentHint: "مطلوب عند الرفض أو طلب التعديلات",
     approve: "اعتماد",
     requestChanges: "طلب تعديلات",
+    decide: "اتخاذ القرار",
     reject: "رفض",
     withdraw: "سحب",
     withdrawConfirm: "سحب هذا الطلب؟",

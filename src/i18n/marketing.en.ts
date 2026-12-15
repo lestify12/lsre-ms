@@ -583,6 +583,7 @@ export const marketingEn = {
     commentHint: "Required to reject or ask for changes",
     approve: "Approve",
     requestChanges: "Ask for changes",
+    decide: "Decide",
     reject: "Reject",
     withdraw: "Withdraw",
     withdrawConfirm: "Withdraw this request?",

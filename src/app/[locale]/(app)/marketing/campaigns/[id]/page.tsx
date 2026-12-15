@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { budgetChangeAction, campaignStepAction, cancelMarketingApprovalAction, decideMarketingApprovalAction, updateCampaignAction } from "@/actions/marketing";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, FieldGrid, NumberField, TextAreaField } from "@/components/form";
 import { Alert, Badge, Card, DescriptionList, LinkButton, NoAccess, PageHeader, Stat, StatGroup } from "@/components/ui";
 import { fmt } from "@/i18n/config";
@@ -87,7 +88,19 @@ export default async function CampaignPage({ params }: PageProps<"/[locale]/mark
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-4">
-          <Card title={t.details}>
+          <Card
+            title={t.details}
+            actions={
+              editable && options ? (
+                <FormDrawer label={mk.edit} title={`${mk.edit} · ${c.name}`} description={t.editHint} size="xl">
+                  <ActionForm action={updateCampaignAction} submitLabel={mk.leads.save}>
+                    {hidden}
+                    <CampaignFields m={m} options={options} values={c} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <DescriptionList
               items={[
                 { label: t.budget, value: `${formatAed(c.totalBudget, locale)} · ${fmt(t.daily, { amount: formatAed(c.dailyBudget, locale) })}` },
@@ -107,19 +120,6 @@ export default async function CampaignPage({ params }: PageProps<"/[locale]/mark
               </div>
             ) : null}
           </Card>
-
-          {editable && options ? (
-            <details className="rounded-xl border border-zinc-200 bg-white">
-              <summary className="cursor-pointer px-4 py-3 text-[0.9375rem] font-semibold text-zinc-900">{mk.edit}</summary>
-              <div className="border-t border-zinc-100 p-4">
-                <p className="mb-3 text-xs text-zinc-500">{t.editHint}</p>
-                <ActionForm action={updateCampaignAction} submitLabel={mk.leads.save} successMessage={m.common.saved}>
-                  {hidden}
-                  <CampaignFields m={m} options={options} values={c} />
-                </ActionForm>
-              </div>
-            </details>
-          ) : null}
 
           <Card title={t.campaignLeads}>
             {c.leads.length === 0 ? (
@@ -175,11 +175,13 @@ export default async function CampaignPage({ params }: PageProps<"/[locale]/mark
                 </>
               ) : null}
               {c.canEdit && (c.status === "draft" || c.status === "rejected") ? (
-                <ActionForm action={campaignStepAction} submitLabel={mk.submitForApproval}>
-                  {hidden}
-                  <input type="hidden" name="step" value="submit" />
-                  <TextAreaField name="note" label={mk.submitNote} rows={2} />
-                </ActionForm>
+                <FormDrawer label={mk.submitForApproval} title={`${mk.submitForApproval} · ${c.name}`} variant="primary" size="md">
+                  <ActionForm action={campaignStepAction} submitLabel={mk.submitForApproval}>
+                    {hidden}
+                    <input type="hidden" name="step" value="submit" />
+                    <TextAreaField name="note" label={mk.submitNote} rows={4} />
+                  </ActionForm>
+                </FormDrawer>
               ) : null}
               {c.canEdit && c.status === "approved" ? step("activate", t.activate, "primary", undefined, t.activateHint) : null}
               {c.canEdit && c.status === "active" ? step("pause", t.pause) : null}
@@ -190,16 +192,23 @@ export default async function CampaignPage({ params }: PageProps<"/[locale]/mark
           </Card>
 
           {c.canEdit && ["approved", "active", "paused"].includes(c.status) && !pending ? (
-            <Card title={t.budgetChange}>
-              <ActionForm action={budgetChangeAction} submitLabel={t.requestChange} submitVariant="secondary">
-                <input type="hidden" name="campaignId" value={c.id} />
-                <p className="text-xs text-zinc-500">{t.budgetChangeHint}</p>
-                <FieldGrid cols={2}>
-                  <NumberField name="dailyBudget" label={t.dailyBudget} required defaultValue={String(Number(c.dailyBudget))} />
-                  <NumberField name="totalBudget" label={t.totalBudget} required defaultValue={String(Number(c.totalBudget))} />
-                </FieldGrid>
-                <TextAreaField name="note" label={mk.submitNote} rows={2} />
-              </ActionForm>
+            <Card
+              title={t.budget}
+              actions={
+                <FormDrawer label={t.budgetChange} description={t.budgetChangeHint} size="md">
+                  <ActionForm action={budgetChangeAction} submitLabel={t.requestChange}>
+                    <input type="hidden" name="campaignId" value={c.id} />
+                    <FieldGrid cols={2}>
+                      <NumberField name="dailyBudget" label={t.dailyBudget} required defaultValue={String(Number(c.dailyBudget))} />
+                      <NumberField name="totalBudget" label={t.totalBudget} required defaultValue={String(Number(c.totalBudget))} />
+                    </FieldGrid>
+                    <TextAreaField name="note" label={mk.submitNote} rows={3} />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <p className="text-sm text-zinc-800">{`${formatAed(c.totalBudget, locale)} · ${fmt(t.daily, { amount: formatAed(c.dailyBudget, locale) })}`}</p>
+              <p className="mt-1 text-xs text-zinc-500">{t.budgetChangeHint}</p>
             </Card>
           ) : null}
 

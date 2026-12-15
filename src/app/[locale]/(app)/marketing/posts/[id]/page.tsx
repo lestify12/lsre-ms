@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { cancelMarketingApprovalAction, decideMarketingApprovalAction, postStepAction, removePostMediaAction, updatePostAction } from "@/actions/marketing";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, TextAreaField, TextField } from "@/components/form";
 import { Alert, Badge, Card, DescriptionList, LinkButton, NoAccess, PageHeader } from "@/components/ui";
 import { fmt } from "@/i18n/config";
@@ -46,11 +47,13 @@ export default async function PostPage({ params }: PageProps<"/[locale]/marketin
     </ActionForm>
   );
   const scheduleForm = (label: string) => (
-    <ActionForm action={postStepAction} submitLabel={label} submitVariant="primary">
-      {hidden}
-      <input type="hidden" name="step" value="schedule" />
-      <TextField name="at" label={t.scheduleAt} type="datetime-local" required defaultValue={toDubaiInput(post.scheduledAt)} />
-    </ActionForm>
+    <FormDrawer label={label} title={`${label} · ${post.title}`} variant="primary" size="md">
+      <ActionForm action={postStepAction} submitLabel={label}>
+        {hidden}
+        <input type="hidden" name="step" value="schedule" />
+        <TextField name="at" label={t.scheduleAt} type="datetime-local" required defaultValue={toDubaiInput(post.scheduledAt)} />
+      </ActionForm>
+    </FormDrawer>
   );
   const images = post.media.filter((md) => md.kind === "image");
   const placeholders = post.media.filter((md) => md.kind === "placeholder");
@@ -64,6 +67,29 @@ export default async function PostPage({ params }: PageProps<"/[locale]/marketin
         actions={
           <>
             <LinkButton href={`/${locale}/marketing/planner`} variant="secondary">{mk.nav.planner}</LinkButton>
+            {post.canEdit && post.status !== "published" && post.status !== "pending_approval" ? (
+              <FormDrawer label={mk.edit} title={`${mk.edit} · ${post.title}`} size="xl" variant="primary">
+                <div className="space-y-3">
+                {post.status === "approved" || post.status === "scheduled" ? <Alert tone="amber">{t.editWarning}</Alert> : null}
+                <PostComposer
+                  action={updatePostAction}
+                  mode="edit"
+                  locale={locale}
+                  postId={post.id}
+                  campaigns={campaigns}
+                  initial={{
+                    title: post.title,
+                    caption: post.caption,
+                    hashtags: post.hashtags,
+                    platforms: post.platforms as ("instagram" | "facebook")[],
+                    campaignId: post.campaignId,
+                    scheduledAt: toDubaiInput(post.scheduledAt),
+                    media: post.media,
+                  }}
+                />
+                </div>
+              </FormDrawer>
+            ) : null}
             {post.canEdit ? step("duplicate", mk.duplicate) : null}
             {post.canEdit && post.status !== "published" ? step("delete", mk.delete, "danger", mk.deleteConfirm) : null}
           </>
@@ -120,31 +146,6 @@ export default async function PostPage({ params }: PageProps<"/[locale]/marketin
             {post.hashtags.length ? <p dir="ltr" className="mt-2 text-sm text-blue-800">{post.hashtags.map((h) => `#${h}`).join(" ")}</p> : null}
           </Card>
 
-          {post.canEdit && post.status !== "published" && post.status !== "pending_approval" ? (
-            <details className="rounded-xl border border-zinc-200 bg-white">
-              <summary className="cursor-pointer px-4 py-3 text-[0.9375rem] font-semibold text-zinc-900">{mk.edit}</summary>
-              <div className="space-y-3 border-t border-zinc-100 p-4">
-                {post.status === "approved" || post.status === "scheduled" ? <Alert tone="amber">{t.editWarning}</Alert> : null}
-                <PostComposer
-                  action={updatePostAction}
-                  mode="edit"
-                  locale={locale}
-                  postId={post.id}
-                  campaigns={campaigns}
-                  initial={{
-                    title: post.title,
-                    caption: post.caption,
-                    hashtags: post.hashtags,
-                    platforms: post.platforms as ("instagram" | "facebook")[],
-                    campaignId: post.campaignId,
-                    scheduledAt: toDubaiInput(post.scheduledAt),
-                    media: post.media,
-                  }}
-                />
-              </div>
-            </details>
-          ) : null}
-
           <Card title={t.results}>
             {post.schedules.length === 0 ? (
               <p className="text-sm text-zinc-500">{t.notScheduled}</p>
@@ -191,18 +192,20 @@ export default async function PostPage({ params }: PageProps<"/[locale]/marketin
                 </>
               ) : null}
               {post.canEdit && (post.status === "draft" || post.status === "rejected") ? (
-                <ActionForm action={postStepAction} submitLabel={mk.submitForApproval}>
-                  {hidden}
-                  <input type="hidden" name="step" value="submit" />
-                  <TextAreaField name="note" label={mk.submitNote} rows={2} />
-                </ActionForm>
+                <FormDrawer label={mk.submitForApproval} title={`${mk.submitForApproval} · ${post.title}`} variant="primary" size="md">
+                  <ActionForm action={postStepAction} submitLabel={mk.submitForApproval}>
+                    {hidden}
+                    <input type="hidden" name="step" value="submit" />
+                    <TextAreaField name="note" label={mk.submitNote} rows={4} />
+                  </ActionForm>
+                </FormDrawer>
               ) : null}
               {post.canEdit && post.status === "approved" ? scheduleForm(t.schedule) : null}
               {post.canEdit && post.status === "scheduled" ? (
-                <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   {scheduleForm(t.reschedule)}
-                  <div className="flex justify-end">{step("unschedule", t.unschedule)}</div>
-                </>
+                  {step("unschedule", t.unschedule)}
+                </div>
               ) : null}
               {post.canEdit && (post.status === "approved" || post.status === "scheduled" || post.status === "failed") ? (
                 <div className="flex justify-end border-t border-zinc-100 pt-3">{step("publish", t.publishNow, "secondary", t.publishConfirm)}</div>

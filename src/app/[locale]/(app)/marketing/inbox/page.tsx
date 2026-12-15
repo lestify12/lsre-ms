@@ -11,6 +11,7 @@ import {
   sendReplyAction,
   simulateInboundAction,
 } from "@/actions/marketing";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, SelectField, TextAreaField, TextField } from "@/components/form";
 import { Icon } from "@/components/icons";
 import { Avatar, Badge, Card, cn, NoAccess, PageHeader } from "@/components/ui";
@@ -104,7 +105,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/[locale]/m
               {q || agentFilter ? <Link href={query({ q: undefined, agent: undefined })} className="flex h-8 items-center rounded-md px-3 text-sm text-zinc-600 hover:bg-zinc-100">{mk.clear}</Link> : null}
             </div>
           </form>
-          {can(user, "simulateSocialEvents") ? <SimulateNew m={m} locale={locale} /> : null}
+          {can(user, "simulateSocialEvents") ? <SimulateNew key={selected?.id ?? ""} m={m} locale={locale} /> : null}
         </aside>
 
         {/* Conversation list */}
@@ -268,14 +269,14 @@ function ConversationView({
             </>
           )}
           {can(user, "simulateSocialEvents") ? (
-            <details className="mt-4 rounded-lg border border-dashed border-zinc-300 p-3">
-              <summary className="cursor-pointer text-sm font-medium text-zinc-700">{t.simulateReply}</summary>
-              <p className="mt-2 text-xs text-zinc-500">{t.simulateHint}</p>
-              <ActionForm action={simulateInboundAction} submitLabel={t.add} submitVariant="secondary" resetOnSuccess className="mt-2 space-y-2">
-                <input type="hidden" name="conversationId" value={conv.id} />
-                <TextAreaField name="body" label={t.message} rows={2} required />
-              </ActionForm>
-            </details>
+            <div className="mt-4 border-t border-dashed border-zinc-200 pt-3">
+              <FormDrawer label={t.simulateReply} description={t.simulateHint} size="md" variant="ghost">
+                <ActionForm action={simulateInboundAction} submitLabel={t.add}>
+                  <input type="hidden" name="conversationId" value={conv.id} />
+                  <TextAreaField name="body" label={t.message} rows={4} required />
+                </ActionForm>
+              </FormDrawer>
+            </div>
           ) : null}
         </div>
       </div>
@@ -332,35 +333,48 @@ function ConversationView({
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-zinc-500">{t.noLead}</p>
-              <ActionForm action={leadFromConversationAction} submitLabel={t.createLead}>
-                <input type="hidden" name="conversationId" value={conv.id} />
-                <input type="hidden" name="locale" value={locale} />
-              </ActionForm>
-              <ActionForm action={linkConversationAction} inline submitLabel={t.link} submitVariant="secondary">
-                <input type="hidden" name="conversationId" value={conv.id} />
-                <TextField name="reference" label={t.linkLead} placeholder="ML-000001" dir="ltr" />
-              </ActionForm>
+              <div className="flex flex-wrap items-center gap-2">
+                <ActionForm action={leadFromConversationAction} inline submitLabel={t.createLead}>
+                  <input type="hidden" name="conversationId" value={conv.id} />
+                  <input type="hidden" name="locale" value={locale} />
+                </ActionForm>
+                <FormDrawer label={t.linkLead} size="md">
+                  <ActionForm action={linkConversationAction} submitLabel={t.link}>
+                    <input type="hidden" name="conversationId" value={conv.id} />
+                    <TextField name="reference" label={t.leadReference} placeholder="ML-000001" dir="ltr" />
+                  </ActionForm>
+                </FormDrawer>
+              </div>
             </div>
           )}
         </Card>
 
-        <Card title={t.assignment}>
-          <p className="mb-2 text-sm text-zinc-700">{conv.assigneeName ?? mk.unassigned}</p>
-          {managers || conv.assignedUserId === user.id ? (
-            <ActionForm action={assignConversationAction} submitLabel={mk.assign} submitVariant="secondary">
-              <input type="hidden" name="conversationId" value={conv.id} />
-              <SelectField
-                name="assigneeId"
-                label={mk.assignTo}
-                defaultValue={conv.assignedUserId ?? "none"}
-                options={[{ value: "none", label: mk.unassigned }, ...options]}
-              />
-            </ActionForm>
-          ) : conv.assignedUserId === null ? (
-            <ActionForm action={assignConversationAction} submitLabel={mk.takeIt}>
-              <input type="hidden" name="conversationId" value={conv.id} />
-              <input type="hidden" name="assigneeId" value={user.id} />
-            </ActionForm>
+        <Card
+          title={t.assignment}
+          actions={
+            managers || conv.assignedUserId === user.id ? (
+              <FormDrawer label={mk.assignTo} size="md">
+                <ActionForm action={assignConversationAction} submitLabel={mk.assign}>
+                  <input type="hidden" name="conversationId" value={conv.id} />
+                  <SelectField
+                    name="assigneeId"
+                    label={mk.assignTo}
+                    defaultValue={conv.assignedUserId ?? "none"}
+                    options={[{ value: "none", label: mk.unassigned }, ...options]}
+                  />
+                </ActionForm>
+              </FormDrawer>
+            ) : null
+          }
+        >
+          <p className="text-sm text-zinc-700">{conv.assigneeName ?? mk.unassigned}</p>
+          {managers || conv.assignedUserId === user.id ? null : conv.assignedUserId === null ? (
+            <div className="mt-2">
+              <ActionForm action={assignConversationAction} submitLabel={mk.takeIt}>
+                <input type="hidden" name="conversationId" value={conv.id} />
+                <input type="hidden" name="assigneeId" value={user.id} />
+              </ActionForm>
+            </div>
           ) : null}
         </Card>
 
@@ -395,15 +409,13 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function SimulateNew({ m, locale }: { m: Messages; locale: "en" | "ar" }) {
   const t = m.marketing.inbox;
   return (
-    <details className="rounded-lg border border-dashed border-zinc-300 bg-white p-3">
-      <summary className="cursor-pointer text-sm font-medium text-zinc-700">{t.simulateNew}</summary>
-      <p className="mt-2 text-xs text-zinc-500">{t.simulateHint}</p>
-      <ActionForm action={simulateInboundAction} submitLabel={t.add} submitVariant="secondary" className="mt-2 space-y-2">
+    <FormDrawer label={t.simulateNew} description={t.simulateHint} size="md" className="w-full">
+      <ActionForm action={simulateInboundAction} submitLabel={t.add}>
         <input type="hidden" name="locale" value={locale} />
         <SelectField name="platform" label={m.marketing.campaigns.platform} options={PLATFORMS.map((p) => ({ value: p, label: m.marketing.platform[p] }))} />
         <TextField name="name" label={t.senderName} required />
-        <TextAreaField name="body" label={t.message} rows={2} required />
+        <TextAreaField name="body" label={t.message} rows={4} required />
       </ActionForm>
-    </details>
+    </FormDrawer>
   );
 }
