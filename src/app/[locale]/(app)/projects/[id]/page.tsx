@@ -9,6 +9,7 @@ import {
   unitStatusAction,
   updateProjectAction,
 } from "@/actions/projects";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, DateField, FieldGrid, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { DocumentsCard } from "@/components/records/documents-card";
 import { Badge, Card, DescriptionList, Empty, LinkButton, PageHeader, Table, Td, Th, cn } from "@/components/ui";
@@ -60,7 +61,36 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6 min-w-0">
-          <Card title={m.projects.units}>
+          <Card
+            title={m.projects.units}
+            actions={
+              canManage ? (
+                <div className="flex flex-wrap gap-2">
+                  <FormDrawer label={m.projects.importUnits}>
+                    <ActionForm action={importUnitsAction} submitLabel={m.projects.importButton}>
+                      <input type="hidden" name="projectId" value={id} />
+                      <input type="hidden" name="locale" value={locale} />
+                      <TextAreaField name="rows" label={m.projects.importHint} rows={12} dir="ltr" placeholder={"A-101\tApartment\t1\t780\t1\tPool\t1,250,000"} />
+                    </ActionForm>
+                  </FormDrawer>
+                  <FormDrawer label={m.projects.addUnit} variant="primary">
+                    <ActionForm action={addUnitAction} submitLabel={m.common.add}>
+                      <input type="hidden" name="projectId" value={id} />
+                      <FieldGrid>
+                        <TextField name="unitNumber" label={m.projects.unitNumber} required />
+                        <SelectField name="propertyType" label={m.common.type} defaultValue="apartment" options={Object.entries(m.enums.propertyType).map(([value, label]) => ({ value, label }))} />
+                        <NumberField name="bedrooms" label={m.listings.bedrooms} hint={m.listings.studioHint} />
+                        <NumberField name="sizeSqft" label={m.listings.sizeSqft} />
+                        <TextField name="floor" label={m.projects.floor} />
+                        <TextField name="view" label={m.listings.view} />
+                        <NumberField name="price" label={m.projects.price} required />
+                      </FieldGrid>
+                    </ActionForm>
+                  </FormDrawer>
+                </div>
+              ) : null
+            }
+          >
             <nav className="mb-3 flex flex-wrap gap-1 text-sm">
               {statusFilters.map((s) => (
                 <Link
@@ -133,36 +163,38 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             )}
           </Card>
 
-          {canManage ? (
-            <Card title={m.projects.addUnit}>
-              <div className="space-y-6">
-                <ActionForm action={addUnitAction} submitLabel={m.common.add} resetOnSuccess successMessage={m.common.saved}>
-                  <input type="hidden" name="projectId" value={id} />
-                  <FieldGrid cols={4}>
-                    <TextField name="unitNumber" label={m.projects.unitNumber} required />
-                    <SelectField name="propertyType" label={m.common.type} defaultValue="apartment" options={Object.entries(m.enums.propertyType).map(([value, label]) => ({ value, label }))} />
-                    <NumberField name="bedrooms" label={m.listings.bedrooms} hint={m.listings.studioHint} />
-                    <NumberField name="sizeSqft" label={m.listings.sizeSqft} />
-                    <TextField name="floor" label={m.projects.floor} />
-                    <TextField name="view" label={m.listings.view} />
-                    <NumberField name="price" label={m.projects.price} required />
-                  </FieldGrid>
-                </ActionForm>
-                <details className="rounded-md border border-zinc-200 p-3">
-                  <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.projects.importUnits}</summary>
-                  <div className="mt-3">
-                    <ActionForm action={importUnitsAction} submitLabel={m.projects.importButton} resetOnSuccess>
-                      <input type="hidden" name="projectId" value={id} />
-                      <input type="hidden" name="locale" value={locale} />
-                      <TextAreaField name="rows" label={m.projects.importHint} rows={8} dir="ltr" placeholder={"A-101\tApartment\t1\t780\t1\tPool\t1,250,000"} />
-                    </ActionForm>
-                  </div>
-                </details>
-              </div>
-            </Card>
-          ) : null}
-
-          <Card title={m.projects.paymentPlans}>
+          <Card
+            title={m.projects.paymentPlans}
+            actions={
+              canManage ? (
+                <FormDrawer label={m.projects.newPlan} size="xl">
+                  <ActionForm action={createPaymentPlanAction} submitLabel={m.common.create}>
+                    <input type="hidden" name="projectId" value={id} />
+                    <TextField name="name" label={m.projects.planName} required placeholder="60/40" />
+                    <p className="text-xs text-zinc-500">{m.projects.milestonesHint}</p>
+                    <div className="space-y-2">
+                      {Array.from({ length: MILESTONE_ROWS }, (_, i) => (
+                        <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+                          <input name="mLabel" aria-label={m.projects.label} placeholder={`${m.projects.label} ${i + 1}`} className="h-9 rounded-md border border-zinc-300 px-2 text-sm sm:col-span-2" />
+                          <input name="mPercent" aria-label="%" placeholder="%" inputMode="decimal" dir="ltr" className="h-9 rounded-md border border-zinc-300 px-2 text-sm" />
+                          <select name="mTrigger" aria-label={m.projects.trigger} defaultValue={i === 0 ? "on_booking" : "months_after_booking"} className="h-9 rounded-md border border-zinc-300 px-1 text-sm">
+                            {Object.entries(m.enums.milestoneTrigger).map(([value, label]) => (
+                              <option key={value} value={value}>{label}</option>
+                            ))}
+                          </select>
+                          <input name="mMonths" aria-label={m.projects.triggerMonths} placeholder={m.projects.triggerMonths} inputMode="numeric" dir="ltr" className="h-9 rounded-md border border-zinc-300 px-2 text-sm" />
+                          <div className="flex gap-1">
+                            <input name="mDate" type="date" aria-label={m.projects.triggerDate} className="h-9 min-w-0 flex-1 rounded-md border border-zinc-300 px-1 text-xs" />
+                            <input name="mConstruction" aria-label={m.projects.triggerConstructionPct} placeholder={m.projects.constructionShort} inputMode="decimal" dir="ltr" className="h-9 w-14 rounded-md border border-zinc-300 px-1 text-sm" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             {plans.length === 0 ? (
               <Empty>{m.projects.noPlans}</Empty>
             ) : (
@@ -201,49 +233,23 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                 ))}
               </div>
             )}
-            {canManage ? (
-              <details className="mt-4 rounded-md border border-zinc-200 p-3">
-                <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.projects.newPlan}</summary>
-                <div className="mt-3">
-                  <ActionForm action={createPaymentPlanAction} submitLabel={m.common.create} resetOnSuccess successMessage={m.common.saved}>
-                    <input type="hidden" name="projectId" value={id} />
-                    <TextField name="name" label={m.projects.planName} required placeholder="60/40" />
-                    <p className="text-xs text-zinc-500">{m.projects.milestonesHint}</p>
-                    <div className="space-y-2">
-                      {Array.from({ length: MILESTONE_ROWS }, (_, i) => (
-                        <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-                          <input name="mLabel" aria-label={m.projects.label} placeholder={`${m.projects.label} ${i + 1}`} className="h-9 rounded-md border border-zinc-300 px-2 text-sm sm:col-span-2" />
-                          <input name="mPercent" aria-label="%" placeholder="%" inputMode="decimal" dir="ltr" className="h-9 rounded-md border border-zinc-300 px-2 text-sm" />
-                          <select name="mTrigger" aria-label={m.projects.trigger} defaultValue={i === 0 ? "on_booking" : "months_after_booking"} className="h-9 rounded-md border border-zinc-300 px-1 text-sm">
-                            {Object.entries(m.enums.milestoneTrigger).map(([value, label]) => (
-                              <option key={value} value={value}>{label}</option>
-                            ))}
-                          </select>
-                          <input name="mMonths" aria-label={m.projects.triggerMonths} placeholder={m.projects.triggerMonths} inputMode="numeric" dir="ltr" className="h-9 rounded-md border border-zinc-300 px-2 text-sm" />
-                          <div className="flex gap-1">
-                            <input name="mDate" type="date" aria-label={m.projects.triggerDate} className="h-9 min-w-0 flex-1 rounded-md border border-zinc-300 px-1 text-xs" />
-                            <input name="mConstruction" aria-label={m.projects.triggerConstructionPct} placeholder={m.projects.constructionShort} inputMode="decimal" dir="ltr" className="h-9 w-14 rounded-md border border-zinc-300 px-1 text-sm" />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </ActionForm>
-                </div>
-              </details>
-            ) : null}
           </Card>
-          {canManage ? (
-            <Card title={m.common.edit}>
-              <ActionForm action={updateProjectAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                <input type="hidden" name="projectId" value={id} />
-                <ProjectFields m={m} locale={locale} developers={developers} communities={communities} p={project} />
-              </ActionForm>
-            </Card>
-          ) : null}
         </div>
 
         <div className="space-y-6">
-          <Card title={m.common.details}>
+          <Card
+            title={m.common.details}
+            actions={
+              canManage ? (
+                <FormDrawer label={m.common.edit} title={`${m.common.edit} · ${name}`} size="xl">
+                  <ActionForm action={updateProjectAction} submitLabel={m.common.save}>
+                    <input type="hidden" name="projectId" value={id} />
+                    <ProjectFields m={m} locale={locale} developers={developers} communities={communities} p={project} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <DescriptionList
               items={[
                 { label: m.projects.reraProjectNumber, value: <span dir="ltr">{project.reraProjectNumber ?? "—"}</span> },
@@ -255,7 +261,27 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               ]}
             />
           </Card>
-          <Card title={m.projects.commissionRules}>
+          <Card
+            title={m.projects.commissionRules}
+            actions={
+              canManage ? (
+                <FormDrawer label={m.projects.addCommissionRule}>
+                  <ActionForm action={addCommissionRuleAction} submitLabel={m.common.add}>
+                    <input type="hidden" name="projectId" value={id} />
+                    <FieldGrid>
+                      <NumberField name="commissionPct" label={m.projects.commissionPct} required />
+                      <NumberField name="eligibilityPct" label={m.projects.eligibilityPct} required />
+                      <NumberField name="extraIncentiveAmount" label={m.projects.extraIncentive} />
+                      <div />
+                      <DateField name="validFrom" label={m.projects.validFrom} required defaultValue={today} />
+                      <DateField name="validTo" label={m.projects.validTo} />
+                    </FieldGrid>
+                    <TextField name="notes" label={m.common.notes} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <p className="mb-3 text-sm text-zinc-700">
               {terms
                 ? fmt(m.projects.currentTerms, { pct: formatPct(terms.commissionPct, locale), eligibility: formatPct(terms.eligibilityPct, locale) })
@@ -271,25 +297,6 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                   </li>
                 ))}
               </ul>
-            ) : null}
-            {canManage ? (
-              <details className="rounded-md border border-zinc-200 p-3">
-                <summary className="cursor-pointer text-sm font-medium text-zinc-700">{m.projects.addCommissionRule}</summary>
-                <div className="mt-3">
-                  <ActionForm action={addCommissionRuleAction} submitLabel={m.common.add} resetOnSuccess successMessage={m.common.saved}>
-                    <input type="hidden" name="projectId" value={id} />
-                    <FieldGrid>
-                      <NumberField name="commissionPct" label={m.projects.commissionPct} required />
-                      <NumberField name="eligibilityPct" label={m.projects.eligibilityPct} required />
-                      <NumberField name="extraIncentiveAmount" label={m.projects.extraIncentive} />
-                      <div />
-                      <DateField name="validFrom" label={m.projects.validFrom} required defaultValue={today} />
-                      <DateField name="validTo" label={m.projects.validTo} />
-                    </FieldGrid>
-                    <TextField name="notes" label={m.common.notes} />
-                  </ActionForm>
-                </div>
-              </details>
             ) : null}
           </Card>
           <DocumentsCard ownerType="project" ownerId={id} m={m} locale={locale} canUpload={canManage} types={["price_list", "brochure", "floor_plan", "other"]} />

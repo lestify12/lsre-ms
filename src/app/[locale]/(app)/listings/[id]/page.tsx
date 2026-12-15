@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addListingPhotosAction, changeListingStatusAction, listingPhotoAction, setPublicationAction, updateListingAction } from "@/actions/listings";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, FileField, SelectField } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
 import { DocumentsCard } from "@/components/records/documents-card";
@@ -70,37 +71,57 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
       ) : null}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card title={m.common.details}>
+          <Card
+            title={m.common.details}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.common.edit} title={`${m.common.edit} · ${title}`} size="xl">
+                  <ActionForm action={updateListingAction} submitLabel={m.common.save} className="space-y-6">
+                    <input type="hidden" name="listingId" value={listing.id} />
+                    <ListingFields
+                      m={m}
+                      locale={locale}
+                      communities={communities}
+                      buildings={buildings}
+                      agents={agents}
+                      canChooseAgent={can(user, "manageAnyListing")}
+                      currentUserId={user.id}
+                      l={listing}
+                    />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             <DescriptionList
               items={[
                 { label: m.listings.askingPrice, value: formatAed(listing.askingPrice, locale) },
                 { label: m.listings.pricePerSqft, value: pricePerSqft ? formatNumber(pricePerSqft, locale, 0) : "—" },
                 { label: m.listings.propertyType, value: m.enums.propertyType[listing.propertyType] },
                 { label: m.listings.bedrooms, value: listing.bedrooms === null ? "—" : listing.bedrooms === 0 ? m.listings.studio : listing.bedrooms },
+                { label: m.listings.bathrooms, value: listing.bathrooms ?? "—" },
                 { label: m.listings.sizeSqft, value: listing.sizeSqft ? formatNumber(listing.sizeSqft, locale) : "—" },
+                ...(listing.plotSqft ? [{ label: m.listings.plotSqft, value: formatNumber(listing.plotSqft, locale) }] : []),
+                { label: m.listings.tenure, value: m.enums.tenure[listing.tenure] },
+                { label: m.listings.view, value: listing.view || "—" },
+                { label: m.listings.parking, value: listing.parkingSpaces ?? "—" },
                 { label: m.listings.occupancy, value: listing.occupancy ? m.enums.occupancy[listing.occupancy] : "—" },
                 { label: m.listings.leaseEndDate, value: listing.leaseEndDate ? formatDay(listing.leaseEndDate, locale) : "—" },
                 { label: m.listings.listingAgent, value: listing.agentName },
                 { label: m.listings.titleDeedNumber, value: <span dir="ltr">{listing.titleDeedNumber ?? "—"}</span> },
                 { label: m.listings.dldPropertyNumber, value: <span dir="ltr">{listing.dldPropertyNumber ?? "—"}</span> },
+                { label: m.listings.makaniNumber, value: <span dir="ltr">{listing.makaniNumber ?? "—"}</span> },
               ]}
             />
+            {listing.titleEn || listing.descriptionEn ? (
+              <div className="mt-3 border-t border-zinc-100 pt-3">
+                {listing.titleEn ? <div className="text-sm font-medium text-zinc-900">{locale === "ar" && listing.titleAr ? listing.titleAr : listing.titleEn}</div> : null}
+                {listing.descriptionEn ? (
+                  <p className="mt-1 whitespace-pre-line text-sm text-zinc-700">{locale === "ar" && listing.descriptionAr ? listing.descriptionAr : listing.descriptionEn}</p>
+                ) : null}
+              </div>
+            ) : null}
           </Card>
-          {canEdit ? (
-            <ActionForm action={updateListingAction} submitLabel={m.common.save} successMessage={m.common.saved} className="space-y-6">
-              <input type="hidden" name="listingId" value={listing.id} />
-              <ListingFields
-                m={m}
-                locale={locale}
-                communities={communities}
-                buildings={buildings}
-                agents={agents}
-                canChooseAgent={can(user, "manageAnyListing")}
-                currentUserId={user.id}
-                l={listing}
-              />
-            </ActionForm>
-          ) : null}
           <ActivityCard target={{ listingId: listing.id }} m={m} locale={locale} canLog={can(user, "manageListings")} />
         </div>
         <div className="space-y-6">
@@ -127,16 +148,23 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
             </ul>
           </Card>
           {canEdit ? (
-            <Card title={m.listings.changeStatus}>
-              <ActionForm action={changeListingStatusAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                <input type="hidden" name="listingId" value={listing.id} />
-                <SelectField
-                  name="status"
-                  label={m.common.status}
-                  defaultValue={listing.status}
-                  options={(["draft", "active", "under_offer", "withdrawn", "sold"] as const).map((s) => ({ value: s, label: m.enums.listingStatus[s] }))}
-                />
-              </ActionForm>
+            <Card
+              title={m.common.status}
+              actions={
+                <FormDrawer label={m.listings.changeStatus} size="md">
+                  <ActionForm action={changeListingStatusAction} submitLabel={m.common.save}>
+                    <input type="hidden" name="listingId" value={listing.id} />
+                    <SelectField
+                      name="status"
+                      label={m.common.status}
+                      defaultValue={listing.status}
+                      options={(["draft", "active", "under_offer", "withdrawn", "sold"] as const).map((s) => ({ value: s, label: m.enums.listingStatus[s] }))}
+                    />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <Badge tone={listingTone(listing.status)}>{m.enums.listingStatus[listing.status]}</Badge>
             </Card>
           ) : null}
           <Card title={m.listings.seller}>
@@ -197,7 +225,19 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
             </ul>
             <p className="mt-2 text-xs text-zinc-500">{m.listings.portalsHint}</p>
           </Card>
-          <Card title={`${m.listings.photos} (${photos.length})`}>
+          <Card
+            title={`${m.listings.photos} (${photos.length})`}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.listings.addPhotos} size="md">
+                  <ActionForm action={addListingPhotosAction} submitLabel={m.common.upload}>
+                    <input type="hidden" name="listingId" value={listing.id} />
+                    <FileField name="photos" label={m.listings.addPhotos} accept="image/jpeg,image/png,image/webp" multiple />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
             {photos.length === 0 ? (
               <p className="text-sm text-zinc-500">{m.listings.noPhotos}</p>
             ) : (
@@ -226,14 +266,6 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
                 ))}
               </ul>
             )}
-            {canEdit ? (
-              <div className="mt-4 border-t border-zinc-100 pt-4">
-                <ActionForm action={addListingPhotosAction} submitLabel={m.common.upload} resetOnSuccess>
-                  <input type="hidden" name="listingId" value={listing.id} />
-                  <FileField name="photos" label={m.listings.addPhotos} accept="image/jpeg,image/png,image/webp" multiple />
-                </ActionForm>
-              </div>
-            ) : null}
           </Card>
           <DocumentsCard
             ownerType="listing"

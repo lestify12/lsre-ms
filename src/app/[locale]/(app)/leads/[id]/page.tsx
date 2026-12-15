@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { assignLeadAction, changeLeadStatusAction, takeLeadAction, updateLeadRequirementsAction } from "@/actions/leads";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm, SelectField, TextField } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
 import { Alert, Badge, Card, DescriptionList, LinkButton, PageHeader } from "@/components/ui";
@@ -8,7 +9,7 @@ import { fmt } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
-import { daysBetween, formatDateTime } from "@/lib/format";
+import { daysBetween, formatAed, formatDateTime, formatNumber } from "@/lib/format";
 import { canAccessLead, getLead, leadAssignmentHistory } from "@/lib/services/leads";
 import { listCommunities } from "@/lib/services/locations";
 import { listAssignableUsers } from "@/lib/services/users";
@@ -33,6 +34,9 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
   const name = locale === "ar" && lead.fullNameAr ? lead.fullNameAr : lead.fullName;
   const whatsapp = (lead.whatsappPhone ?? lead.primaryPhone)?.replace(/\D/g, "");
   const dealType = lead.leadType === "offplan_buyer" ? "offplan" : "secondary";
+  const range = (min: string | number | null, max: string | number | null, show: (v: string | number) => string) =>
+    min === null && max === null ? "—" : min !== null && max !== null && String(min) !== String(max) ? `${show(min)} – ${show(max)}` : show((min ?? max)!);
+  const wantedCommunities = communities.filter((c) => lead.communityIds?.includes(c.id)).map((c) => (locale === "ar" && c.nameAr ? c.nameAr : c.name));
 
   return (
     <>
@@ -83,53 +87,89 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
               </div>
             ) : null}
           </Card>
-          <Card title={m.leads.requirements}>
-            {canEdit ? (
-              <ActionForm action={updateLeadRequirementsAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                <input type="hidden" name="leadId" value={lead.id} />
-                <RequirementFields m={m} locale={locale} communities={communities} r={lead} />
-              </ActionForm>
-            ) : (
-              <fieldset disabled className="space-y-4">
-                <RequirementFields m={m} locale={locale} communities={communities} r={lead} />
-              </fieldset>
-            )}
+          <Card
+            title={m.leads.requirements}
+            actions={
+              canEdit ? (
+                <FormDrawer label={m.common.edit} title={`${m.leads.requirements} · ${name}`} size="xl">
+                  <ActionForm action={updateLeadRequirementsAction} submitLabel={m.common.save}>
+                    <input type="hidden" name="leadId" value={lead.id} />
+                    <RequirementFields m={m} locale={locale} communities={communities} r={lead} />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
+            <DescriptionList
+              items={[
+                { label: m.leads.budget, value: range(lead.budgetMin, lead.budgetMax, (v) => formatAed(v, locale)) },
+                { label: m.leads.bedrooms, value: range(lead.bedroomsMin, lead.bedroomsMax, (v) => (Number(v) === 0 ? m.listings.studio : formatNumber(v, locale))) },
+                { label: m.leads.propertyTypes, value: lead.propertyTypes?.length ? lead.propertyTypes.map((t) => m.enums.propertyType[t]).join(", ") : "—" },
+                { label: m.leads.communities, value: wantedCommunities.length ? wantedCommunities.join(", ") : "—" },
+                { label: m.leads.finance, value: lead.finance ? m.enums.finance[lead.finance] : "—" },
+                { label: m.leads.wantsReady, value: lead.wantsReady ? m.common.yes : m.common.no },
+                { label: m.leads.wantsOffplan, value: lead.wantsOffplan ? m.common.yes : m.common.no },
+                { label: m.leads.purpose, value: lead.purpose || "—" },
+              ]}
+            />
           </Card>
           <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} whatsappPhone={lead.whatsappPhone ?? lead.primaryPhone} />
         </div>
         <div className="space-y-6">
           {!inPool && canEdit ? (
-            <Card title={m.leads.changeStatus}>
-              <ActionForm action={changeLeadStatusAction} submitLabel={m.common.save} successMessage={m.common.saved}>
-                <input type="hidden" name="leadId" value={lead.id} />
-                <SelectField
-                  name="status"
-                  label={m.common.status}
-                  defaultValue={lead.status}
-                  options={(["new", "contacted", "qualified", "viewing", "negotiating", "converted", "lost"] as const).map((s) => ({
-                    value: s,
-                    label: m.enums.leadStatus[s],
-                  }))}
-                />
-                <TextField name="lostReason" label={m.leads.lostReason} defaultValue={lead.lostReason ?? ""} />
-              </ActionForm>
+            <Card
+              title={m.common.status}
+              actions={
+                <FormDrawer label={m.leads.changeStatus} size="md">
+                  <ActionForm action={changeLeadStatusAction} submitLabel={m.common.save}>
+                    <input type="hidden" name="leadId" value={lead.id} />
+                    <SelectField
+                      name="status"
+                      label={m.common.status}
+                      defaultValue={lead.status}
+                      options={(["new", "contacted", "qualified", "viewing", "negotiating", "converted", "lost"] as const).map((s) => ({
+                        value: s,
+                        label: m.enums.leadStatus[s],
+                      }))}
+                    />
+                    <TextField name="lostReason" label={m.leads.lostReason} defaultValue={lead.lostReason ?? ""} />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <Badge tone={leadTone(lead.status)}>{m.enums.leadStatus[lead.status]}</Badge>
+              {lead.lostReason ? (
+                <p className="mt-2 text-sm text-zinc-700">
+                  <span className="text-zinc-500">{m.leads.lostReason}:</span> {lead.lostReason}
+                </p>
+              ) : null}
             </Card>
           ) : null}
           {can(user, "assignLeads") ? (
-            <Card title={m.leads.assign}>
-              <ActionForm action={assignLeadAction} submitLabel={m.leads.assign} successMessage={m.common.saved}>
-                <input type="hidden" name="leadId" value={lead.id} />
-                <SelectField
-                  name="assignTo"
-                  label={m.leads.assignTo}
-                  defaultValue={lead.ownerUserId ?? "auto"}
-                  options={[
-                    { value: "auto", label: m.leads.autoAssign },
-                    { value: "pool", label: m.leads.pool },
-                    ...assignable.map((u) => ({ value: u.id, label: u.teamName ? `${u.fullName} (${u.teamName})` : u.fullName })),
-                  ]}
-                />
-              </ActionForm>
+            <Card
+              title={m.leads.assignedTo}
+              actions={
+                <FormDrawer label={m.leads.assign} size="md">
+                  <ActionForm action={assignLeadAction} submitLabel={m.leads.assign}>
+                    <input type="hidden" name="leadId" value={lead.id} />
+                    <SelectField
+                      name="assignTo"
+                      label={m.leads.assignTo}
+                      defaultValue={lead.ownerUserId ?? "auto"}
+                      options={[
+                        { value: "auto", label: m.leads.autoAssign },
+                        { value: "pool", label: m.leads.pool },
+                        ...assignable.map((u) => ({ value: u.id, label: u.teamName ? `${u.fullName} (${u.teamName})` : u.fullName })),
+                      ]}
+                    />
+                  </ActionForm>
+                </FormDrawer>
+              }
+            >
+              <p className="text-sm text-zinc-800">
+                {lead.ownerName ?? (inPool ? m.leads.pool : m.common.unassigned)}
+                {lead.teamName ? <span className="text-zinc-500"> · {lead.teamName}</span> : null}
+              </p>
               {history.length > 0 ? (
                 <div className="mt-4 border-t border-zinc-100 pt-3">
                   <h3 className="mb-2 text-xs font-semibold uppercase text-zinc-500">{m.leads.history}</h3>

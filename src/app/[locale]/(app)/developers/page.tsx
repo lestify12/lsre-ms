@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createDeveloperAction } from "@/actions/projects";
+import { FormDrawer } from "@/components/drawer";
 import { ActionForm } from "@/components/form";
+import { Icon } from "@/components/icons";
 import { Card, Empty, ExpiryBadge, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
@@ -18,7 +20,19 @@ export default async function DevelopersPage() {
 
   return (
     <>
-      <PageHeader title={m.developers.title} />
+      <PageHeader
+        title={m.developers.title}
+        actions={
+          can(user, "manageProjects") ? (
+            <FormDrawer label={m.developers.new} icon={<Icon name="plus" />} variant="primary" buttonSize="md" size="xl">
+              <ActionForm action={createDeveloperAction} submitLabel={m.common.create}>
+                <input type="hidden" name="locale" value={locale} />
+                <DeveloperFields m={m} />
+              </ActionForm>
+            </FormDrawer>
+          ) : null
+        }
+      />
       <div className="space-y-6">
         <Card>
           {developers.length === 0 ? (
@@ -50,14 +64,6 @@ export default async function DevelopersPage() {
             </Table>
           )}
         </Card>
-        {can(user, "manageProjects") ? (
-          <Card title={m.developers.new}>
-            <ActionForm action={createDeveloperAction} submitLabel={m.common.create}>
-              <input type="hidden" name="locale" value={locale} />
-              <DeveloperFields m={m} />
-            </ActionForm>
-          </Card>
-        ) : null}
       </div>
     </>
   );
