@@ -388,6 +388,11 @@ cPanel signs every device out. After 8
 wrong passwords for one address (or 30 from one network) sign-in pauses for 15 minutes. Emails are cleaned of
 scripts and shown in a sealed frame. On `email.` none of the CRM pages can be opened.
 
+**Several mailboxes:** the account menu (top right; on phones, the menu) has **Add another account**. Up to 5
+mailboxes can be signed in on one browser, each with its own expiry, kept in the same encrypted cookie; one is
+in use at a time, and choosing another reloads the app in it. **Sign out of this account** carries on in the
+next one; **Sign out of all accounts** ends them all.
+
 **Install on a phone (as its own "Mail" app):**
 
 - iPhone: open the address in **Safari** → Share → **Add to Home Screen** → Add.

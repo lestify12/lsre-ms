@@ -22,7 +22,7 @@ import { cleanEmailHtml, parseAddressList, rememberRecipients, saveMailSettings 
 import { loadMailUploads, MAIL_ATTACHMENT_LIMIT, removeMailUploads } from "@/lib/webmail/uploads";
 import { refreshPushPassword } from "@/lib/webmail/push";
 import { startCompose, type ComposeDefaults, type ComposeRequest } from "@/lib/webmail/compose";
-import { endMailSession, getMailSession, mailBase, startMailSession, type MailSession } from "@/lib/webmail/session";
+import { endMailSession, getMailSession, mailBase, startMailSession, switchMailSession, type MailSession } from "@/lib/webmail/session";
 
 function str(formData: FormData, name: string, max = 500): string {
   return String(formData.get(name) ?? "").slice(0, max);
@@ -37,16 +37,23 @@ export async function mailLoginAction(formData: FormData) {
   const base = await mailBase();
   const email = str(formData, "email", 200);
   const result = await mailLogin(email, str(formData, "password", 500), await clientIp());
-  if (!result.ok) redirect(`${base}/login?error=${result.reason}&email=${encodeURIComponent(email.trim().toLowerCase())}`);
+  const adding = formData.get("add") === "1" ? "&add=1" : "";
+  if (!result.ok) redirect(`${base}/login?error=${result.reason}&email=${encodeURIComponent(email.trim().toLowerCase())}${adding}`);
   const user = await getDb().selectFrom("users").select("fullName").where("email", "=", result.email).executeTakeFirst();
   await startMailSession({ email: result.email, password: str(formData, "password", 500), name: user?.fullName ?? "" }, formData.get("remember") === "1");
   await refreshPushPassword(result.email, str(formData, "password", 500)).catch(() => undefined);
   redirect(`${base}/INBOX`);
 }
 
-export async function mailLogoutAction() {
-  await endMailSession();
-  redirect(`${await mailBase()}/login`);
+/** Signs out the mailbox in use (or every mailbox on this browser); carries on in another one if still signed in. */
+export async function mailLogoutAction(all = false) {
+  const next = await endMailSession(all);
+  redirect(`${await mailBase()}${next ? "/INBOX" : "/login"}`);
+}
+
+/** Switches to another mailbox signed in on this browser. The page then reloads in that mailbox. */
+export async function switchMailAccountAction(email: string): Promise<{ ok: boolean }> {
+  return { ok: await switchMailSession(String(email).slice(0, 200)) };
 }
 
 export type MessageOp = "trash" | "junk" | "inbox" | "archive" | "read" | "unread" | "flag" | "unflag" | "move";

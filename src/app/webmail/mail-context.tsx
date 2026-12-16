@@ -7,9 +7,13 @@ import type { Folder, MessageSummary } from "@/lib/webmail/mailbox";
 export type ListData = { folder: Folder | null; messages: MessageSummary[]; total: number; page: number; pages: number };
 export type ListState = { key: string; status: "loading" | "ready" | "error"; data: ListData | null };
 
+export type MailAccount = { email: string; name: string; active: boolean };
+
 type MailContextValue = {
   base: string;
   email: string;
+  /** Every mailbox signed in on this browser, for the account switcher. */
+  accounts: MailAccount[];
   folders: Folder[];
   list: ListState;
   menuOpen: boolean;
@@ -72,7 +76,19 @@ export const listKey = (folder: string, q: string, p: number, filter = "", all =
  * State the mail app keeps in the browser between screens: the folders with their unread counts and the email
  * list on screen. Opening an email then loads only the reading pane.
  */
-export function MailProvider({ base, email, folders: initialFolders, children }: { base: string; email: string; folders: Folder[]; children: ReactNode }) {
+export function MailProvider({
+  base,
+  email,
+  accounts,
+  folders: initialFolders,
+  children,
+}: {
+  base: string;
+  email: string;
+  accounts: MailAccount[];
+  folders: Folder[];
+  children: ReactNode;
+}) {
   const [folders, setFolders] = useState(initialFolders);
   const [list, setList] = useState<ListState>({ key: "", status: "loading", data: null });
   const [menuOpen, setMenuOpen] = useState(false);
@@ -212,8 +228,8 @@ export function MailProvider({ base, email, folders: initialFolders, children }:
   }, []);
 
   const value = useMemo(
-    () => ({ base, email, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders }),
-    [base, email, folders, list, menuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders],
+    () => ({ base, email, accounts, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders }),
+    [base, email, accounts, folders, list, menuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders],
   );
   return <MailContext.Provider value={value}>{children}</MailContext.Provider>;
 }

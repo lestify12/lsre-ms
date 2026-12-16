@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { listFolders, MailAuthError, type Folder } from "@/lib/webmail/mailbox";
-import { mailBase, requireMailSession } from "@/lib/webmail/session";
+import { getMailAccounts, mailBase, requireMailSession } from "@/lib/webmail/session";
 import { MailProvider } from "../mail-context";
 import { ComposeDock } from "./compose/compose-dock";
 import { Sidebar } from "./sidebar";
@@ -47,7 +47,7 @@ async function MailFrame({ children }: { children: ReactNode }) {
     // Mail server not answering: the list pane shows the problem and retries.
   }
   return (
-    <MailProvider base={base} email={session.email} folders={folders}>
+    <MailProvider base={base} email={session.email} accounts={await getMailAccounts()} folders={folders}>
       <ComposeDock>
         <div className="flex h-dvh flex-col overflow-hidden">
           <TopBar />

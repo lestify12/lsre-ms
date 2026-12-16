@@ -1,6 +1,6 @@
 "use client";
 
-import { SignOutForm } from "./sign-out";
+import { AccountSwitcher } from "./sign-out";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useMail } from "../mail-context";
@@ -61,7 +61,8 @@ function initials(email: string) {
 
 /** The dark band across the top on tablets and computers, as in desktop mail apps. */
 export function TopBar() {
-  const { email, setMenuOpen } = useMail();
+  const { email, accounts, setMenuOpen } = useMail();
+  const name = accounts.find((a) => a.active)?.name;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -93,18 +94,17 @@ export function TopBar() {
           {initials(email)}
         </button>
         {open ? (
-          <div className="absolute end-0 top-10 z-30 w-64 rounded-lg border border-zinc-200 bg-white p-3 text-zinc-900 shadow-lg">
+          <div className="absolute end-0 top-10 z-30 w-72 rounded-lg border border-zinc-200 bg-white p-3 text-zinc-900 shadow-lg">
             <div className="flex items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-zinc-900 text-sm font-semibold text-white">{initials(email)}</span>
-              <span className="min-w-0 truncate text-sm" title={email}>
-                {email}
+              <span className="min-w-0" title={email}>
+                {name ? <span className="block truncate text-sm font-medium">{name}</span> : null}
+                <span className="block truncate text-sm text-zinc-600">{email}</span>
               </span>
             </div>
-            <SignOutForm className="mt-3 border-t border-zinc-100 pt-2">
-              <button className="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-sm text-zinc-700 hover:bg-zinc-100">
-                <Icon d={ICON.signOut} /> Sign out
-              </button>
-            </SignOutForm>
+            <div className="mt-3 border-t border-zinc-100 pt-2">
+              <AccountSwitcher />
+            </div>
           </div>
         ) : null}
       </div>

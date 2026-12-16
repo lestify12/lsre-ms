@@ -4,7 +4,7 @@ import { mailLoginAction } from "@/actions/webmail";
 import { PendingButton } from "@/components/pending-button";
 import { buttonClass } from "@/components/ui";
 import { webmailConfig } from "@/lib/webmail/config";
-import { getMailSession, mailBase } from "@/lib/webmail/session";
+import { getMailAccounts, getMailSession, mailBase } from "@/lib/webmail/session";
 import { Notice } from "../ui";
 
 export const metadata = { title: "Sign in" };
@@ -30,9 +30,11 @@ export default function MailLoginPage({ searchParams }: { searchParams: Promise<
 async function LoginForm({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const base = await mailBase();
   const params = await searchParams;
-  // "expired": the saved password no longer works (changed in cPanel), so show the form instead of the inbox.
-  if (params.error !== "expired" && (await getMailSession())) redirect(`${base}/INBOX`);
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+  // "add": signing in one more mailbox next to those already signed in on this browser.
+  const adding = one(params.add) === "1" && (await getMailAccounts()).length > 0;
+  // "expired": the saved password no longer works (changed in cPanel), so show the form instead of the inbox.
+  if (!adding && params.error !== "expired" && (await getMailSession())) redirect(`${base}/INBOX`);
   const error = ERRORS[one(params.error)];
   const domain = webmailConfig().domain;
   return (
@@ -43,11 +45,14 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
             <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
           </svg>
         </div>
-        <h1 className="text-lg font-semibold">Sign in to Mail</h1>
-        <p className="mt-1 text-sm text-zinc-500">Use your company email address and its password.</p>
+        <h1 className="text-lg font-semibold">{adding ? "Add another account" : "Sign in to Mail"}</h1>
+        <p className="mt-1 text-sm text-zinc-500">
+          {adding ? "Sign in to one more company mailbox. You can switch between them from the account menu." : "Use your company email address and its password."}
+        </p>
       </div>
       <form action={mailLoginAction} className="stagger-in space-y-4">
         {error ? <Notice tone="red">{error}</Notice> : null}
+        {adding ? <input type="hidden" name="add" value="1" /> : null}
         <div className="space-y-1.5">
           <label htmlFor="email" className="text-sm font-medium text-zinc-700">
             Email address
@@ -58,7 +63,7 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
             type="email"
             autoComplete="username"
             required
-            defaultValue={one(params.email).slice(0, 200)}
+            defaultValue={adding && !params.error ? "" : one(params.email).slice(0, 200)}
             placeholder={domain ? `name@${domain}` : "name@company.com"}
             className="block h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-zinc-900 focus:ring-1 focus:ring-zinc-900"
           />
@@ -82,6 +87,13 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
         </label>
         <PendingButton className={`${buttonClass("primary")} h-11 w-full`} label="Sign in" pendingLabel="Signing in…" />
       </form>
+      {adding ? (
+        <p className="mt-4 text-center text-sm">
+          <a href={`${base}/INBOX`} className="font-medium text-zinc-900 underline-offset-2 hover:underline">
+            Back to your inbox
+          </a>
+        </p>
+      ) : null}
       <p className="mt-5 text-center text-xs leading-5 text-zinc-500">
         Forgot your password? Contact IT support to reset your password.
       </p>
