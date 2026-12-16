@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { siteCompany } from "@/lib/services/website";
+import { OFFICE } from "../contact-info";
 import { EnquiryForm } from "../enquiry-form";
 import { SectionTitle } from "../ui";
 
@@ -48,7 +49,21 @@ async function Office() {
         <dd className="mt-1.5 text-[15px] text-[#1c1a17]">
           {c.legalName}
           <br />
-          {c.address ?? "Dubai, UAE"}
+          {OFFICE.address[0]}
+          <br />
+          {OFFICE.address[1]}
+          <br />
+          <a href={OFFICE.mapHref} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-[#9a7b4f] underline underline-offset-4 hover:text-[#1c1a17]">
+            Open in Google Maps
+          </a>
+        </dd>
+      </div>
+      <div>
+        <dt className="text-[11px] tracking-[0.2em] text-[#8a8173] uppercase">Phone</dt>
+        <dd className="mt-1.5">
+          <a href={OFFICE.phoneHref} className="text-[15px] text-[#1c1a17] underline decoration-[#c9b38a] underline-offset-4 hover:text-[#9a7b4f]">
+            {OFFICE.phone}
+          </a>
         </dd>
       </div>
       {wa ? (

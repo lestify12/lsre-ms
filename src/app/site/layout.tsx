@@ -6,6 +6,7 @@ import "../globals.css";
 import { connection } from "next/server";
 import { siteCompany } from "@/lib/services/website";
 import { MobileNav } from "./mobile-nav";
+import { OFFICE } from "./contact-info";
 import { NAV } from "./nav";
 import { Wordmark } from "./ui";
 
@@ -70,7 +71,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             </div>
             <div>
               <p className="text-[11px] tracking-[0.2em] text-[#d9c7a3] uppercase">Office</p>
-              <Suspense fallback={<p className="mt-4 text-sm">Dubai, UAE</p>}>
+              <Suspense fallback={<p className="mt-4 text-sm">{OFFICE.address.join(", ")}</p>}>
                 <FooterCompany />
               </Suspense>
             </div>
@@ -90,9 +91,18 @@ async function FooterCompany() {
   return (
     <div className="mt-4 space-y-1.5 text-sm">
       <p className="text-white">{c.legalName}</p>
-      {c.address ? <p>{c.address}</p> : <p>Dubai, UAE</p>}
-      {c.orn ? <p>RERA ORN {c.orn}</p> : null}
+      <p>
+        {OFFICE.address[0]}
+        <br />
+        {OFFICE.address[1]}
+      </p>
+      <p>
+        <a href={OFFICE.phoneHref} className="hover:text-white">
+          {OFFICE.phone}
+        </a>
+      </p>
       {c.whatsapp ? <p>WhatsApp {c.whatsapp}</p> : null}
+      {c.orn ? <p>RERA ORN {c.orn}</p> : null}
     </div>
   );
 }
