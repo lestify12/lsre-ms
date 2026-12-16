@@ -61,7 +61,8 @@ const clockTime = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric"
 
 /** Inside a compose window: how the window hears about the email, and how it can close it (saving to Drafts). */
 export type ComposeWindowLink = {
-  onDone: (how: "sent" | "closed" | "discarded", detail?: { saved: boolean }) => void;
+  /** closed: the window goes at once; `saving` settles when the copy is in Drafts (true) or couldn't be saved (false). */
+  onDone: (how: "sent" | "closed" | "discarded", detail?: { saving: Promise<boolean> | null }) => void;
   onSubject: (subject: string) => void;
   /** The form hands over how to close it: saves to Drafts, and says whether it could (not while it is being sent). */
   register: (close: () => Promise<boolean>) => void;
@@ -107,14 +108,15 @@ export function ComposeForm({
   const total = kept.reduce((s, f) => s + f.size, 0) + uploads.filter((u) => u.status !== "error").reduce((s, u) => s + u.size, 0);
   const busy = uploads.some((u) => u.status === "uploading");
 
-  function payload(): ComposePayload {
+  /** html: the text taken before the window closed (the editor is gone by the time a waiting save runs). */
+  function payload(html?: string): ComposePayload {
     const v = live.current;
     return {
       to: v.to,
       cc: v.cc,
       bcc: v.bcc,
       subject: v.subject,
-      html: editor.current?.innerHTML ?? "",
+      html: html ?? editor.current?.innerHTML ?? "",
       inReplyTo: defaults.inReplyTo,
       references: defaults.references,
       answered: defaults.answered,
@@ -125,11 +127,11 @@ export function ComposeForm({
   }
 
   /** Saves what changed; true when a copy is in Drafts. */
-  async function saveNow(): Promise<boolean> {
+  async function saveNow(html?: string): Promise<boolean> {
     if (saving.current) await saving.current;
     if (!dirty.current) return Boolean(draft.current.uid);
     dirty.current = false;
-    const p = payload();
+    const p = payload(html);
     if (p.html.length > TEXT_LIMIT) return false;
     const run = (async () => {
       setSaved("Saving…");
@@ -243,9 +245,14 @@ export function ComposeForm({
 
   async function close() {
     if (timer.current) clearTimeout(timer.current);
-    const saved = await saveNow();
-    if (win) win.onDone("closed", { saved });
-    else router.push(cancelHref);
+    if (win) {
+      // The window closes at once; the save to Drafts carries on behind it.
+      const unsaved = dirty.current || Boolean(saving.current);
+      win.onDone("closed", { saving: unsaved ? saveNow(editor.current?.innerHTML ?? "") : null });
+      return;
+    }
+    await saveNow();
+    router.push(cancelHref);
   }
 
   // The window's own × (and a third window pushing this one out) saves to Drafts through this.

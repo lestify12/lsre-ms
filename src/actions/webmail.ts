@@ -12,7 +12,6 @@ import {
   emptyFolder,
   FolderNameError,
   getMessageFiles,
-  listFolders,
   MailAuthError,
   renameFolder,
   saveDraft,
@@ -132,8 +131,9 @@ export type ComposePayload = {
 
 async function outgoing(session: MailSession, p: ComposePayload) {
   const s = (v: unknown, max: number) => String(v ?? "").slice(0, max);
-  const carried = p.source ? await getMessageFiles(session, s(p.source.folder, 500), Number(p.source.uid)) : [];
   const keep = new Set((p.source?.keep ?? []).map(Number));
+  // Only read the earlier copy when it has files to carry over.
+  const carried = p.source && keep.size ? await getMessageFiles(session, s(p.source.folder, 500), Number(p.source.uid)) : [];
   const kept = carried.filter((_f, i) => keep.has(i));
   const uploaded = await loadMailUploads(session.email, (p.uploads ?? []).map(String));
   const total = [...kept, ...uploaded].reduce((sum, f) => sum + f.content.length, 0);
@@ -164,10 +164,10 @@ export async function saveDraftAction(p: ComposePayload): Promise<DraftResult> {
   if (!session) return { ok: false, error: "expired" };
   try {
     const mail = await outgoing(session, p);
-    const uid = await saveDraft(session, mail);
+    const { uid, folder } = await saveDraft(session, mail);
     await removeMailUploads(session.email, p.uploads ?? []);
-    const folder = (await listFolders(session)).find((f) => f.role === "drafts")?.path ?? null;
-    const files = uid && folder ? (await getMessageFiles(session, folder, uid)).map((f, index) => ({ index, filename: f.filename, size: f.content.length })) : [];
+    // The new copy holds exactly the files just sent, in this order: no need to read it back.
+    const files = uid && folder ? mail.attachments.map((f, index) => ({ index, filename: f.filename, size: f.content.length })) : [];
     return { ok: true, uid, files, folder };
   } catch (err) {
     if (err instanceof MailAuthError) return { ok: false, error: "expired" };

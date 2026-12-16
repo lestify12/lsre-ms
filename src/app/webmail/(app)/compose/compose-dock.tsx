@@ -151,9 +151,14 @@ export function ComposeDock({ children }: { children: ReactNode }) {
             onDone={(how, detail) => {
               remove(w.id);
               if (how === "sent") say("Your email was sent.");
-              else if (how === "closed" && detail?.saved) say("Saved to Drafts.");
               else if (how === "discarded") say("Draft discarded.");
-              if (how !== "closed" || detail?.saved) changed();
+              if (how !== "closed") return changed();
+              if (!detail?.saving) return;
+              say("Saving to Drafts…");
+              void detail.saving.then(
+                (ok) => (say(ok ? "Saved to Drafts." : "The draft couldn't be saved."), ok && changed()),
+                () => say("The draft couldn't be saved."),
+              );
             }}
           />
         ))}
@@ -187,7 +192,7 @@ function ComposeWindow({
 
   async function close() {
     if (closer.current) await closer.current();
-    else onDone("closed", { saved: false });
+    else onDone("closed", { saving: null });
   }
 
   const iconBtn = "grid size-8 place-items-center rounded-md text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900";

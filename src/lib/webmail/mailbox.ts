@@ -122,9 +122,11 @@ export async function listFolders(session: MailSession): Promise<Folder[]> {
   return withImap(session, folderList);
 }
 
+/** One special folder's path. A plain LIST (no message counts), so it stays quick on big mailboxes. */
 async function folderFor(client: ImapFlow, role: Exclude<FolderRole, null>): Promise<string | null> {
   if (role === "inbox") return "INBOX";
-  return (await folderList(client)).find((f) => f.role === role)?.path ?? null;
+  const boxes = await client.list();
+  return boxes.find((b) => !b.flags?.has("\\Noselect") && !b.flags?.has("\\NonExistent") && roleOf(b) === role)?.path ?? null;
 }
 
 // ---- Message lists -----------------------------------------------------------------------------------------
@@ -731,9 +733,9 @@ async function compile(message: ReturnType<typeof composeMessage>, extra: Record
   );
 }
 
-async function removeDraft(client: ImapFlow, uid: number | null | undefined) {
+async function removeDraft(client: ImapFlow, uid: number | null | undefined, known?: string | null) {
   if (!uid) return;
-  const drafts = await folderFor(client, "drafts");
+  const drafts = known ?? (await folderFor(client, "drafts"));
   if (!drafts) return;
   const lock = await client.getMailboxLock(drafts);
   try {
@@ -779,16 +781,17 @@ export async function sendMessage(session: MailSession, mail: Outgoing): Promise
  * Saves the email being written into Drafts, replacing the previous copy. Returns the new copy's number, so the
  * next save (or sending) can replace it.
  */
-export async function saveDraft(session: MailSession, mail: Omit<Outgoing, "answered">): Promise<number | null> {
+export async function saveDraft(session: MailSession, mail: Omit<Outgoing, "answered">): Promise<{ uid: number | null; folder: string | null }> {
   const message = composeMessage(session, mail);
   const raw = await compile(message, { keepBcc: true });
+  // One connection: find Drafts, add the new copy, remove the old one.
   return withImap(session, async (client) => {
     const drafts = await folderFor(client, "drafts");
-    if (!drafts) return null;
+    if (!drafts) return { uid: null, folder: null };
     const res = await client.append(drafts, raw, ["\\Draft", "\\Seen"]);
     const uid = res && res.uid ? res.uid : null;
-    if (mail.draftUid && mail.draftUid !== uid) await removeDraft(client, mail.draftUid);
-    return uid;
+    if (mail.draftUid && mail.draftUid !== uid) await removeDraft(client, mail.draftUid, drafts);
+    return { uid, folder: drafts };
   });
 }
 
