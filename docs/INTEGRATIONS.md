@@ -64,14 +64,17 @@ own, so one bad row does not stop the rest; the result lists created, reused, du
 
 ## WhatsApp
 
-Log-only in the CRM (the Marketing Center's WhatsApp inbox is separate and simulated, see above). Contact and lead pages have a WhatsApp button that opens the chat on the agent's phone
-(`wa.me`) and a form to log a short summary of the conversation. There is no WhatsApp Business API connection,
-so messages are not sent or stored automatically.
+Two ways, side by side:
+
+- **Company WhatsApp number (connected, WhatsApp Cloud API):** see "Social media leads funnel" below. Agents
+  chat with their clients from the CRM (**WhatsApp** in the menu, or **WhatsApp chat** on a lead).
+- **Agent's own phone (log only):** contact and lead pages still have a WhatsApp button that opens `wa.me`
+  on the agent's phone, with a form to log a short summary.
 
 ## Meta lead ads (connected)
 
 Facebook and Instagram lead forms feed the CRM **Leads** pipeline directly. An admin sets it up in
-**Administration → Meta lead ads** (`/admin/meta`, permission `manageSettings`), with no environment variables:
+**Administration → Meta & WhatsApp** (`/admin/meta`, permission `manageSettings`), with no environment variables:
 
 1. Create a Meta app once (type Business) and paste its App ID and App secret into the screen. The screen lists
    the steps and gives the values to paste into Meta: the redirect address (`/api/meta/callback`), the
@@ -90,7 +93,35 @@ Meta may require Business Verification, and Advanced Access for `leads_retrieval
 `pages_manage_metadata`, before Pages outside the app's own business can be connected. `META_GRAPH_URL` and
 `META_DIALOG_URL` exist only for tests (a fake Graph server); leave them unset.
 
-This is the one exception to the Marketing Center rule below: only lead ads use a real Meta connection.
+## Social media leads funnel (connected)
+
+Set up on the same screen, **Administration → Meta & WhatsApp**:
+
+1. **Messenger and Instagram DMs.** Connecting a Page also asks for `pages_messaging`, `instagram_basic` and
+   `instagram_manage_messages` and subscribes the Page to `messages` (and finds its linked Instagram
+   account). In the Meta app's Webhooks, the **Instagram** object with field `messages` must also be on.
+   A first message is answered automatically, asking for the person's WhatsApp number, with a one-tap
+   `wa.me` link to the company number carrying a reference (`ref ABC123`). When they send a number, or
+   write to the WhatsApp number through the link, the CRM creates the lead (source Facebook or Instagram,
+   the DM text as the enquiry). The texts can be changed, and the automatic reply turned off.
+2. **Sales Director.** Chosen on the screen (any user who may assign leads). Every new social lead (lead
+   forms, DMs, WhatsApp) is given to them, marked `awaiting_director`, and listed under **To assign**; they
+   choose the agent. Such leads are not taken back to the pool by the stale-lead job. Without a Sales
+   Director, form leads follow the form's team and the others go to the lead pool.
+3. **Company WhatsApp number (Cloud API).** The admin pastes the Phone number ID, the WhatsApp Business
+   Account ID and a permanent system user token (`whatsapp_business_messaging`,
+   `whatsapp_business_management`); the CRM checks them with Meta, subscribes the app to the account, and
+   stores the token encrypted. The webhook is the same address (object `whatsapp_business_account`, field
+   `messages`). A message from a number the CRM does not know creates a WhatsApp lead for the Sales
+   Director; from a known client it joins their open lead and notifies its agent (`message_received`).
+4. **Agent chat.** Agents see only chats of their own leads (sales managers their team's, the Sales
+   Director and management all), and only the lead's agent (or the Director / management) writes. Meta's
+   rule is enforced: an approved template can start a chat at any time; free text only within 24 hours of
+   the client's last message. Delivery and read receipts update the messages. Sending counts as activity
+   on the lead (a new lead becomes Contacted).
+
+Lead ads, DMs and the company WhatsApp number are the only real Meta connections; the rest of the
+Marketing Center (below) stays simulated.
 
 ## Meta (Marketing Center)
 
@@ -114,7 +145,7 @@ per integration, also shown in **Marketing settings**:
 | Instagram Graph API (publishing) | `META_APP_ID`, `META_APP_SECRET`, `INSTAGRAM_BUSINESS_ACCOUNT_ID`, `META_PAGE_ACCESS_TOKEN` |
 | Instagram Messaging | the above plus `META_WEBHOOK_VERIFY_TOKEN` |
 | Facebook Graph API (Page posts, Messenger) | `META_APP_ID`, `META_APP_SECRET`, `FACEBOOK_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` |
-| Facebook Lead Ads | none: set up in **Administration → Meta lead ads** (see above) |
+| Facebook Lead Ads, Messenger / Instagram DMs, WhatsApp Cloud API | none: set up in **Administration → Meta & WhatsApp** (see above) |
 | WhatsApp Business Cloud API | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_ACCESS_TOKEN`, `META_WEBHOOK_VERIFY_TOKEN` |
 | Meta Marketing API (Ads Manager) | `META_APP_ID`, `META_APP_SECRET`, `META_AD_ACCOUNT_ID`, `META_MARKETING_ACCESS_TOKEN` |
 

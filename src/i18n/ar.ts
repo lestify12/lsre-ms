@@ -1,6 +1,7 @@
 import type { Messages } from "./en";
 import { marketingAr } from "./marketing.ar";
 import { metaAr } from "./meta.ar";
+import { socialAr } from "./social.ar";
 
 export const ar: Messages = {
   app: {
@@ -236,6 +237,8 @@ export const ar: Messages = {
       dubizzle: "دوبيزل",
       website: "الموقع الإلكتروني",
       meta_ads: "إعلانات ميتا",
+      facebook: "فيسبوك",
+      instagram: "إنستغرام",
       google_ads: "إعلانات جوجل",
       whatsapp: "واتساب",
       walk_in: "زيارة مباشرة",
@@ -1192,6 +1195,7 @@ export const ar: Messages = {
     pushNotConfigured: "إشعارات الهاتف غير مُعدّة على الخادم بعد (مفاتيح VAPID). إشعارات البريد والتطبيق تعمل.",
     kinds: {
       lead_assigned: "عميل محتمل جديد مُسند إليك",
+      message_received: "رسالة واتساب جديدة",
       task_due: "مهمة مستحقة",
       approval_waiting: "موافقة بانتظارك",
       approval_decided: "تم البت في طلبك",
@@ -1201,6 +1205,7 @@ export const ar: Messages = {
     },
     kindHints: {
       lead_assigned: "عند إسناد عميل محتمل إليك، تلقائيًا أو من المدير.",
+      message_received: "عندما يكتب عميل إلى واتساب الشركة بخصوص أحد عملائك المحتملين.",
       task_due: "قبل 15 دقيقة من موعد المهمة.",
       approval_waiting: "خصم أو توزيع عمولة أو نقل أو دفعة أو تصدير يحتاج قرارك.",
       approval_decided: "وافق أحدهم على طلبك أو رفضه.",
@@ -1212,6 +1217,7 @@ export const ar: Messages = {
   notify: {
     emailFooter: "تصلك هذه الرسالة بحسب إعدادات الإشعارات لديك: {settings}",
     lead_assigned: { title: "عميل محتمل جديد: {name}", body: "{source}", bodyEnquiry: "{source} · {enquiry}" },
+    message_received: { title: "واتساب: {name}", body: "{preview}" },
     task_due: { title: "مستحقة {time}: {subject}", body: "{name}" },
     approval_waiting: { title: "مطلوب موافقة: {summary}", body: "طلبها {by}" },
     approval_decided: {
@@ -1281,4 +1287,5 @@ export const ar: Messages = {
   },
   marketing: marketingAr,
   meta: metaAr,
+  social: socialAr,
 };

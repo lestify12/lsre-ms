@@ -14,7 +14,7 @@ import { nextAgentInTeam, setLeadOwner } from "./leads";
  */
 
 export const LEAD_SOURCES = [
-  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "google_ads", "whatsapp",
+  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "facebook", "instagram", "google_ads", "whatsapp",
   "walk_in", "referral", "developer_event", "existing_client", "other",
 ] as const satisfies readonly LeadSource[];
 export const LEAD_TYPES = ["secondary_buyer", "secondary_seller", "offplan_buyer", "investor"] as const satisfies readonly LeadType[];
@@ -33,7 +33,8 @@ export type IntakeRow = {
   message?: string;
 };
 
-export type Routing = { teamId: string | null; mode: "auto" | "pool" };
+/** directorId: the lead goes to this person (the Sales Director) to hand to an agent, unless it names one of our listings. */
+export type Routing = { teamId: string | null; mode: "auto" | "pool"; directorId?: string | null };
 
 export type IntakeResult = { status: "created"; leadId: string; contactReused: boolean } | { status: "duplicate" };
 
@@ -82,6 +83,15 @@ export async function intakeLead(trx: Trx, actor: CurrentUser | null, row: Intak
       teamId = listing.teamId;
     }
   }
+  let toDirector = false;
+  if (!ownerId && routing.directorId) {
+    const director = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", routing.directorId).where("isActive", "=", true).executeTakeFirst();
+    if (director) {
+      ownerId = director.id;
+      teamId = director.teamId ?? teamId;
+      toDirector = true;
+    }
+  }
   if (!ownerId && routing.mode === "auto" && teamId) ownerId = await nextAgentInTeam(trx, teamId);
 
   const lead = await trx
@@ -102,7 +112,8 @@ export async function intakeLead(trx: Trx, actor: CurrentUser | null, row: Intak
     })
     .returning("id")
     .executeTakeFirstOrThrow();
-  await setLeadOwner(trx, actor, lead.id, null, ownerId, ownerId ? (row.listingReference ? "listing_agent" : "round_robin") : "pool");
+  await setLeadOwner(trx, actor, lead.id, null, ownerId, toDirector ? "sales_director" : ownerId ? (row.listingReference ? "listing_agent" : "round_robin") : "pool");
+  if (toDirector) await trx.updateTable("leads").set({ awaitingDirector: true }).where("id", "=", lead.id).execute();
   await audit(trx, actor, "insert", "lead", lead.id, { new: { contactId, source: row.source, reference: row.reference, ownerId, via: "lead_intake" } });
   return { status: "created", leadId: lead.id, contactReused: matches.length > 0 };
 }

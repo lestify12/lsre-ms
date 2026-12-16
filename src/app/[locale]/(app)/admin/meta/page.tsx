@@ -1,13 +1,17 @@
 import Link from "next/link";
+import { removeWhatsAppAction, saveFunnelSettingsAction, saveWhatsAppAction } from "@/actions/social";
 import { disconnectPageAction, refreshFormsAction, retryMetaLeadAction, saveMetaAppAction, setPageLeadsAction, updateMetaFormAction } from "@/actions/meta";
 import { FormDrawer } from "@/components/drawer";
-import { ActionForm, CheckboxField, SelectField, TextField } from "@/components/form";
+import { ActionForm, CheckboxField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { Alert, Badge, buttonClass, Card, Empty, NoAccess, PageHeader, Table, Td, Th, type Tone } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
 import { requirePermission } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { LEAD_TYPES } from "@/lib/services/lead-intake";
+import { can } from "@/lib/auth/permissions";
+import { listUsers } from "@/lib/services/admin";
 import { metaOverview } from "@/lib/services/meta-leads";
+import { funnelSettings, recentDms, waTemplates } from "@/lib/services/social-funnel";
 import { listTeams } from "@/lib/services/users";
 import { appBaseUrl } from "@/lib/tokens";
 import { CopyValue } from "./copy-value";
@@ -19,7 +23,19 @@ export default async function MetaLeadsPage({ searchParams }: { searchParams: Pr
   const t = m.meta;
   const user = await requirePermission("manageSettings");
   if (!user) return <NoAccess message={m.common.noAccess} />;
-  const [sp, data, teams, base] = await Promise.all([searchParams, metaOverview(), listTeams(), appBaseUrl()]);
+  const s = m.social;
+  const [sp, data, teams, base, funnel, dms, users] = await Promise.all([
+    searchParams,
+    metaOverview(),
+    listTeams(),
+    appBaseUrl(),
+    funnelSettings(),
+    recentDms(),
+    listUsers(),
+  ]);
+  const templates = funnel.wa.hasToken ? await waTemplates().catch(() => null) : [];
+  const directors = users.filter((u) => u.isActive && can(u, "assignLeads")).map((u) => ({ value: u.id, label: u.fullName }));
+  const directorName = directors.find((d) => d.value === funnel.salesDirectorId)?.label;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const connected = one(sp.connected);
   const error = one(sp.error);
@@ -50,6 +66,7 @@ export default async function MetaLeadsPage({ searchParams }: { searchParams: Pr
                   <li key={step}>{step}</li>
                 ))}
               </ol>
+              <p className="-mt-2 mb-5 text-sm text-zinc-600">{s.igGuide}</p>
               <div className="mb-6 space-y-3 rounded-lg border border-zinc-200 p-3">
                 <CopyValue label={t.redirectUri} value={`${base}/api/meta/callback`} copy={t.copy} copied={t.copied} />
                 <CopyValue label={t.webhookUrl} value={`${base}/api/meta/webhook`} copy={t.copy} copied={t.copied} />
@@ -120,7 +137,11 @@ export default async function MetaLeadsPage({ searchParams }: { searchParams: Pr
                       {p.lastError ? <div className="mt-1 text-xs font-normal text-red-700">{p.lastError}</div> : null}
                     </Td>
                     <Td>
-                      <Badge tone={p.subscribed ? "green" : "gray"}>{p.subscribed ? t.leadsOn : t.leadsOff}</Badge>
+                      <div className="flex flex-wrap gap-1">
+                        <Badge tone={p.subscribed ? "green" : "gray"}>{p.subscribed ? t.leadsOn : t.leadsOff}</Badge>
+                        {p.subscribed ? <Badge tone={p.messagesOn ? "green" : "gray"}>{p.messagesOn ? s.messagesOn : s.messagesOff}</Badge> : null}
+                      </div>
+                      {p.instagramUsername ? <div className="mt-1 text-xs text-zinc-500">Instagram @{p.instagramUsername}</div> : null}
                     </Td>
                     <Td>{p.forms.length}</Td>
                     <Td>
@@ -144,10 +165,11 @@ export default async function MetaLeadsPage({ searchParams }: { searchParams: Pr
           )}
         </Card>
 
-        {data.pages.length ? (
-          <Card title={t.step3}>
+        <Card title={t.step3}>
             <p className="mb-4 text-sm text-zinc-600">{t.step3Help}</p>
-            {forms.length === 0 ? (
+            {data.pages.length === 0 ? (
+              <Empty>{t.noPages}</Empty>
+            ) : forms.length === 0 ? (
               <Empty>{t.noForms}</Empty>
             ) : (
               <Table>
@@ -189,7 +211,126 @@ export default async function MetaLeadsPage({ searchParams }: { searchParams: Pr
               </Table>
             )}
           </Card>
-        ) : null}
+
+        <Card
+          title={s.funnelTitle}
+          actions={
+            <FormDrawer label={s.editFunnel} title={s.funnelTitle} description={s.funnelHelp} size="lg">
+              <ActionForm action={saveFunnelSettingsAction} submitLabel={m.common.save}>
+                <SelectField name="salesDirectorId" label={s.salesDirector} placeholder={s.noDirector} defaultValue={funnel.salesDirectorId ?? ""} options={directors} />
+                <CheckboxField name="dmAutoReply" label={s.dmAutoReply} defaultChecked={funnel.dmAutoReply} />
+                <TextAreaField name="dmAskText" label={s.dmAskText} hint={s.dmAskHint} rows={5} defaultValue={funnel.dmAskText} />
+                <TextAreaField name="dmThanksText" label={s.dmThanksText} rows={2} defaultValue={funnel.dmThanksText} />
+              </ActionForm>
+            </FormDrawer>
+          }
+        >
+          <p className="mb-4 text-sm text-zinc-600">{s.funnelHelp}</p>
+          <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div>
+              <div className="text-xs font-medium text-zinc-500">{s.salesDirector}</div>
+              <div className="mt-1 text-sm text-zinc-900">{directorName ?? s.noDirector}</div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-zinc-500">Messenger · Instagram</div>
+              <div className="mt-1">
+                <Badge tone={funnel.dmAutoReply ? "green" : "gray"}>{funnel.dmAutoReply ? s.autoReplyOn : s.autoReplyOff}</Badge>
+              </div>
+            </div>
+          </div>
+          <h3 className="mb-2 text-sm font-semibold text-zinc-900">{s.recentDms}</h3>
+          {dms.length === 0 ? (
+            <Empty>{s.noDms}</Empty>
+          ) : (
+            <Table>
+              <thead>
+                <tr>
+                  <Th>{t.received}</Th>
+                  <Th>{t.name}</Th>
+                  <Th>{s.source}</Th>
+                  <Th>{t.status}</Th>
+                  <Th />
+                </tr>
+              </thead>
+              <tbody>
+                {dms.map((d) => (
+                  <tr key={`${d.platform}:${d.senderId}`}>
+                    <Td>{formatDateTime(d.updatedAt, locale)}</Td>
+                    <Td className="font-medium text-zinc-900">{d.name ?? "—"}</Td>
+                    <Td>{m.enums.leadSource[d.platform as "facebook" | "instagram"] ?? d.platform}</Td>
+                    <Td>
+                      {d.leadId ? <Badge tone="green">{s.gotPhone}</Badge> : d.askedAt ? <Badge tone="blue">{s.asked}</Badge> : <Badge>—</Badge>}
+                      {d.lastError ? <div className="mt-1 text-xs text-red-700">{d.lastError}</div> : null}
+                    </Td>
+                    <Td className="text-end">
+                      {d.leadId ? (
+                        <Link href={`/${locale}/leads/${d.leadId}`} className="text-sm font-medium text-brand-700 hover:underline">
+                          {t.openLead}
+                        </Link>
+                      ) : null}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          )}
+        </Card>
+
+        <Card
+          title={s.waTitle}
+          actions={
+            <div className="flex gap-2">
+              {funnel.wa.phoneNumberId ? (
+                <ActionForm action={removeWhatsAppAction} inline submitLabel={s.waRemove} submitVariant="ghost" confirm={s.waRemoveConfirm} />
+              ) : null}
+              <FormDrawer label={funnel.wa.phoneNumberId ? s.waChange : s.waSetUp} variant={funnel.wa.phoneNumberId ? "secondary" : "primary"} title={s.waGuideTitle} size="lg">
+                <ol className="mb-5 list-decimal space-y-2 ps-5 text-sm text-zinc-700">
+                  {s.waGuide.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                <div className="mb-6 space-y-3 rounded-lg border border-zinc-200 p-3">
+                  <CopyValue label={t.webhookUrl} value={`${base}/api/meta/webhook`} copy={t.copy} copied={t.copied} />
+                  <CopyValue label={t.verifyToken} value={data.verifyToken} copy={t.copy} copied={t.copied} />
+                </div>
+                <ActionForm action={saveWhatsAppAction} submitLabel={m.common.save}>
+                  <TextField name="phoneNumberId" label={s.phoneNumberId} defaultValue={funnel.wa.phoneNumberId ?? ""} inputMode="numeric" autoComplete="off" dir="ltr" />
+                  <TextField name="businessId" label={s.businessId} defaultValue={funnel.wa.businessId ?? ""} inputMode="numeric" autoComplete="off" dir="ltr" />
+                  <TextField name="accessToken" label={s.accessToken} type="password" autoComplete="off" dir="ltr" hint={funnel.wa.hasToken ? s.accessTokenKeep : undefined} />
+                </ActionForm>
+              </FormDrawer>
+            </div>
+          }
+        >
+          <p className="mb-4 text-sm text-zinc-600">{s.waHelp}</p>
+          {funnel.wa.phoneNumberId ? (
+            <div className="space-y-4">
+              <div className="text-sm text-zinc-900">
+                <span dir="ltr" className="font-medium">{funnel.wa.displayPhone ?? funnel.wa.phoneNumberId}</span>
+                {funnel.wa.verifiedName ? <span className="ms-2 text-zinc-500">· {funnel.wa.verifiedName}</span> : null}
+              </div>
+              <div>
+                <div className="mb-1 text-xs font-medium text-zinc-500">{s.templates}</div>
+                {templates === null ? (
+                  <p className="text-sm text-red-700">{t.errors.meta}</p>
+                ) : templates.length === 0 ? (
+                  <p className="text-sm text-zinc-500">{s.noTemplates}</p>
+                ) : (
+                  <ul className="space-y-1 text-sm text-zinc-700">
+                    {templates.map((tp) => (
+                      <li key={`${tp.name}:${tp.language}`}>
+                        <span dir="ltr" className="font-mono text-xs">{tp.name}</span> <span className="text-zinc-400">({tp.language})</span>
+                        <span className="ms-2 text-zinc-500">{tp.body.slice(0, 120)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          ) : (
+            <Empty>{s.waNotSet}</Empty>
+          )}
+        </Card>
 
         <Card
           title={t.recent}

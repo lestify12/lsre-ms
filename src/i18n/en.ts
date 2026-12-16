@@ -35,6 +35,7 @@ import type {
 import type { ErrorCode } from "@/lib/errors";
 import { marketingEn } from "./marketing.en";
 import { metaEn } from "./meta.en";
+import { socialEn } from "./social.en";
 
 export const en = {
   app: {
@@ -270,6 +271,8 @@ export const en = {
       dubizzle: "Dubizzle",
       website: "Website",
       meta_ads: "Meta ads",
+      facebook: "Facebook",
+      instagram: "Instagram",
       google_ads: "Google ads",
       whatsapp: "WhatsApp",
       walk_in: "Walk-in",
@@ -1226,6 +1229,7 @@ export const en = {
     pushNotConfigured: "Phone notifications aren't set up on the server yet (VAPID keys). Email and in-app notifications still work.",
     kinds: {
       lead_assigned: "New lead assigned to you",
+      message_received: "New WhatsApp message",
       task_due: "Task due",
       approval_waiting: "Approval waiting for you",
       approval_decided: "Your request was decided",
@@ -1235,6 +1239,7 @@ export const en = {
     } satisfies Record<NotificationKind, string>,
     kindHints: {
       lead_assigned: "When a lead is given to you, by routing or by a manager.",
+      message_received: "A client wrote to the company WhatsApp about one of your leads.",
       task_due: "15 minutes before a task's due time.",
       approval_waiting: "A discount, split, reassignment, payout or export needs your decision.",
       approval_decided: "Someone approved or rejected what you asked for.",
@@ -1247,6 +1252,7 @@ export const en = {
     emailFooter: "You get this email because of your notification settings: {settings}",
     lead_assigned: { title: "New lead: {name}", body: "{source}", bodyEnquiry: "{source} · {enquiry}" },
     task_due: { title: "Due at {time}: {subject}", body: "{name}" },
+    message_received: { title: "WhatsApp: {name}", body: "{preview}" },
     approval_waiting: { title: "Approval needed: {summary}", body: "Requested by {by}" },
     approval_decided: {
       titleApproved: "Approved: {summary}",
@@ -1315,6 +1321,7 @@ export const en = {
   },
   marketing: marketingEn,
   meta: metaEn,
+  social: socialEn,
 };
 
 export type Messages = typeof en;

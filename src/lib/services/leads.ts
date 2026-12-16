@@ -184,8 +184,8 @@ export async function setLeadOwner(
     .updateTable("leads")
     .set(
       toUserId
-        ? { ownerUserId: toUserId, assignedAt: now, lastActivityAt: null, status: sql`case when status = 'in_pool' then 'new'::lead_status else status end` }
-        : { ownerUserId: null, status: "in_pool" },
+        ? { ownerUserId: toUserId, assignedAt: now, lastActivityAt: null, awaitingDirector: false, status: sql`case when status = 'in_pool' then 'new'::lead_status else status end` }
+        : { ownerUserId: null, awaitingDirector: false, status: "in_pool" },
     )
     .where("id", "=", leadId)
     .execute();
@@ -390,6 +390,7 @@ export async function reclaimStaleLeads(now = new Date()): Promise<number> {
     .selectFrom("leads")
     .select(["id", "status", "ownerUserId", "lastActivityAt", "assignedAt", "createdAt"])
     .where("ownerUserId", "is not", null)
+    .where("awaitingDirector", "=", false)
     .where("status", "in", OPEN_LEAD_STATUSES)
     .execute();
   const stale = candidates.filter((l) => isStale(l, now, daysNew, daysActive));

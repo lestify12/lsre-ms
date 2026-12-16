@@ -29,7 +29,7 @@ import {
 const propertyTypes = ["apartment", "villa", "townhouse", "penthouse", "duplex", "plot", "office", "retail", "warehouse", "other"] as const;
 const leadTypes = ["secondary_buyer", "secondary_seller", "offplan_buyer", "investor"] as const;
 const sources = [
-  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "google_ads",
+  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "facebook", "instagram", "google_ads",
   "whatsapp", "walk_in", "referral", "developer_event", "existing_client", "other",
 ] as const;
 const statuses = ["new", "contacted", "qualified", "viewing", "negotiating", "converted", "lost"] as const;

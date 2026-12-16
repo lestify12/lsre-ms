@@ -79,7 +79,7 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type KycStatus = "approved" | "expired" | "pending" | "rejected";
 
-export type LeadSource = "bayut" | "developer_event" | "dubizzle" | "existing_client" | "google_ads" | "meta_ads" | "other" | "property_finder" | "referral" | "walk_in" | "website" | "whatsapp";
+export type LeadSource = "bayut" | "developer_event" | "dubizzle" | "existing_client" | "facebook" | "google_ads" | "instagram" | "meta_ads" | "other" | "property_finder" | "referral" | "walk_in" | "website" | "whatsapp";
 
 export type LeadStatus = "contacted" | "converted" | "in_pool" | "lost" | "negotiating" | "new" | "qualified" | "viewing";
 
@@ -101,7 +101,7 @@ export type MessageDirection = "inbound" | "outbound";
 
 export type MilestoneTrigger = "construction_percent" | "fixed_date" | "months_after_booking" | "months_after_handover" | "on_booking" | "on_handover";
 
-export type NotificationKind = "approval_decided" | "approval_waiting" | "id_expiring" | "lead_assigned" | "payment_overdue" | "permit_expiring" | "task_due";
+export type NotificationKind = "approval_decided" | "approval_waiting" | "id_expiring" | "lead_assigned" | "message_received" | "payment_overdue" | "permit_expiring" | "task_due";
 
 export type Numeric = ColumnType<string, number | string, number | string>;
 
@@ -622,6 +622,7 @@ export interface LeadAssignments {
 
 export interface Leads {
   assignedAt: Timestamp | null;
+  awaitingDirector: Generated<boolean>;
   bedroomsMax: number | null;
   bedroomsMin: number | null;
   budgetMax: Numeric | null;
@@ -1191,7 +1192,10 @@ export interface MetaLeadEvents {
 export interface MetaPages {
   accessToken: string;
   connectedAt: Generated<Timestamp>;
+  instagramId: string | null;
+  instagramUsername: string | null;
   lastError: string | null;
+  messagesOn: Generated<boolean>;
   name: string;
   pageId: string;
   subscribed: Generated<boolean>;
@@ -1202,9 +1206,58 @@ export interface MetaSettings {
   appSecret: string | null;
   connectedAs: string | null;
   connectedBy: string | null;
+  dmAskText: string | null;
+  dmAutoReply: Generated<boolean>;
+  dmThanksText: string | null;
   id: Generated<boolean>;
+  salesDirectorId: string | null;
   updatedAt: Generated<Timestamp>;
   verifyToken: string;
+  waAccessToken: string | null;
+  waBusinessId: string | null;
+  waDisplayPhone: string | null;
+  waPhoneNumberId: string | null;
+  waVerifiedName: string | null;
+}
+
+export interface DmThreads {
+  createdAt: Generated<Timestamp>;
+  leadId: string | null;
+  lastError: string | null;
+  name: string | null;
+  pageId: string;
+  phone: string | null;
+  platform: string;
+  ref: string;
+  senderId: string;
+  askedAt: Timestamp | null;
+  transcript: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface WaConversations {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  lastInboundAt: Timestamp | null;
+  lastMessageAt: Timestamp | null;
+  lastPreview: string | null;
+  leadId: string | null;
+  phone: string;
+  profileName: string | null;
+  unread: Generated<number>;
+}
+
+export interface WaMessages {
+  body: string;
+  conversationId: string;
+  createdAt: Generated<Timestamp>;
+  direction: string;
+  error: string | null;
+  id: Generated<string>;
+  kind: Generated<string>;
+  sentBy: string | null;
+  status: string;
+  wamid: string | null;
 }
 
 export interface DB {
@@ -1286,6 +1339,9 @@ export interface DB {
   metaLeadEvents: MetaLeadEvents;
   metaPages: MetaPages;
   metaSettings: MetaSettings;
+  dmThreads: DmThreads;
+  waConversations: WaConversations;
+  waMessages: WaMessages;
   webmailPush: WebmailPush;
   webmailRecipients: WebmailRecipients;
   webmailSettings: WebmailSettings;

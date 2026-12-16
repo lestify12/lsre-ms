@@ -3,6 +3,7 @@ import { SavedToast } from "@/components/drawer";
 import { MobileTabs } from "@/components/mobile-tabs";
 import { ServiceWorker } from "@/components/service-worker";
 import { SidebarNav, TopBar, type NavItem } from "@/components/sidebar-nav";
+import { directorQueueNav, unreadChats } from "@/lib/services/social-funnel";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { getI18n } from "@/i18n/server";
@@ -44,11 +45,13 @@ async function Sidebar() {
   const user = await requireUser();
   const { locale, m } = await getI18n();
   const base = `/${locale}`;
-  const [toDecide, unread, socialUnread, marketingToDecide] = await Promise.all([
+  const [toDecide, unread, socialUnread, marketingToDecide, queue, waUnread] = await Promise.all([
     countToDecide(user),
     unreadCount(user.id),
     unreadConversations(user),
     countMarketingToDecide(user),
+    directorQueueNav(user),
+    can(user, "manageLeads") ? unreadChats(user) : 0,
   ]);
   const work = m.nav.workspace;
   const crm = m.nav.crm;
@@ -57,6 +60,8 @@ async function Sidebar() {
     { href: `${base}/today`, label: m.nav.today, icon: "today", section: work, show: can(user, "manageLeads") },
     { href: `${base}/notifications`, label: m.nav.notifications, icon: "bell", section: work, count: unread, show: true },
     { href: `${base}/leads`, label: m.nav.leads, icon: "leads", section: crm, show: can(user, "manageLeads") },
+    { href: `${base}/to-assign`, label: m.social.queueNav, icon: "hand", section: crm, count: queue.count, show: queue.visible },
+    { href: `${base}/whatsapp`, label: m.social.chatNav, icon: "whatsapp", section: crm, count: waUnread, show: can(user, "manageLeads") },
     { href: `${base}/contacts`, label: m.nav.contacts, icon: "contacts", section: crm, show: can(user, "manageContacts") },
     { href: `${base}/deals`, label: m.nav.deals, icon: "deals", section: crm, show: can(user, "manageDeals") || can(user, "manageCommissions") },
     { href: `${base}/listings`, label: m.nav.listings, icon: "listings", section: crm, show: true },

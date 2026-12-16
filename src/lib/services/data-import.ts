@@ -34,7 +34,7 @@ const optional = (v: string | undefined) => (v && v.trim() ? v.trim() : undefine
 
 const CONTACT_KINDS: ContactKind[] = ["individual", "company"];
 const LEAD_SOURCES: LeadSource[] = [
-  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "google_ads", "whatsapp", "walk_in", "referral", "developer_event", "existing_client", "other",
+  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "facebook", "instagram", "google_ads", "whatsapp", "walk_in", "referral", "developer_event", "existing_client", "other",
 ];
 const PROPERTY_TYPES: PropertyType[] = ["apartment", "villa", "townhouse", "penthouse", "duplex", "plot", "office", "retail", "warehouse", "other"];
 const TENURES: TenureType[] = ["freehold", "leasehold"];

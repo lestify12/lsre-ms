@@ -24,8 +24,11 @@ const VERSION = "v21.0";
 const graphBase = () => (process.env.META_GRAPH_URL ?? `https://graph.facebook.com/${VERSION}`).replace(/\/$/, "");
 const dialogBase = () => process.env.META_DIALOG_URL ?? `https://www.facebook.com/${VERSION}/dialog/oauth`;
 
-/** What the connection asks the admin to allow: list Pages, subscribe them to leads, read the leads. */
-export const META_SCOPES = ["pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "leads_retrieval", "business_management"];
+/** What the connection asks the admin to allow: list Pages, subscribe them, read lead forms, answer Messenger and Instagram DMs. */
+export const META_SCOPES = [
+  "pages_show_list", "pages_read_engagement", "pages_manage_metadata", "pages_manage_ads", "leads_retrieval", "business_management",
+  "pages_messaging", "instagram_basic", "instagram_manage_messages",
+];
 
 export class MetaApiError extends Error {}
 
@@ -36,18 +39,43 @@ function requireAdmin(user: CurrentUser) {
   if (!can(user, "manageSettings")) throw new DomainError("forbidden");
 }
 
-async function graph<T>(path: string, init: { method?: string; params?: Record<string, string>; token?: string } = {}): Promise<T> {
+export type GraphInit = {
+  method?: string;
+  params?: Record<string, string>;
+  /** Sent as a query parameter (Page and user tokens). */
+  token?: string;
+  /** Sent as an Authorization header (the WhatsApp system user token). */
+  bearer?: string;
+  json?: unknown;
+};
+
+/** One call to Meta's Graph API. Throws MetaApiError with Meta's own message when it refuses. */
+export async function metaGraph<T>(path: string, init: GraphInit = {}): Promise<T> {
+  return graph<T>(path, init);
+}
+
+async function graph<T>(path: string, init: GraphInit = {}): Promise<T> {
   const url = new URL(`${graphBase()}/${path.replace(/^\//, "")}`);
   for (const [k, v] of Object.entries(init.params ?? {})) url.searchParams.set(k, v);
-  if (init.token) {
-    url.searchParams.set("access_token", init.token);
+  const token = init.token ?? init.bearer;
+  if (init.token) url.searchParams.set("access_token", init.token);
+  if (token) {
     // Proves the call comes from the app's own server (needed when "Require app secret" is on).
     const app = await metaApp();
-    if (app) url.searchParams.set("appsecret_proof", createHmac("sha256", app.appSecret).update(init.token).digest("hex"));
+    if (app) url.searchParams.set("appsecret_proof", createHmac("sha256", app.appSecret).update(token).digest("hex"));
   }
+  const headers: Record<string, string> = {};
+  if (init.bearer) headers.Authorization = `Bearer ${init.bearer}`;
+  if (init.json !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;
   try {
-    res = await fetch(url, { method: init.method ?? "GET", signal: AbortSignal.timeout(15_000), cache: "no-store" });
+    res = await fetch(url, {
+      method: init.method ?? (init.json !== undefined ? "POST" : "GET"),
+      headers,
+      body: init.json === undefined ? undefined : JSON.stringify(init.json),
+      signal: AbortSignal.timeout(15_000),
+      cache: "no-store",
+    });
   } catch {
     throw new MetaApiError("Meta could not be reached. Try again in a minute.");
   }
@@ -58,7 +86,7 @@ async function graph<T>(path: string, init: { method?: string; params?: Record<s
 
 // ---- Settings ---------------------------------------------------------------------------------------------
 
-async function settingsRow() {
+export async function settingsRow() {
   const db = getDb();
   await db
     .insertInto("metaSettings")
@@ -96,7 +124,7 @@ export async function metaOverview() {
   const db = getDb();
   const s = await settingsRow();
   const [pages, forms, events, counts] = await Promise.all([
-    db.selectFrom("metaPages").select(["pageId", "name", "subscribed", "lastError", "connectedAt"]).orderBy("name").execute(),
+    db.selectFrom("metaPages").select(["pageId", "name", "subscribed", "messagesOn", "instagramUsername", "lastError", "connectedAt"]).orderBy("name").execute(),
     db
       .selectFrom("metaForms")
       .leftJoin("teams", "teams.id", "metaForms.teamId")
@@ -178,7 +206,7 @@ export async function completeMetaLogin(user: CurrentUser, code: string, redirec
   return { pages: accounts.data?.length ?? 0 };
 }
 
-async function pageToken(pageId: string): Promise<string> {
+export async function pageToken(pageId: string): Promise<string> {
   const row = await getDb().selectFrom("metaPages").select("accessToken").where("pageId", "=", pageId).executeTakeFirst();
   const token = row ? openSecret(row.accessToken, PURPOSE) : null;
   if (!token) throw new MetaApiError("This Page is not connected. Connect with Facebook again.");
@@ -191,9 +219,36 @@ export async function setPageLeads(user: CurrentUser, pageId: string, on: boolea
   const db = getDb();
   try {
     const token = await pageToken(pageId);
-    await graph(`${pageId}/subscribed_apps`, { method: on ? "POST" : "DELETE", params: on ? { subscribed_fields: "leadgen" } : {}, token });
-    await db.updateTable("metaPages").set({ subscribed: on, lastError: null }).where("pageId", "=", pageId).execute();
-    if (on) await refreshForms(user, pageId);
+    if (on) {
+      // Lead forms and messages; if messaging was not allowed, lead forms alone.
+      let messagesOn = true;
+      try {
+        await graph(`${pageId}/subscribed_apps`, { method: "POST", params: { subscribed_fields: "leadgen,messages" }, token });
+      } catch {
+        messagesOn = false;
+        await graph(`${pageId}/subscribed_apps`, { method: "POST", params: { subscribed_fields: "leadgen" }, token });
+      }
+      // The Instagram account linked to this Page: its DMs are answered with this Page's token.
+      const ig = await graph<{ instagram_business_account?: { id: string; username?: string } }>(pageId, {
+        params: { fields: "instagram_business_account{id,username}" },
+        token,
+      }).catch(() => ({ instagram_business_account: undefined }));
+      await db
+        .updateTable("metaPages")
+        .set({
+          subscribed: true,
+          messagesOn,
+          instagramId: ig.instagram_business_account?.id ?? null,
+          instagramUsername: ig.instagram_business_account?.username ?? null,
+          lastError: null,
+        })
+        .where("pageId", "=", pageId)
+        .execute();
+      await refreshForms(user, pageId);
+    } else {
+      await graph(`${pageId}/subscribed_apps`, { method: "DELETE", token });
+      await db.updateTable("metaPages").set({ subscribed: false, messagesOn: false, lastError: null }).where("pageId", "=", pageId).execute();
+    }
   } catch (err) {
     const message = err instanceof Error ? err.message : "failed";
     await db.updateTable("metaPages").set({ lastError: message.slice(0, 500) }).where("pageId", "=", pageId).execute();
@@ -323,12 +378,13 @@ export async function processMetaLead(leadgenId: string): Promise<"created" | "d
     const answers = [...fields].filter(([, v]) => v).map(([k, v]) => `${pretty(k)}: ${v}`);
     const where = [form?.name ? `Form: ${form.name}` : null, lead.campaign_name ? `Campaign: ${lead.campaign_name}` : null, lead.ad_name ? `Ad: ${lead.ad_name}` : null, lead.platform ? `Platform: ${lead.platform === "ig" ? "Instagram" : "Facebook"}` : null].filter(Boolean);
     const message = [...answers, ...where].join("\n").slice(0, 4000) || undefined;
+    const directorId = (await settingsRow()).salesDirectorId;
     const result = await db.transaction().execute((trx) =>
       intakeLead(
         trx,
         null,
         { name, phone, email, source: "meta_ads", type: form?.leadType ?? "secondary_buyer", reference: leadgenId, message },
-        { teamId: form?.teamId ?? null, mode: "auto" },
+        { teamId: form?.teamId ?? null, mode: "auto", directorId },
       ),
     );
     if (result.status === "duplicate") {

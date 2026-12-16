@@ -1,8 +1,8 @@
 /** Admin → Meta lead ads (English). */
 export const metaEn = {
-  nav: "Meta lead ads",
-  title: "Meta lead ads",
-  subtitle: "Leads from your Facebook and Instagram lead forms go straight into Leads, assigned like any other lead.",
+  nav: "Meta & WhatsApp",
+  title: "Meta & WhatsApp",
+  subtitle: "Leads from Facebook and Instagram (lead forms and messages) and WhatsApp come into the CRM, go to the Sales Director to assign, and agents talk to clients on the company WhatsApp number.",
   connected: "Connected {count} Facebook Page(s). New leads from their forms now come into Leads.",
   errors: {
     forbidden: "Only admins can connect Meta.",

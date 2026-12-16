@@ -19,6 +19,7 @@ import { enqueueMail } from "./mail";
 
 export const NOTIFICATION_KINDS = [
   "lead_assigned",
+  "message_received",
   "task_due",
   "approval_waiting",
   "approval_decided",
@@ -30,6 +31,7 @@ export const NOTIFICATION_KINDS = [
 /** Defaults when a person has not changed a kind: urgent things push, slow things email. */
 export const DEFAULT_CHANNELS: Record<NotificationKind, { email: boolean; push: boolean }> = {
   lead_assigned: { email: false, push: true },
+  message_received: { email: false, push: true },
   task_due: { email: false, push: true },
   approval_waiting: { email: true, push: true },
   approval_decided: { email: false, push: true },

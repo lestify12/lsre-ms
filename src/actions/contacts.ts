@@ -26,7 +26,7 @@ import {
 
 const kinds = ["individual", "company"] as const;
 const sources = [
-  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "google_ads",
+  "property_finder", "bayut", "dubizzle", "website", "meta_ads", "facebook", "instagram", "google_ads",
   "whatsapp", "walk_in", "referral", "developer_event", "existing_client", "other",
 ] as const;
 

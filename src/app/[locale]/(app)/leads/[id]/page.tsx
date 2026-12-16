@@ -56,6 +56,11 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
                 <input type="hidden" name="leadId" value={lead.id} />
               </ActionForm>
             ) : null}
+            {!inPool && canEdit && (lead.whatsappPhone ?? lead.primaryPhone) ? (
+              <LinkButton variant="secondary" href={`/${locale}/whatsapp?lead=${lead.id}`}>
+                {m.social.chatButton}
+              </LinkButton>
+            ) : null}
             {isOpen && canEdit && can(user, "manageDeals") ? (
               <LinkButton href={`/${locale}/deals/new?type=${dealType}&leadId=${lead.id}`}>{m.leads.convert}</LinkButton>
             ) : null}
