@@ -28,12 +28,18 @@ const schema = z.object({
     .regex(/^[A-Za-z0-9-]*$/)
     .optional()
     .transform((v) => v || undefined),
+  project: z
+    .string()
+    .trim()
+    .max(120)
+    .optional()
+    .transform((v) => v || undefined),
 });
 
 /** The website's enquiry forms: the enquiry becomes a lead in the CRM. */
 export async function sendEnquiryAction(_prev: EnquiryState, formData: FormData): Promise<EnquiryState> {
   const raw = Object.fromEntries(
-    ["name", "phone", "email", "message", "interest", "listing"].map((k) => [k, String(formData.get(k) ?? "")]),
+    ["name", "phone", "email", "message", "interest", "listing", "project"].map((k) => [k, String(formData.get(k) ?? "")]),
   );
   // A field people never see: forms that fill it in are robots. Answer as if it worked.
   if (String(formData.get("company_website") ?? "")) return { status: "sent" };
@@ -45,7 +51,7 @@ export async function sendEnquiryAction(_prev: EnquiryState, formData: FormData)
   const ip = (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim().slice(0, 64);
   try {
     const res = await submitEnquiry(
-      { name: d.name, phone: d.phone, email: d.email, message: d.message || undefined, interest: d.interest, listingReference: d.listing },
+      { name: d.name, phone: d.phone, email: d.email, message: [d.project ? `Website enquiry about the ${d.project} project` : null, d.message].filter(Boolean).join("\n\n") || undefined, interest: d.interest, listingReference: d.listing },
       ip,
     );
     if (!res.ok) return { status: "error", error: "busy", fields: raw };

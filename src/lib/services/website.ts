@@ -33,7 +33,8 @@ export type SiteListing = {
   sample?: boolean;
 };
 
-export type ListingFilter = { type?: PropertyType; beds?: number; community?: string; maxPrice?: number };
+/** q: words to find in the community, building or title. */
+export type ListingFilter = { type?: PropertyType; beds?: number; community?: string; maxPrice?: number; q?: string };
 
 async function liveListings(filter: ListingFilter = {}, reference?: string): Promise<SiteListing[]> {
   const today = todayInDubai();
@@ -73,6 +74,10 @@ async function liveListings(filter: ListingFilter = {}, reference?: string): Pro
   if (filter.beds !== undefined) q = q.where("pr.bedrooms", filter.beds >= 4 ? ">=" : "=", filter.beds);
   if (filter.community) q = q.where("c.name", "=", filter.community);
   if (filter.maxPrice) q = q.where("l.askingPrice", "<=", String(filter.maxPrice));
+  if (filter.q) {
+    const like = `%${filter.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    q = q.where((eb) => eb.or([eb("c.name", "ilike", like), eb("b.name", "ilike", like), eb("l.titleEn", "ilike", like)]));
+  }
   const rows = await q.orderBy("l.updatedAt", "desc").limit(60).execute();
   const photos = rows.length
     ? await getDb()
@@ -232,6 +237,7 @@ function sampleMatches(l: SiteListing, f: ListingFilter): boolean {
   if (f.beds !== undefined && (f.beds >= 4 ? (l.bedrooms ?? 0) < 4 : l.bedrooms !== f.beds)) return false;
   if (f.community && l.community !== f.community) return false;
   if (f.maxPrice && l.price > f.maxPrice) return false;
+  if (f.q && ![l.community, l.building ?? "", l.title].some((t) => t.toLowerCase().includes(f.q!.toLowerCase()))) return false;
   return true;
 }
 
@@ -261,6 +267,117 @@ export async function siteListing(reference: string): Promise<SiteListing | null
 export async function siteCommunities(): Promise<string[]> {
   const { listings } = await siteListings();
   return [...new Set(listings.map((l) => l.community))].sort();
+}
+
+/** Homes and off-plan projects per area, busiest first: the home page's area list. */
+export async function siteAreaCounts(): Promise<{ name: string; homes: number; projects: number }[]> {
+  const [{ listings }, projects] = await Promise.all([siteListings(), siteProjects()]);
+  const map = new Map<string, { name: string; homes: number; projects: number }>();
+  const at = (name: string) => map.get(name) ?? map.set(name, { name, homes: 0, projects: 0 }).get(name)!;
+  for (const l of listings) at(l.community).homes++;
+  for (const p of projects) if (p.community) at(p.community).projects++;
+  return [...map.values()].sort((a, b) => b.homes + b.projects - (a.homes + a.projects) || a.name.localeCompare(b.name));
+}
+
+// ---- Off-plan projects ---------------------------------------------------------------------------------------
+
+export type SiteProject = {
+  id: string;
+  name: string;
+  developer: string;
+  community: string | null;
+  status: "pre_launch" | "launched" | "under_construction";
+  handover: string | null;
+  /** e.g. "10 / 50 / 40": on booking / during construction / on handover (and after handover, if any). */
+  plan: string | null;
+  planSteps: { label: string; percent: number }[];
+  fromPrice: number | null;
+  unitTypes: { propertyType: PropertyType; bedrooms: number | null; fromPrice: number; sizeFrom: number | null }[];
+  reraProjectNumber: string | null;
+};
+
+const SHOWN_PROJECTS = ["pre_launch", "launched", "under_construction"] as const;
+
+function planSummary(steps: { percent: number; trigger: string }[]): string | null {
+  if (!steps.length) return null;
+  const parts = { booking: 0, construction: 0, handover: 0, after: 0 };
+  for (const s of steps) {
+    if (s.trigger === "on_booking") parts.booking += s.percent;
+    else if (s.trigger === "on_handover") parts.handover += s.percent;
+    else if (s.trigger === "months_after_handover") parts.after += s.percent;
+    else parts.construction += s.percent;
+  }
+  return [parts.booking, parts.construction, parts.handover, parts.after]
+    .filter((v, i) => v > 0 || i < 3)
+    .filter((v) => v > 0)
+    .map((v) => String(Math.round(v)))
+    .join(" / ");
+}
+
+/** Off-plan projects in the CRM that are being sold (pre-launch, launched or under construction). */
+export async function siteProjects(id?: string): Promise<SiteProject[]> {
+  let q = getDb()
+    .selectFrom("projects as p")
+    .innerJoin("developers as d", "d.id", "p.developerId")
+    .leftJoin("communities as c", "c.id", "p.communityId")
+    .select(["p.id", "p.name", "p.status", "p.expectedHandover", "p.reraProjectNumber", "d.name as developer", "c.name as community"])
+    .where("p.status", "in", [...SHOWN_PROJECTS]);
+  if (id) q = q.where("p.id", "=", id);
+  const rows = await q.orderBy("p.launchDate", "desc").orderBy("p.name").limit(60).execute();
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  const [units, steps] = await Promise.all([
+    getDb()
+      .selectFrom("projectUnits")
+      .select(["projectId", "propertyType", "bedrooms", "price", "sizeSqft"])
+      .where("projectId", "in", ids)
+      .where("status", "=", "available")
+      .execute(),
+    getDb()
+      .selectFrom("paymentPlans as pp")
+      .innerJoin("paymentPlanMilestones as m", "m.paymentPlanId", "pp.id")
+      .select(["pp.projectId", "pp.id as planId", "m.label", "m.percent", "m.trigger", "m.seq"])
+      .where("pp.projectId", "in", ids)
+      .where("pp.isActive", "=", true)
+      .orderBy("pp.name")
+      .orderBy("m.seq")
+      .execute(),
+  ]);
+  return rows.map((r) => {
+    const mine = units.filter((u) => u.projectId === r.id);
+    const firstPlan = steps.find((s) => s.projectId === r.id)?.planId;
+    const plan = steps.filter((s) => s.planId === firstPlan).map((s) => ({ label: s.label, percent: Number(s.percent), trigger: s.trigger }));
+    const types = new Map<string, SiteProject["unitTypes"][number]>();
+    for (const u of mine) {
+      const key = `${u.propertyType}:${u.bedrooms ?? ""}`;
+      const price = Number(u.price);
+      const size = u.sizeSqft === null ? null : Number(u.sizeSqft);
+      const t = types.get(key);
+      if (!t) types.set(key, { propertyType: u.propertyType, bedrooms: u.bedrooms, fromPrice: price, sizeFrom: size });
+      else {
+        t.fromPrice = Math.min(t.fromPrice, price);
+        if (size !== null) t.sizeFrom = t.sizeFrom === null ? size : Math.min(t.sizeFrom, size);
+      }
+    }
+    return {
+      id: r.id,
+      name: r.name,
+      developer: r.developer,
+      community: r.community,
+      status: r.status as SiteProject["status"],
+      handover: r.expectedHandover,
+      plan: planSummary(plan),
+      planSteps: plan.map((p) => ({ label: p.label, percent: p.percent })),
+      fromPrice: mine.length ? Math.min(...mine.map((u) => Number(u.price))) : null,
+      unitTypes: [...types.values()].sort((a, b) => (a.bedrooms ?? 0) - (b.bedrooms ?? 0)),
+      reraProjectNumber: r.reraProjectNumber,
+    };
+  });
+}
+
+export async function siteProject(id: string): Promise<SiteProject | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  return (await siteProjects(id))[0] ?? null;
 }
 
 /** Company details shown in the footer and on the contact page (from the CRM's company settings). */

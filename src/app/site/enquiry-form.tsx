@@ -4,43 +4,43 @@ import { useActionState } from "react";
 import { sendEnquiryAction, type EnquiryState } from "@/actions/website";
 
 const ERRORS: Record<NonNullable<EnquiryState["error"]>, string> = {
-  fields: "Please check your name and details, then send again.",
-  contact: "Please give a phone number or an email address so we can reply.",
-  busy: "We've received several messages from your connection. Please try again in an hour, or message us on WhatsApp.",
-  failed: "Your message couldn't be sent just now. Please try again in a moment.",
+  fields: "Check your name and details, then send again.",
+  contact: "Add a phone number or an email so we can reply.",
+  busy: "Too many messages from your connection. Try again in an hour, or message us on WhatsApp.",
+  failed: "Couldn’t send just now. Try again in a moment.",
 };
 
 const input =
-  "mt-1.5 block w-full rounded-sm border border-[#d9d1c3] bg-white px-3.5 py-2.5 text-[15px] text-[#1c1a17] outline-none placeholder:text-[#a89f8f] focus:border-[#9a7b4f] focus:ring-2 focus:ring-[#9a7b4f]/20";
-const label = "block text-[12px] font-medium tracking-wide text-[#5e574c]";
+  "mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-[16px] text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-zinc-900 sm:text-[15px]";
+const label = "block text-[13px] font-medium text-zinc-700";
 
 /** The website's enquiry form; what is sent becomes a lead in the CRM. */
 export function EnquiryForm({
   listing,
+  project,
   interest,
-  submitLabel = "Send enquiry",
-  dark = false,
+  submitLabel = "Send",
 }: {
   listing?: string;
+  /** An off-plan project's name, added to the lead's notes. */
+  project?: string;
   interest?: "buy" | "sell" | "offplan" | "invest";
   submitLabel?: string;
-  dark?: boolean;
 }) {
   const [state, action, pending] = useActionState(sendEnquiryAction, { status: "idle" });
   if (state.status === "sent") {
     return (
-      <div role="status" className={dark ? "text-[#efe6d6]" : "text-[#1c1a17]"}>
-        <p className="font-display text-3xl">Thank you.</p>
-        <p className={dark ? "mt-2 text-sm text-[#cfc6b6]" : "mt-2 text-sm text-[#5e574c]"}>
-          Your message is with our team. An agent will contact you shortly, as soon as possible.
-        </p>
+      <div role="status" className="rounded-lg bg-zinc-100 p-5">
+        <p className="font-semibold text-zinc-950">Sent.</p>
+        <p className="mt-1 text-sm text-zinc-600">An agent will call you shortly.</p>
       </div>
     );
   }
   const f = state.fields ?? {};
   return (
-    <form action={action} className="space-y-4" noValidate={false}>
+    <form action={action} className="space-y-3">
       {listing ? <input type="hidden" name="listing" value={listing} /> : null}
+      {project ? <input type="hidden" name="project" value={project} /> : null}
       {/* Left empty by people; robots fill it in. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label>
@@ -49,20 +49,20 @@ export function EnquiryForm({
         </label>
       </div>
       <div>
-        <label className={dark ? `${label} text-[#cfc6b6]` : label} htmlFor="enq-name">
-          Full name
+        <label className={label} htmlFor="enq-name">
+          Name
         </label>
         <input id="enq-name" name="name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={f.name} className={input} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className={dark ? `${label} text-[#cfc6b6]` : label} htmlFor="enq-phone">
-            Phone or WhatsApp
+          <label className={label} htmlFor="enq-phone">
+            Phone / WhatsApp
           </label>
           <input id="enq-phone" name="phone" type="tel" inputMode="tel" maxLength={40} autoComplete="tel" placeholder="+971" defaultValue={f.phone} className={input} />
         </div>
         <div>
-          <label className={dark ? `${label} text-[#cfc6b6]` : label} htmlFor="enq-email">
+          <label className={label} htmlFor="enq-email">
             Email
           </label>
           <input id="enq-email" name="email" type="email" maxLength={200} autoComplete="email" defaultValue={f.email} className={input} />
@@ -70,41 +70,32 @@ export function EnquiryForm({
       </div>
       {listing ? null : (
         <div>
-          <label className={dark ? `${label} text-[#cfc6b6]` : label} htmlFor="enq-interest">
-            I would like to
+          <label className={label} htmlFor="enq-interest">
+            Interested in
           </label>
           <select id="enq-interest" name="interest" defaultValue={f.interest || interest || ""} className={input}>
-            <option value="">Choose one</option>
-            <option value="buy">Buy a home</option>
-            <option value="sell">Sell my property</option>
-            <option value="offplan">Buy off-plan</option>
-            <option value="invest">Invest</option>
+            <option value="">Choose</option>
+            <option value="buy">Buying</option>
+            <option value="sell">Selling</option>
+            <option value="offplan">Off-plan</option>
+            <option value="invest">Investing</option>
           </select>
         </div>
       )}
       <div>
-        <label className={dark ? `${label} text-[#cfc6b6]` : label} htmlFor="enq-message">
-          Message <span className="font-normal opacity-70">(optional)</span>
+        <label className={label} htmlFor="enq-message">
+          Message <span className="font-normal text-zinc-400">(optional)</span>
         </label>
-        <textarea id="enq-message" name="message" rows={4} maxLength={2000} defaultValue={f.message} className={input} />
+        <textarea id="enq-message" name="message" rows={3} maxLength={2000} defaultValue={f.message} className={input} />
       </div>
       {state.status === "error" && state.error ? (
-        <p role="alert" className={dark ? "text-sm text-[#f3c9a8]" : "text-sm text-[#9b3b1f]"}>
+        <p role="alert" className="text-sm text-red-700">
           {ERRORS[state.error]}
         </p>
       ) : null}
-      <button
-        type="submit"
-        disabled={pending}
-        className={
-          dark
-            ? "w-full rounded-full bg-[#d9c7a3] px-6 py-3 text-sm font-medium text-[#1c1a17] hover:bg-[#e6d8bb] disabled:opacity-60 sm:w-auto"
-            : "w-full rounded-full bg-[#1c1a17] px-6 py-3 text-sm font-medium text-[#faf8f4] hover:bg-[#3a352d] disabled:opacity-60 sm:w-auto"
-        }
-      >
+      <button type="submit" disabled={pending} className="h-11 w-full rounded-lg bg-zinc-950 px-6 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-60">
         {pending ? "Sending…" : submitLabel}
       </button>
-      <p className={dark ? "text-xs text-[#8a8173]" : "text-xs text-[#8a8173]"}>We use your details only to answer your enquiry.</p>
     </form>
   );
 }

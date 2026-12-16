@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { siteCompany } from "@/lib/services/website";
 import { OFFICE } from "../contact-info";
 import { EnquiryForm } from "../enquiry-form";
-import { SectionTitle } from "../ui";
 
 export const metadata: Metadata = { title: "Contact us" };
 
@@ -13,15 +12,13 @@ const INTERESTS = ["buy", "sell", "offplan", "invest"] as const;
 
 export default function ContactPage({ searchParams }: { searchParams: Search }) {
   return (
-    <div className="mx-auto max-w-6xl px-5 pt-16">
-      <div className="grid gap-14 lg:grid-cols-[1fr_1.2fr]">
-        <div>
-          <SectionTitle eyebrow="Contact" title="Speak to our team" intro="Send us a message and an agent will contact you shortly." />
-          <Suspense fallback={null}>
-            <Office />
-          </Suspense>
-        </div>
-        <div className="rounded-sm border border-[#e7e1d6] bg-white p-7 md:p-10">
+    <div className="mx-auto max-w-7xl px-5 pt-10 md:pt-14">
+      <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 md:text-[40px]">Contact</h1>
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_1.2fr]">
+        <Suspense fallback={null}>
+          <Office />
+        </Suspense>
+        <div className="rounded-xl border border-zinc-200 p-5 md:p-6">
           <Suspense fallback={<EnquiryForm />}>
             <Form searchParams={searchParams} />
           </Suspense>
@@ -38,50 +35,52 @@ async function Form({ searchParams }: { searchParams: Search }) {
   return <EnquiryForm interest={interest} />;
 }
 
+const dt = "text-[12px] text-zinc-500";
+const link = "text-[17px] font-medium text-zinc-950 underline-offset-4 hover:underline";
+
 async function Office() {
   await connection();
   const c = await siteCompany();
   const wa = c.whatsapp?.replace(/[^\d]/g, "");
   return (
-    <dl className="mt-10 space-y-6 text-sm">
+    <dl className="space-y-5">
       <div>
-        <dt className="text-[11px] tracking-[0.2em] text-[#8a8173] uppercase">Office</dt>
-        <dd className="mt-1.5 text-[15px] text-[#1c1a17]">
-          {c.legalName}
-          <br />
-          {OFFICE.address[0]}
-          <br />
-          {OFFICE.address[1]}
-          <br />
-          <a href={OFFICE.mapHref} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-[#9a7b4f] underline underline-offset-4 hover:text-[#1c1a17]">
-            Open in Google Maps
-          </a>
-        </dd>
-      </div>
-      <div>
-        <dt className="text-[11px] tracking-[0.2em] text-[#8a8173] uppercase">Phone</dt>
-        <dd className="mt-1.5">
-          <a href={OFFICE.phoneHref} className="text-[15px] text-[#1c1a17] underline decoration-[#c9b38a] underline-offset-4 hover:text-[#9a7b4f]">
+        <dt className={dt}>Phone</dt>
+        <dd>
+          <a href={OFFICE.phoneHref} className={link}>
             {OFFICE.phone}
           </a>
         </dd>
       </div>
       {wa ? (
         <div>
-          <dt className="text-[11px] tracking-[0.2em] text-[#8a8173] uppercase">WhatsApp</dt>
-          <dd className="mt-1.5">
-            <a href={`https://wa.me/${wa}`} className="text-[15px] text-[#1c1a17] underline decoration-[#c9b38a] underline-offset-4 hover:text-[#9a7b4f]">
+          <dt className={dt}>WhatsApp</dt>
+          <dd>
+            <a href={`https://wa.me/${wa}`} className={link}>
               {c.whatsapp}
             </a>
           </dd>
         </div>
       ) : null}
-      {c.orn ? (
-        <div>
-          <dt className="text-[11px] tracking-[0.2em] text-[#8a8173] uppercase">Licensing</dt>
-          <dd className="mt-1.5 text-[15px] text-[#1c1a17]">RERA ORN {c.orn}</dd>
-        </div>
-      ) : null}
+      <div>
+        <dt className={dt}>Office</dt>
+        <dd className="text-[15px] text-zinc-900">
+          {OFFICE.address[0]}
+          <br />
+          {OFFICE.address[1]}
+          <br />
+          <a href={OFFICE.mapHref} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-zinc-600 underline underline-offset-4 hover:text-zinc-950">
+            Google Maps
+          </a>
+        </dd>
+      </div>
+      <div>
+        <dt className={dt}>Company</dt>
+        <dd className="text-[15px] text-zinc-900">
+          {c.legalName}
+          {c.orn ? <span className="block text-zinc-500">RERA ORN {c.orn}</span> : null}
+        </dd>
+      </div>
     </dl>
   );
 }
