@@ -133,8 +133,8 @@ export const ar: Messages = {
     codeMailExpiry: "هذا الرمز صالح لمدة {minutes} دقائق ويمكن استخدامه مرة واحدة فقط.",
     codeMailSecurityTitle: "تنبيه أمني",
     codeMailIgnore: "إذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة بأمان. لا تشارك رمز التحقق مع أي شخص.",
-    codeMailCompany: "Luxe Signature Holiday Homes",
-    codeMailBody: "رمز الدخول\n\nمرحباً {firstName}،\n\nاستخدم رمز التحقق أدناه للدخول بأمان إلى حسابك في Luxe Signature CRM.\n\n{code}\n\nهذا الرمز صالح لمدة {minutes} دقائق ويمكن استخدامه مرة واحدة فقط.\n\nتنبيه أمني\nإذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة بأمان. لا تشارك رمز التحقق مع أي شخص.\n\nLuxe Signature Holiday Homes\nدبي، الإمارات العربية المتحدة",
+    codeMailCompany: "Luxe Signature Real Estate",
+    codeMailBody: "رمز الدخول\n\nمرحباً {firstName}،\n\nاستخدم رمز التحقق أدناه للدخول بأمان إلى حسابك في Luxe Signature CRM.\n\n{code}\n\nهذا الرمز صالح لمدة {minutes} دقائق ويمكن استخدامه مرة واحدة فقط.\n\nتنبيه أمني\nإذا لم تطلب هذا الرمز، يمكنك تجاهل هذه الرسالة بأمان. لا تشارك رمز التحقق مع أي شخص.\n\nLuxe Signature Real Estate\nدبي، الإمارات العربية المتحدة",
   },
   errors: {
     unexpected: "حدث خطأ. حاول مرة أخرى أو تواصل مع المسؤول.",

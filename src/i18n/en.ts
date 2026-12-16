@@ -167,8 +167,8 @@ export const en = {
     codeMailExpiry: "This code is valid for {minutes} minutes and can only be used once.",
     codeMailSecurityTitle: "Security reminder",
     codeMailIgnore: "If you didn't request this code, you can safely ignore this email. Never share your verification code with anyone.",
-    codeMailCompany: "Luxe Signature Holiday Homes",
-    codeMailBody: "Your sign-in code\n\nHi {firstName},\n\nUse the verification code below to securely access your Luxe Signature CRM account.\n\n{code}\n\nThis code is valid for {minutes} minutes and can only be used once.\n\nSecurity reminder\nIf you didn't request this code, you can safely ignore this email. Never share your verification code with anyone.\n\nLuxe Signature Holiday Homes\nDubai, UAE",
+    codeMailCompany: "Luxe Signature Real Estate",
+    codeMailBody: "Your sign-in code\n\nHi {firstName},\n\nUse the verification code below to securely access your Luxe Signature CRM account.\n\n{code}\n\nThis code is valid for {minutes} minutes and can only be used once.\n\nSecurity reminder\nIf you didn't request this code, you can safely ignore this email. Never share your verification code with anyone.\n\nLuxe Signature Real Estate\nDubai, UAE",
   },
   errors: {
     unexpected: "Something went wrong. Try again, or contact an administrator.",
