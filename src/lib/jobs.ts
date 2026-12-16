@@ -8,6 +8,7 @@ import { reclaimStaleLeads } from "./services/leads";
 import { expireListings } from "./services/listings";
 import { publishDuePosts } from "./services/marketing/content";
 import { purgeOldStaffCodes } from "./services/staff-login";
+import { retryMetaLeads } from "./services/meta-leads";
 import { purgeWebmailFailures } from "./webmail/login";
 import {
   notifyExpiringIds,
@@ -29,6 +30,7 @@ import { deleteObject, listOldObjects } from "./storage";
  * - reminds people of tasks due in the next 15 minutes
  * - sends phone notifications and email that a request didn't get out (retries)
  * - publishes marketing posts whose scheduled time has come (simulated until Meta is connected)
+ * - reads Meta lead ads leads that could not be read when Meta announced them
  */
 export async function runFrequentJobs() {
   const started = Date.now();
@@ -36,6 +38,7 @@ export async function runFrequentJobs() {
   const push = await deliverPendingPush(200);
   const mail = await sendPendingMail(100);
   const postsPublished = await publishDuePosts();
+  const metaLeads = await retryMetaLeads();
   return {
     job: "frequent",
     at: new Date().toISOString(),
@@ -45,6 +48,7 @@ export async function runFrequentJobs() {
     mailSent: mail.sent,
     mailFailed: mail.failed,
     postsPublished,
+    metaLeads,
     ms: Date.now() - started,
   };
 }

@@ -34,6 +34,7 @@ import type {
 } from "@/lib/db-types";
 import type { ErrorCode } from "@/lib/errors";
 import { marketingEn } from "./marketing.en";
+import { metaEn } from "./meta.en";
 
 export const en = {
   app: {
@@ -1313,6 +1314,7 @@ export const en = {
     linkBody: "Dear {name},\n\nHere is your sign-in link for the investor portal:\n{link}\n\nIt works once and expires in {minutes} minutes. If you did not ask for it, you can ignore this email.",
   },
   marketing: marketingEn,
+  meta: metaEn,
 };
 
 export type Messages = typeof en;

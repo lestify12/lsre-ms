@@ -1,5 +1,6 @@
 import type { Messages } from "./en";
 import { marketingAr } from "./marketing.ar";
+import { metaAr } from "./meta.ar";
 
 export const ar: Messages = {
   app: {
@@ -1279,4 +1280,5 @@ export const ar: Messages = {
     linkBody: "عزيزنا {name}،\n\nهذا رابط الدخول إلى بوابة المستثمر:\n{link}\n\nيعمل مرة واحدة وتنتهي صلاحيته خلال {minutes} دقيقة. إذا لم تطلبه، يمكنك تجاهل هذه الرسالة.",
   },
   marketing: marketingAr,
+  meta: metaAr,
 };

@@ -71,6 +71,7 @@ async function Sidebar() {
     { href: `${base}/admin/users`, label: m.nav.users, icon: "users", section: m.nav.admin, show: can(user, "manageUsers") },
     { href: `${base}/admin/teams`, label: m.nav.teams, icon: "teams", section: m.nav.admin, show: can(user, "manageUsers") },
     { href: `${base}/admin/fee-rules`, label: m.nav.feeRules, icon: "settings", section: m.nav.admin, show: can(user, "manageSettings") },
+    { href: `${base}/admin/meta`, label: m.meta.nav, icon: "facebook", section: m.nav.admin, show: can(user, "manageSettings") },
     { href: `${base}/admin/audit`, label: m.nav.auditLog, icon: "audit", section: m.nav.admin, show: can(user, "viewAuditLog") },
   ];
   const items: NavItem[] = all.filter((i) => i.show);

@@ -68,6 +68,30 @@ Log-only in the CRM (the Marketing Center's WhatsApp inbox is separate and simul
 (`wa.me`) and a form to log a short summary of the conversation. There is no WhatsApp Business API connection,
 so messages are not sent or stored automatically.
 
+## Meta lead ads (connected)
+
+Facebook and Instagram lead forms feed the CRM **Leads** pipeline directly. An admin sets it up in
+**Administration → Meta lead ads** (`/admin/meta`, permission `manageSettings`), with no environment variables:
+
+1. Create a Meta app once (type Business) and paste its App ID and App secret into the screen. The screen lists
+   the steps and gives the values to paste into Meta: the redirect address (`/api/meta/callback`), the
+   webhook address (`/api/meta/webhook`, Page object, field `leadgen`) and a generated verify token.
+2. Click **Connect with Facebook** and allow the Pages. The CRM keeps each Page's token (encrypted with
+   AES-256-GCM, key derived from `AUTH_SECRET`), subscribes the Page to lead events and loads its forms.
+3. Per form: turn it off, or choose the lead type and the team that receives the leads in turn (no team:
+   the lead pool).
+
+Each webhook call is checked against the App secret (`X-Hub-Signature-256`). Each lead is recorded once
+(`meta_lead_events`), read from the Graph API and passed to `intakeLead` with source `meta_ads` and the
+Meta lead id as the reference, so repeats never create a second lead. Leads that could not be read are
+tried again by `job:frequent` (up to 5 times within 3 days) and can be retried from the screen.
+
+Meta may require Business Verification, and Advanced Access for `leads_retrieval` and
+`pages_manage_metadata`, before Pages outside the app's own business can be connected. `META_GRAPH_URL` and
+`META_DIALOG_URL` exist only for tests (a fake Graph server); leave them unset.
+
+This is the one exception to the Marketing Center rule below: only lead ads use a real Meta connection.
+
 ## Meta (Marketing Center)
 
 Not connected in this version. The Marketing Center works end to end with mock providers
@@ -90,7 +114,7 @@ per integration, also shown in **Marketing settings**:
 | Instagram Graph API (publishing) | `META_APP_ID`, `META_APP_SECRET`, `INSTAGRAM_BUSINESS_ACCOUNT_ID`, `META_PAGE_ACCESS_TOKEN` |
 | Instagram Messaging | the above plus `META_WEBHOOK_VERIFY_TOKEN` |
 | Facebook Graph API (Page posts, Messenger) | `META_APP_ID`, `META_APP_SECRET`, `FACEBOOK_PAGE_ID`, `META_PAGE_ACCESS_TOKEN` |
-| Facebook Lead Ads | the above plus `META_WEBHOOK_VERIFY_TOKEN` |
+| Facebook Lead Ads | none: set up in **Administration → Meta lead ads** (see above) |
 | WhatsApp Business Cloud API | `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_BUSINESS_ACCOUNT_ID`, `WHATSAPP_ACCESS_TOKEN`, `META_WEBHOOK_VERIFY_TOKEN` |
 | Meta Marketing API (Ads Manager) | `META_APP_ID`, `META_APP_SECRET`, `META_AD_ACCOUNT_ID`, `META_MARKETING_ACCESS_TOKEN` |
 

@@ -1164,6 +1164,49 @@ export interface WebmailSettings {
   updatedAt: Generated<Timestamp>;
 }
 
+export interface MetaFormsTable {
+  enabled: Generated<boolean>;
+  formId: string;
+  leadType: Generated<LeadType>;
+  name: string;
+  pageId: string;
+  status: string | null;
+  teamId: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface MetaLeadEvents {
+  attempts: Generated<number>;
+  error: string | null;
+  formId: string | null;
+  leadId: string | null;
+  leadgenId: string;
+  name: string | null;
+  pageId: string;
+  processedAt: Timestamp | null;
+  receivedAt: Generated<Timestamp>;
+  status: Generated<string>;
+}
+
+export interface MetaPages {
+  accessToken: string;
+  connectedAt: Generated<Timestamp>;
+  lastError: string | null;
+  name: string;
+  pageId: string;
+  subscribed: Generated<boolean>;
+}
+
+export interface MetaSettings {
+  appId: string | null;
+  appSecret: string | null;
+  connectedAs: string | null;
+  connectedBy: string | null;
+  id: Generated<boolean>;
+  updatedAt: Generated<Timestamp>;
+  verifyToken: string;
+}
+
 export interface DB {
   activities: Activities;
   agentAssignments: AgentAssignments;
@@ -1239,6 +1282,10 @@ export interface DB {
   teams: Teams;
   users: Users;
   webmailLoginFailures: WebmailLoginFailures;
+  metaForms: MetaFormsTable;
+  metaLeadEvents: MetaLeadEvents;
+  metaPages: MetaPages;
+  metaSettings: MetaSettings;
   webmailPush: WebmailPush;
   webmailRecipients: WebmailRecipients;
   webmailSettings: WebmailSettings;
