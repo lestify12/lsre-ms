@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allowedNextStages, canMove, checklistFor } from "@/lib/domain/deal-stages";
 import { isStale, pickAgent } from "@/lib/domain/lead-routing";
-import { brnExpired, can, canSeeOwnedRecord, recordScope } from "@/lib/auth/permissions";
+import { brnExpired, canSeeOwnedRecord, recordScope } from "@/lib/auth/permissions";
 import { addMonths, todayInDubai } from "@/lib/format";
 
 describe("deal stages", () => {
@@ -63,10 +63,7 @@ describe("permissions", () => {
     expect(canSeeOwnedRecord(manager, "c", "t2")).toBe(false);
     expect(canSeeOwnedRecord({ id: "x", role: "compliance", teamId: null }, "c", "t2")).toBe(true);
   });
-  it("limits compliance review (AML reports) to compliance and admin", () => {
-    expect(can({ role: "agent" }, "reviewCompliance")).toBe(false);
-    expect(can({ role: "compliance" }, "reviewCompliance")).toBe(true);
-  });
+
   it("treats a missing or past BRN as expired", () => {
     expect(brnExpired({ brn: null, brnExpiry: null }, "2027-01-01")).toBe(true);
     expect(brnExpired({ brn: "1", brnExpiry: "2026-12-31" }, "2027-01-01")).toBe(true);

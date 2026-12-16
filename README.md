@@ -16,7 +16,7 @@ Internal real estate management system for our Dubai brokerage (secondary sales 
 | Listings | Property and listing in one form. A listing can only go live with a Form A (seller agreement) and a DLD advertising permit that haven't expired. Price history is kept. |
 | Off-plan | Developers, projects, units (add one or paste a price list), payment plans that must total 100%, commission rules, 72-hour unit holds. |
 | Deals | Secondary and off-plan stages with checklists, RERA forms, parties and agents, payments, instalment schedules from the payment plan, commissions with splits by agent tier. The database refuses stages past the offer/reservation without a buyer, and refuses closing without a commission record. |
-| Compliance | Cash and virtual-asset payments at or above the AML threshold create a goAML report task. Expiring IDs and permits appear on the dashboard. Every change is in the audit log. |
+| Compliance | Expiring IDs and permits appear on the dashboard. Every change is in the audit log. (KYC checks and AML reports were removed by decision.) |
 | Admin | Users, teams, commission tiers, fees and thresholds (with effective dates and history), company details, audit log viewer. |
 | Languages | English and Arabic (right-to-left). |
 
@@ -122,7 +122,7 @@ The recommended hosting is **Vercel + Supabase** on crm.luxesignaturerealestate.
 monitoring are in [`docs/GO-LIVE.md`](docs/GO-LIVE.md). In short:
 
 
-- All regulated fees and thresholds (VAT, DLD fee, AML cash threshold, etc.) are rows in `fee_rules`,
+- All regulated fees and thresholds (VAT, DLD fee, etc.) are rows in `fee_rules`,
   not hard-coded. Check them against current DLD, RERA and FTA guidance in Admin → Fees & thresholds.
 - Register the app in Microsoft Entra ID or Google Cloud, set the `AUTH_*` variables, and create the
   users in Admin → Users with the same email addresses.

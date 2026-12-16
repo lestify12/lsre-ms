@@ -171,7 +171,7 @@ What the company must do:
 - Keep the server patched, allow only ports 443 (and 22 from the office IP) in the firewall, and keep
   PostgreSQL off the internet (docker-compose doesn't publish it).
 - Review Admin → Audit log and the list of active users monthly; deactivate leavers on their last day.
-- Re-check fees and thresholds (VAT, DLD fee, AML cash threshold) in Admin → Fees & thresholds against
+- Re-check fees and thresholds (VAT, DLD fee) in Admin → Fees & thresholds against
   current DLD, RERA and FTA guidance.
 
 ## 8. Go-live checklist

@@ -19,11 +19,10 @@ export async function dashboardData(user: CurrentUser) {
   const idAlertDays = await feeRuleOr("id_expiry_alert_days", EXPIRY_WINDOW_DAYS);
   const showLeads = can(user, "manageLeads");
   const showDeals = can(user, "manageDeals") || can(user, "manageCommissions");
-  const showCompliance = can(user, "reviewCompliance");
   const showListings = can(user, "manageListings");
   const yearStart = `${today.slice(0, 4)}-01-01`;
 
-  const [leadStats, poolCount, dealStats, stageCounts, commission, tasks, expiringIds, expiringListings, amlReports, recentDeals] = await Promise.all([
+  const [leadStats, poolCount, dealStats, stageCounts, commission, tasks, expiringIds, expiringListings, recentDeals] = await Promise.all([
     showLeads
       ? db
           .selectFrom("leads")
@@ -117,15 +116,6 @@ export async function dashboardData(user: CurrentUser) {
           .limit(20)
           .execute()
       : [],
-    showCompliance
-      ? db
-          .selectFrom("amlReports")
-          .leftJoin("deals", "deals.id", "amlReports.dealId")
-          .select(["amlReports.id", "amlReports.reason", "amlReports.createdAt", "amlReports.dealId", "deals.reference as dealReference"])
-          .where("amlReports.status", "=", "to_submit")
-          .orderBy("amlReports.createdAt")
-          .execute()
-      : [],
     showDeals
       ? visibleDeals(user)
           .select(["deals.id", "deals.reference", "deals.stage", "deals.agreedPrice", "deals.updatedAt"])
@@ -144,7 +134,6 @@ export async function dashboardData(user: CurrentUser) {
     tasks,
     expiringIds,
     expiringListings,
-    amlReports,
     recentDeals,
     today,
   };

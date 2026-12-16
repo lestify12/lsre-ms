@@ -163,8 +163,17 @@ export async function saveTier(actor: CurrentUser, input: { id?: string; name: s
 // Fee rules and company
 // ---------------------------------------------------------------------------
 
+/** Settings of features that were removed: kept in the database, no longer shown. */
+const RETIRED_FEE_RULES = ["aml_cash_reporting_threshold_aed"];
+
 export async function listFeeRules() {
-  return getDb().selectFrom("feeRules").selectAll().orderBy("key").orderBy("effectiveFrom", "desc").execute();
+  return getDb()
+    .selectFrom("feeRules")
+    .selectAll()
+    .where("key", "not in", RETIRED_FEE_RULES)
+    .orderBy("key")
+    .orderBy("effectiveFrom", "desc")
+    .execute();
 }
 
 /**

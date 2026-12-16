@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { resolveAmlReportAction } from "@/actions/compliance";
 import { completeActivityAction } from "@/actions/records";
-import { FormDrawer } from "@/components/drawer";
-import { ActionForm, CheckboxField, TextField } from "@/components/form";
+import { ActionForm } from "@/components/form";
 import { Badge, Card, Empty, PageHeader, Stat, StatGroup } from "@/components/ui";
 import { fmt } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
@@ -116,27 +114,6 @@ export default async function DashboardPage() {
                   </ul>
                 </div>
               ) : null}
-            </Card>
-          ) : null}
-
-          {can(user, "reviewCompliance") && d.amlReports.length > 0 ? (
-            <Card title={m.dashboard.amlReports}>
-              <ul className="space-y-4 text-sm">
-                {d.amlReports.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      {r.dealId ? <Link href={`${base}/deals/${r.dealId}`} className="font-medium text-brand-700 hover:underline" dir="ltr">{r.dealReference}</Link> : null} {r.reason}
-                    </div>
-                    <FormDrawer label={m.dashboard.goamlReference} title={m.dashboard.amlReports} description={r.reason} size="md">
-                      <ActionForm action={resolveAmlReportAction} submitLabel={m.common.save}>
-                        <input type="hidden" name="reportId" value={r.id} />
-                        <TextField name="goamlReference" label={m.dashboard.goamlReference} dir="ltr" />
-                        <CheckboxField name="notRequired" label={m.dashboard.notRequired} />
-                      </ActionForm>
-                    </FormDrawer>
-                  </li>
-                ))}
-              </ul>
             </Card>
           ) : null}
 

@@ -77,14 +77,13 @@ describe("secondary deal", () => {
     expect((await getDeal(alex, dealId))?.stage).toBe("form_b_signed");
   });
 
-  it("raises an AML report for a cash payment at the threshold", async () => {
+  it("raises no AML report for a large cash payment (AML reports were removed)", async () => {
     const alex = await userByEmail("agent.alex@lsre.example");
     const hannah = await contactByName("Hannah Becker");
     const dealId = await createDeal(alex, { type: "secondary", listingId: await seededListingId(), buyerContactId: hannah.id });
     await addPayment(alex, dealId, { kind: "security_deposit", payerContactId: hannah.id, amountDue: 55_000, amountPaid: 55_000, method: "cash" });
-    const reports = await db.selectFrom("amlReports").select(["reason", "contactId"]).where("dealId", "=", dealId).execute();
-    expect(reports).toHaveLength(1);
-    expect(reports[0].contactId).toBe(hannah.id);
+    const reports = await db.selectFrom("amlReports").select("id").where("dealId", "=", dealId).execute();
+    expect(reports).toHaveLength(0);
   });
 
   it("hides a deal from agents who are not on it", async () => {

@@ -9,7 +9,6 @@ export type FeeRuleKey =
   | "dld_transfer_fee_pct"
   | "secondary_buyer_commission_pct"
   | "form_f_deposit_pct"
-  | "aml_cash_reporting_threshold_aed"
   | "aml_record_retention_years"
   | "lead_reclaim_days_new"
   | "lead_reclaim_days_active"

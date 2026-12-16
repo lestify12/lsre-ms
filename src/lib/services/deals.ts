@@ -214,11 +214,6 @@ export async function dealCommissions(dealId: string) {
   return commissions.map((c) => ({ ...c, splits: splits.filter((s) => s.commissionId === c.id) }));
 }
 
-/** Pending AML reports raised by this deal's payments. */
-export async function dealAmlReports(dealId: string) {
-  return getDb().selectFrom("amlReports").select(["id", "reason", "status", "createdAt"]).where("dealId", "=", dealId).execute();
-}
-
 // ---------------------------------------------------------------------------
 // Creating
 // ---------------------------------------------------------------------------

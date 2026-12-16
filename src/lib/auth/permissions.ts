@@ -27,8 +27,6 @@ const rules = {
   manageUsers: ["admin"],
   manageSettings: ["admin"],
   viewAuditLog: ["admin", "management", "compliance"],
-  // AML reports (goAML filings) and the compliance items on the dashboard.
-  reviewCompliance: ["admin", "compliance"],
   manageContacts: ["admin", "management", "sales_manager", "agent", "compliance"],
   manageLeads: ["admin", "management", "sales_manager", "agent"],
   assignLeads: ["admin", "management", "sales_manager"],

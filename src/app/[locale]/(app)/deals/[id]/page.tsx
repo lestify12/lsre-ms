@@ -34,7 +34,6 @@ import { allowedNextStages, EXIT_STAGE, STAGE_FLOW, TERMINAL_STAGES } from "@/li
 import { formatAed, formatDateTime, formatDay, formatPct, todayInDubai } from "@/lib/format";
 import {
   dealAgents,
-  dealAmlReports,
   dealChecklist,
   dealCommissions,
   dealForms,
@@ -56,7 +55,7 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
   const deal = await getDeal(user, id);
   if (!deal) notFound();
 
-  const [canWrite, parties, agents, checklist, history, forms, payments, commissions, aml, plans, assignable, suggestion] = await Promise.all([
+  const [canWrite, parties, agents, checklist, history, forms, payments, commissions, plans, assignable, suggestion] = await Promise.all([
     // Agents can open teammates' deals but change only deals they work on.
     canAccessDeal(user, id, "write"),
     dealParties(id),
@@ -66,7 +65,6 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
     dealForms(id),
     dealPayments(id),
     dealCommissions(id),
-    dealAmlReports(id),
     deal.projectId ? listPaymentPlans(deal.projectId) : Promise.resolve([]),
     can(user, "manageDeals") ? listAssignableUsers(user) : Promise.resolve([]),
     suggestedCommission(deal),
@@ -111,11 +109,6 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
           <Alert tone="red">{m.deals.exitReason}: {deal.exitReason}</Alert>
         </div>
       ) : null}
-      {aml.filter((a) => a.status === "to_submit").map((a) => (
-        <div key={a.id} className="mb-4">
-          <Alert tone="amber">{m.deals.amlRaised} {a.reason}</Alert>
-        </div>
-      ))}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
@@ -226,7 +219,6 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                         <TextField name="bank" label={m.deals.bank} />
                       </FieldGrid>
                       <CheckboxField name="heldByCompany" label={m.deals.heldByCompany} />
-                      <p className="text-xs text-zinc-500">{m.deals.amlFlag}</p>
                     </ActionForm>
                   </FormDrawer>
                 ) : null}

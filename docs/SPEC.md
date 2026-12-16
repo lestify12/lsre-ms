@@ -15,7 +15,7 @@
 1. One place for every lead, client, listing, project and deal, owned by the company rather than by individual agents.
 2. Track each deal from first contact to commission received, with the RERA paperwork at each step.
 3. Know at any time what commission the company is owed (by developers, buyers, sellers, co-brokers) and what it owes agents.
-4. Meet compliance by default: advertising permits, AML reporting, VAT invoices, audit trail.
+4. Meet compliance by default: advertising permits, VAT invoices, audit trail.
 5. Protect the client database from leaving with departing agents.
 
 ## 2. Users and roles
@@ -28,7 +28,7 @@
 | **Agent** | Own leads, contacts, listings and deals assigned to them; cannot bulk-export |
 | **Listing / admin coordinator** | Create and publish listings, manage permits and portal feeds |
 | **Finance** | Invoices, payments received, commission and payout records, VAT |
-| **Compliance officer** | AML reports (goAML); read-only on deals |
+| **Compliance officer** | Expiring permits/IDs, audit log; read-only on deals |
 | **Marketing manager** | Marketing Center: all social conversations and leads, all posts and campaigns, approves posts (if allowed in Marketing settings), ad analytics |
 | **Marketing agent** | Marketing Center: own and unassigned social conversations and leads, own posts and campaigns |
 
@@ -108,7 +108,7 @@ One deal = one transaction. Two types share a common structure.
 ### 3.6 Payments tracked on deals
 - Records of money moving in a deal, whether or not it passes through us: Form F deposit cheque, booking payment, off-plan instalments, DLD fees, NOC fees, trustee fees.
 - Off-plan: installment schedule generated from the project's payment plan, with due date, amount, paid amount and paid date. Used to know when commission becomes eligible.
-- Each payment records method: bank transfer, cheque, manager's cheque, card, **cash**, virtual asset. Cash or virtual asset payments at or above the AML threshold (setting; currently AED 55,000) automatically create an AML report task.
+- Each payment records method: bank transfer, cheque, manager's cheque, card, **cash**, virtual asset.
 - Off-plan buyer money goes to the project escrow account. The system records it; **the company never holds it.**
 
 ### 3.7 Commissions and agent payouts
@@ -140,9 +140,8 @@ Approval requests with requester, approver, status and comments for:
 - Reassigning a lead/deal between agents of different teams
 - Bulk export of contacts
 
-### 3.11 Compliance and AML
-- Stage gates (3.5). KYC checks were removed from the CRM by decision; deals are tracked by status only.
-- Real estate activity reports (REAR) and suspicious transaction reports (STR) recorded with goAML reference, date and submitter. Submission itself happens in goAML.
+### 3.11 Compliance
+- Stage gates (3.5). KYC checks and AML (goAML) reports were removed from the CRM by decision; deals are tracked by status only.
 - Records retained at least 5 years after the business relationship ends (setting); deletion blocked inside the retention period.
 - Permit and Form A expiry dashboard for listings; BRN expiry for agents.
 
@@ -150,7 +149,7 @@ Approval requests with requester, approver, status and comments for:
 - Agent: my leads due for follow-up, my viewings, my deals by stage, my expected commission.
 - Manager: team pipeline, lead response time, leads reclaimed to pool, conversion by source.
 - Management: revenue (received and expected), commission aging by developer, top projects, agent ranking.
-- Compliance: AML reports, expiring permits/BRNs/IDs.
+- Compliance: expiring permits/BRNs/IDs.
 - Finance: invoices outstanding, payouts due.
 
 ### 3.13 Audit and data protection
