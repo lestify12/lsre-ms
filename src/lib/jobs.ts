@@ -10,6 +10,7 @@ import { publishDuePosts } from "./services/marketing/content";
 import { purgeOldStaffCodes } from "./services/staff-login";
 import { retryMetaLeads } from "./services/meta-leads";
 import { purgeWebmailFailures } from "./webmail/login";
+import { purgeWebsiteEnquiries } from "./services/website";
 import {
   notifyExpiringIds,
   notifyExpiringPermits,
@@ -84,6 +85,7 @@ export async function runDailyJobs() {
   const portal = await purgeExpiredPortalTokens();
   const staffCodes = await purgeOldStaffCodes();
   const webmailFailures = await purgeWebmailFailures();
+  const websiteEnquiries = await purgeWebsiteEnquiries();
   const abandoned = await listOldObjects("incoming/", new Date(Date.now() - 24 * 3_600_000));
   for (const key of abandoned) await deleteObject(key);
   return {
@@ -104,6 +106,7 @@ export async function runDailyJobs() {
     portalSessionsPurged: portal.sessions,
     staffCodesPurged: staffCodes,
     webmailFailuresPurged: webmailFailures,
+    websiteEnquiriesPurged: websiteEnquiries,
     abandonedUploadsDeleted: abandoned.length,
     ms: Date.now() - started,
   };

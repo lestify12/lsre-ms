@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 /** Hosts that serve the webmail app; keep in step with isMailHost() in src/lib/webmail/session.ts. */
 const MAIL_HOST = "(?:email|webmail-app)\\..*";
+/** Hosts that serve the company website (a draft on test.<domain> for now); see src/app/site. */
+const SITE_HOST = "test\\..*";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -46,9 +48,19 @@ const nextConfig: NextConfig = {
   async redirects() {
     // The mail address (email.<domain>) opens the mail app instead of the CRM.
     return [
-      { source: "/", destination: "/en", permanent: false, missing: [{ type: "host", value: MAIL_HOST }] },
+      {
+        source: "/",
+        destination: "/en",
+        permanent: false,
+        missing: [
+          { type: "host", value: MAIL_HOST },
+          { type: "host", value: SITE_HOST },
+        ],
+      },
       { source: "/", destination: "/INBOX", permanent: false, has: [{ type: "host", value: MAIL_HOST }] },
       { source: "/webmail", destination: "/webmail/INBOX", permanent: false },
+      // The website lives on its own address only: the CRM address doesn't show it.
+      { source: "/site/:path*", destination: "/", permanent: false, missing: [{ type: "host", value: SITE_HOST }] },
     ];
   },
   async rewrites() {
@@ -59,6 +71,13 @@ const nextConfig: NextConfig = {
           source: "/:path((?!api/|_next/|icons/|webmail(?:/|$)|sw\\.js$|offline\\.html$|favicon\\.ico$).+)",
           has: [{ type: "host", value: MAIL_HOST }],
           destination: "/webmail/:path",
+        },
+        // The website address shows the website, except shared files and APIs (listing photos, robots.txt).
+        { source: "/", has: [{ type: "host", value: SITE_HOST }], destination: "/site" },
+        {
+          source: "/:path((?!api/|_next/|icons/|site(?:/|$)|robots\\.txt$|favicon\\.ico$).+)",
+          has: [{ type: "host", value: SITE_HOST }],
+          destination: "/site/:path",
         },
       ],
       afterFiles: [],

@@ -1127,6 +1127,13 @@ export interface Users {
   teamId: string | null;
 }
 
+export interface WebsiteEnquiries {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  ip: string;
+  leadId: string | null;
+}
+
 export interface WebmailLoginFailures {
   createdAt: Generated<Timestamp>;
   email: string;
@@ -1335,6 +1342,7 @@ export interface DB {
   teams: Teams;
   users: Users;
   webmailLoginFailures: WebmailLoginFailures;
+  websiteEnquiries: WebsiteEnquiries;
   metaForms: MetaFormsTable;
   metaLeadEvents: MetaLeadEvents;
   metaPages: MetaPages;
