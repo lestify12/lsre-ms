@@ -41,7 +41,7 @@ export function MessageActions({
   flagged: boolean;
   print: { subject: string; from: string; to: string; date: string };
 }) {
-  const { base, folders, loadList, patchMessage, removeMessage, adjustUnseen, refreshFolders } = useMail();
+  const { base, folders, loadList, patchMessage, removeMessages, settleMessages, adjustUnseen, refreshFolders } = useMail();
   const router = useRouter();
   const searchParams = useSearchParams();
   const q = searchParams.get("q") ?? "";
@@ -56,13 +56,19 @@ export function MessageActions({
   const compose = (mode: string) => `${base}/compose?mode=${mode}&f=${encodeURIComponent(folder)}&u=${uid}`;
 
   async function run(op: MessageOp, target?: Folder) {
+    const leaves = op !== "flag" && op !== "unflag" && op !== "unread" && op !== "read";
     setBusy(op);
     setFailed(false);
-    const res = await messageOpAction(folder, uid, op, target?.path);
+    // Off the list at once, and kept off while the mail server works, so a refresh can't show it again meanwhile.
+    if (leaves) removeMessages([uid], folder);
+    const res = await messageOpAction(folder, uid, op, target?.path).catch(() => ({ ok: false as const, error: "failed" as const }));
+    if (leaves) settleMessages([uid], folder);
     setBusy(null);
+    const reload = () => (all ? loadList("INBOX", q, 1, { quiet: true, filter, all: true }) : loadList(folder, q, p, { quiet: true, filter }));
     if (!res.ok) {
       if (res.error === "expired") router.replace(`${base}/login?error=expired`);
       else setFailed(true);
+      if (leaves) void reload();
       return;
     }
     if (op === "flag" || op === "unflag") {
@@ -74,9 +80,7 @@ export function MessageActions({
       patchMessage(uid, { seen: false });
       adjustUnseen(folder, 1);
     } else {
-      removeMessage(uid);
-      if (all) void loadList("INBOX", q, 1, { quiet: true, filter, all: true });
-      else void loadList(folder, q, p, { quiet: true, filter });
+      void reload();
       void refreshFolders();
     }
     router.push(back);

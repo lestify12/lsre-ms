@@ -21,9 +21,14 @@ type MailContextValue = {
   /** Loads a folder's list; quiet keeps the current list on screen while it refreshes. */
   loadList: (folder: string, q: string, p: number, opts?: ListOptions) => Promise<void>;
   patchMessage: (uid: number, patch: Partial<MessageSummary>) => void;
-  removeMessage: (uid: number) => void;
   patchMessages: (uids: number[], patch: Partial<MessageSummary>) => void;
-  removeMessages: (uids: number[]) => void;
+  /**
+   * Takes emails in `folder` off the list at once, and keeps them off any list that loads until
+   * settleMessages is called (when the mail server has answered).
+   */
+  removeMessages: (uids: number[], folder: string) => void;
+  /** The mail server has answered for these emails: lists load as the server has them again. */
+  settleMessages: (uids: number[], folder: string) => void;
   adjustUnseen: (folder: string, delta: number) => void;
   /** Reads the folders (and unread counts) again, after a folder was added, renamed or removed. */
   refreshFolders: () => Promise<void>;
@@ -94,11 +99,17 @@ export function MailProvider({
   const [menuOpen, setMenuOpen] = useState(false);
   const latest = useRef("");
   const router = useRouter();
+  // Emails being moved or deleted ("folder\nuid"): kept off every list until the mail server has answered.
+  const hidden = useRef(new Set<string>());
+  // Goes up with every change made on screen. A quiet refresh that started before a change is dropped, so an
+  // older copy of the list can't bring back an email that was just deleted.
+  const changes = useRef(0);
 
   const loadList = useCallback(
     async (folder: string, q: string, p: number, opts: ListOptions = {}) => {
       const key = listKey(folder, q, p, opts.filter ?? "", Boolean(opts.all));
       latest.current = key;
+      const startedAt = changes.current;
       if (!opts.quiet) setList((cur) => (cur.key === key && cur.data ? cur : { key, status: "loading", data: null }));
       const qs = new URLSearchParams({ f: folder });
       if (q) qs.set("q", q);
@@ -114,8 +125,12 @@ export function MailProvider({
         if (!res.ok) throw new Error(String(res.status));
         const json = (await res.json()) as ListData & { folders: Folder[] };
         if (latest.current !== key) return; // a newer request has replaced this one
+        if (opts.quiet && changes.current !== startedAt) return; // made before the latest change on screen
         if (json.folders.length) setFolders(json.folders);
-        setList({ key, status: "ready", data: { folder: json.folder, messages: json.messages, total: json.total, page: json.page, pages: json.pages } });
+        const listFolder = json.folder?.path ?? folder;
+        const messages = json.messages.filter((m) => !hidden.current.has(`${m.folder ?? listFolder}\n${m.uid}`));
+        const total = Math.max(0, json.total - (json.messages.length - messages.length));
+        setList({ key, status: "ready", data: { folder: json.folder, messages, total, page: json.page, pages: json.pages } });
       } catch {
         if (latest.current !== key) return;
         setList((cur) => (opts.quiet && cur.data ? cur : { key, status: "error", data: null }));
@@ -125,27 +140,30 @@ export function MailProvider({
   );
 
   const patchMessage = useCallback((uid: number, patch: Partial<MessageSummary>) => {
+    changes.current++;
     setList((cur) => (cur.data ? { ...cur, data: { ...cur.data, messages: cur.data.messages.map((m) => (m.uid === uid ? { ...m, ...patch } : m)) } } : cur));
   }, []);
 
-  const removeMessage = useCallback((uid: number) => {
-    setList((cur) =>
-      cur.data ? { ...cur, data: { ...cur.data, messages: cur.data.messages.filter((m) => m.uid !== uid), total: Math.max(0, cur.data.total - 1) } } : cur,
-    );
-  }, []);
-
   const patchMessages = useCallback((uids: number[], patch: Partial<MessageSummary>) => {
+    changes.current++;
     const set = new Set(uids);
     setList((cur) => (cur.data ? { ...cur, data: { ...cur.data, messages: cur.data.messages.map((m) => (set.has(m.uid) ? { ...m, ...patch } : m)) } } : cur));
   }, []);
 
-  const removeMessages = useCallback((uids: number[]) => {
-    const set = new Set(uids);
+  const removeMessages = useCallback((uids: number[], folder: string) => {
+    changes.current++;
+    for (const uid of uids) hidden.current.add(`${folder}\n${uid}`);
     setList((cur) => {
       if (!cur.data) return cur;
-      const messages = cur.data.messages.filter((m) => !set.has(m.uid));
+      const listFolder = cur.data.folder?.path;
+      const messages = cur.data.messages.filter((m) => !hidden.current.has(`${m.folder ?? listFolder}\n${m.uid}`));
       return { ...cur, data: { ...cur.data, messages, total: Math.max(0, cur.data.total - (cur.data.messages.length - messages.length)) } };
     });
+  }, []);
+
+  const settleMessages = useCallback((uids: number[], folder: string) => {
+    changes.current++;
+    for (const uid of uids) hidden.current.delete(`${folder}\n${uid}`);
   }, []);
 
   // ---- New mail while the app is open -------------------------------------------------------------------
@@ -228,8 +246,8 @@ export function MailProvider({
   }, []);
 
   const value = useMemo(
-    () => ({ base, email, accounts, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders }),
-    [base, email, accounts, folders, list, menuOpen, loadList, patchMessage, removeMessage, patchMessages, removeMessages, adjustUnseen, refreshFolders],
+    () => ({ base, email, accounts, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, patchMessages, removeMessages, settleMessages, adjustUnseen, refreshFolders }),
+    [base, email, accounts, folders, list, menuOpen, loadList, patchMessage, patchMessages, removeMessages, settleMessages, adjustUnseen, refreshFolders],
   );
   return <MailContext.Provider value={value}>{children}</MailContext.Provider>;
 }

@@ -48,6 +48,14 @@ function BulkButton({ label, icon, onClick }: { label: string; icon: string; onC
   );
 }
 
+/** What to say when the mail server turns a change down (the email then shows again in the list). */
+function failedText(op: MessageOp, count: number): string {
+  const what = count === 1 ? "this email" : `${count} emails`;
+  const verb =
+    op === "trash" ? "delete" : op === "archive" ? "archive" : op === "junk" ? "move to Junk" : op === "inbox" || op === "move" ? "move" : "update";
+  return `Couldn't ${verb} ${what}: the mail server didn't accept it. Please try again.`;
+}
+
 function initials(name: string) {
   const parts = name.replace(/[^\p{L}\p{N}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
@@ -56,7 +64,7 @@ function initials(name: string) {
 
 /** Folder screen: the email list, and the reading pane beside it (on phones, one or the other). */
 export function FolderPanes({ children }: { children: ReactNode }) {
-  const { base, folders, list, loadList, patchMessages, removeMessages, adjustUnseen, setMenuOpen, refreshFolders } = useMail();
+  const { base, folders, list, loadList, patchMessages, removeMessages, settleMessages, adjustUnseen, setMenuOpen, refreshFolders } = useMail();
   const params = useParams<{ folder: string; uid?: string }>();
   const searchParams = useSearchParams();
   const compose = useCompose();
@@ -85,6 +93,11 @@ export function FolderPanes({ children }: { children: ReactNode }) {
   const [ticked, setTicked] = useState<{ key: string; uids: Set<number> }>({ key: "", uids: new Set() });
   const [help, setHelp] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const showNotice = (text: string) => {
+    setNotice(text);
+    window.setTimeout(() => setNotice((t) => (t === text ? null : t)), 5000);
+  };
 
   useEffect(() => {
     void loadList(listFolder, q, listPage, { filter: filter || undefined, all: everywhere });
@@ -117,13 +130,14 @@ export function FolderPanes({ children }: { children: ReactNode }) {
 
   /** Any button on one or more emails: shows the change at once, then asks the mail server. */
   async function act(uids: number[], op: MessageOp, target?: Folder) {
-    if (!uids.length) return;
+    // A list across folders holds emails from many folders: change them from the email itself, not from here.
+    if (!uids.length || everywhere) return;
     const list = messages.filter((m) => uids.includes(m.uid));
     const unseen = list.filter((m) => !m.seen).length;
     const leaves = op === "trash" || op === "junk" || op === "inbox" || op === "archive" || op === "move";
     if (op === "trash" && role === "trash" && !window.confirm(uids.length === 1 ? "Delete this email forever?" : `Delete ${uids.length} emails forever?`)) return;
     if (leaves) {
-      removeMessages(uids);
+      removeMessages(uids, folder);
       if (unseen) adjustUnseen(folder, -unseen);
       if (openUid && uids.includes(openUid)) router.push(listHref(base, folder, view));
     } else if (op === "read" || op === "unread") {
@@ -134,8 +148,10 @@ export function FolderPanes({ children }: { children: ReactNode }) {
       patchMessages(uids, { flagged: op === "flag" });
     }
     setTicked({ key, uids: new Set() });
-    const res = await messageOpAction(folder, uids, op, target?.path);
-    if (!res.ok && res.error === "expired") router.replace(`${base}/login?error=expired`);
+    const res = await messageOpAction(folder, uids, op, target?.path).catch(() => ({ ok: false as const, error: "failed" as const }));
+    settleMessages(uids, folder);
+    if (!res.ok && res.error === "expired") return router.replace(`${base}/login?error=expired`);
+    if (!res.ok) showNotice(failedText(op, uids.length));
     if (!res.ok || leaves) {
       void reload(true);
       if (leaves) void refreshFolders();
@@ -565,6 +581,11 @@ export function FolderPanes({ children }: { children: ReactNode }) {
 
       <div className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto bg-white", openUid ? "block" : "hidden md:block")}>{children}</div>
       {help ? <ShortcutHelp onClose={() => setHelp(false)} /> : null}
+      {notice ? (
+        <div role="alert" className="fixed bottom-4 start-4 z-[60] max-w-[calc(100vw-2rem)] rounded-lg bg-zinc-900 px-4 py-2.5 text-sm text-white shadow-lg motion-safe:animate-rise-in">
+          {notice}
+        </div>
+      ) : null}
     </>
   );
 }
