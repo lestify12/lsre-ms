@@ -85,7 +85,8 @@ export async function requestStaffCode(emailInput: string, locale: Locale): Prom
         .values({ userId: user.id, codeHash: codeHash(user.id, code), expiresAt: new Date(Date.now() + EMAIL_CODE_MINUTES * 60_000) })
         .execute();
       const m = getMessages(locale).auth;
-      const vars = { name: user.fullName, code, minutes: EMAIL_CODE_MINUTES };
+      const firstName = user.fullName.trim().split(/\s+/)[0] || user.fullName;
+      const vars = { name: user.fullName, firstName, code, minutes: EMAIL_CODE_MINUTES };
       await enqueueMail(trx, {
         to: email,
         subject: fmt(m.codeMailSubject, vars),
@@ -96,7 +97,9 @@ export async function requestStaffCode(emailInput: string, locale: Locale): Prom
           intro: m.codeMailIntro,
           code,
           expiry: fmt(m.codeMailExpiry, vars),
-          footnote: m.codeMailIgnore,
+          securityTitle: m.codeMailSecurityTitle,
+          security: m.codeMailIgnore,
+          company: m.codeMailCompany,
           rtl: locale === "ar",
         }),
         purpose: "staff_login",

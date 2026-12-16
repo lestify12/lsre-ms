@@ -35,9 +35,13 @@ type Layout = {
   bodyHtml: string;
   footnote?: string;
   rtl?: boolean;
+  /** Company name in the header and footer (the sign-in code email names its own). */
+  company?: string;
+  /** Footer address line. */
+  place?: string;
 };
 
-function layout({ preheader, heading, bodyHtml, footnote, rtl }: Layout): string {
+function layout({ preheader, heading, bodyHtml, footnote, rtl, company = COMPANY, place = "Dubai, UAE" }: Layout): string {
   const dir = rtl ? "rtl" : "ltr";
   const align = rtl ? "right" : "left";
   return `<!DOCTYPE html>
@@ -53,13 +57,13 @@ function layout({ preheader, heading, bodyHtml, footnote, rtl }: Layout): string
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5">
 <tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-<tr><td style="padding:0 4px 16px;font-family:${FONT};font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#18181b;text-align:${align}" dir="${dir}">${COMPANY}</td></tr>
+<tr><td style="padding:0 4px 16px;font-family:${FONT};font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:#18181b;text-align:${align}" dir="${dir}">${escapeHtml(company)}</td></tr>
 <tr><td style="background:#ffffff;border:1px solid #e4e4e7;border-radius:8px;padding:32px;font-family:${FONT};text-align:${align}" dir="${dir}">
 <h1 style="margin:0 0 20px;font-size:20px;line-height:28px;font-weight:600;color:#09090b">${escapeHtml(heading)}</h1>
 ${bodyHtml}
 </td></tr>
 ${footnote ? `<tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:18px;color:#71717a;text-align:${align}" dir="${dir}">${escapeHtml(footnote)}</td></tr>` : ""}
-<tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:18px;color:#a1a1aa;text-align:${align}" dir="${dir}">${COMPANY} · Dubai, UAE</td></tr>
+<tr><td style="padding:16px 4px 0;font-family:${FONT};font-size:12px;line-height:18px;color:#a1a1aa;text-align:${align}" dir="${dir}">${escapeHtml(company)}<br>${escapeHtml(place)}</td></tr>
 </table>
 </td></tr>
 </table>
@@ -74,7 +78,9 @@ export function signInCodeEmail(input: {
   intro: string;
   code: string;
   expiry: string;
-  footnote: string;
+  securityTitle: string;
+  security: string;
+  company: string;
   rtl?: boolean;
 }): string {
   const bodyHtml = `
@@ -85,8 +91,21 @@ export function signInCodeEmail(input: {
 <span dir="ltr" style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:34px;line-height:40px;font-weight:600;letter-spacing:10px;color:#09090b">${escapeHtml(input.code)}</span>
 </td></tr>
 </table>
-<p style="margin:0;font-size:14px;line-height:22px;color:#71717a">${escapeHtml(input.expiry)}</p>`;
-  return layout({ preheader: input.intro, heading: input.heading, bodyHtml, footnote: input.footnote, rtl: input.rtl });
+<p style="margin:0 0 24px;font-size:14px;line-height:22px;color:#71717a">${escapeHtml(input.expiry)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr><td style="border-top:1px solid #e4e4e7;padding-top:20px">
+<p style="margin:0 0 6px;font-size:13px;line-height:20px;font-weight:600;color:#18181b">${escapeHtml(input.securityTitle)}</p>
+<p style="margin:0;font-size:13px;line-height:20px;color:#71717a">${escapeHtml(input.security)}</p>
+</td></tr>
+</table>`;
+  return layout({
+    preheader: input.intro,
+    heading: input.heading,
+    bodyHtml,
+    rtl: input.rtl,
+    company: input.company,
+    place: input.rtl ? "دبي، الإمارات العربية المتحدة" : "Dubai, UAE",
+  });
 }
 
 /** Any other message: its plain text, laid out the same way. */
