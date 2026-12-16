@@ -4,20 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { discardDraftAction, saveDraftAction, sendAction, type ComposePayload } from "@/actions/webmail";
 import { RichEditor } from "../editor";
+import type { ComposeDefaults } from "@/lib/webmail/compose";
 import { AddressInput } from "./address-input";
 
-export type ComposeDefaults = {
-  to: string;
-  cc: string;
-  bcc: string;
-  subject: string;
-  html: string;
-  inReplyTo: string;
-  references: string;
-  answered: { folder: string; uid: number } | null;
-  draftUid: number | null;
-  source: { folder: string; uid: number; files: { index: number; filename: string; size: number }[] } | null;
-};
+export type { ComposeDefaults } from "@/lib/webmail/compose";
 
 /** All files together; the same limit the server keeps. */
 const LIMIT = 20 * 1024 * 1024;
@@ -69,7 +59,25 @@ async function uploadFile(file: File): Promise<string> {
 
 const clockTime = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-export function ComposeForm({ defaults, cancelHref, doneHref }: { defaults: ComposeDefaults; cancelHref: string; doneHref: string }) {
+/** Inside a compose window: how the window hears about the email, and how it can close it (saving to Drafts). */
+export type ComposeWindowLink = {
+  onDone: (how: "sent" | "closed" | "discarded", detail?: { saved: boolean }) => void;
+  onSubject: (subject: string) => void;
+  /** The form hands over how to close it: saves to Drafts, and says whether it could (not while it is being sent). */
+  register: (close: () => Promise<boolean>) => void;
+};
+
+export function ComposeForm({
+  defaults,
+  cancelHref = "",
+  doneHref = "",
+  win,
+}: {
+  defaults: ComposeDefaults;
+  cancelHref?: string;
+  doneHref?: string;
+  win?: ComposeWindowLink;
+}) {
   const router = useRouter();
   const editor = useRef<HTMLDivElement | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -116,12 +124,13 @@ export function ComposeForm({ defaults, cancelHref, doneHref }: { defaults: Comp
     };
   }
 
-  async function saveNow() {
+  /** Saves what changed; true when a copy is in Drafts. */
+  async function saveNow(): Promise<boolean> {
     if (saving.current) await saving.current;
-    if (!dirty.current) return;
+    if (!dirty.current) return Boolean(draft.current.uid);
     dirty.current = false;
     const p = payload();
-    if (p.html.length > TEXT_LIMIT) return;
+    if (p.html.length > TEXT_LIMIT) return false;
     const run = (async () => {
       setSaved("Saving…");
       const res = await saveDraftAction(p).catch(() => null);
@@ -143,6 +152,7 @@ export function ComposeForm({ defaults, cancelHref, doneHref }: { defaults: Comp
     saving.current = run;
     await run;
     saving.current = null;
+    return !dirty.current && Boolean(draft.current.uid);
   }
 
   function changed() {
@@ -188,7 +198,8 @@ export function ComposeForm({ defaults, cancelHref, doneHref }: { defaults: Comp
     const res = await sendAction(payload()).catch(() => ({ ok: false as const, error: "failed" as const }));
     if (res.ok) {
       dirty.current = false;
-      router.push(doneHref);
+      if (win) win.onDone("sent");
+      else router.push(doneHref);
       return;
     }
     setSending(false);
@@ -226,14 +237,26 @@ export function ComposeForm({ defaults, cancelHref, doneHref }: { defaults: Comp
     if (saving.current) await saving.current;
     dirty.current = false;
     if (draft.current.uid) await discardDraftAction(draft.current.uid).catch(() => undefined);
-    router.push(cancelHref);
+    if (win) win.onDone("discarded");
+    else router.push(cancelHref);
   }
 
   async function close() {
     if (timer.current) clearTimeout(timer.current);
-    await saveNow();
-    router.push(cancelHref);
+    const saved = await saveNow();
+    if (win) win.onDone("closed", { saved });
+    else router.push(cancelHref);
   }
+
+  // The window's own × (and a third window pushing this one out) saves to Drafts through this.
+  useEffect(() => {
+    if (!win) return;
+    win.register(async () => {
+      if (sendTimer.current || sending) return false;
+      await close();
+      return true;
+    });
+  });
 
   const field = "block w-full min-w-0 bg-transparent py-2.5 text-sm outline-none placeholder:text-zinc-400";
   const locked = countdown !== null || sending;
@@ -275,7 +298,7 @@ export function ComposeForm({ defaults, cancelHref, doneHref }: { defaults: Comp
         ) : null}
         <label className="flex items-center gap-3">
           <span className="w-12 shrink-0 text-sm text-zinc-500">Subject</span>
-          <input name="subject" value={subject} onChange={(e) => (setSubject(e.target.value), changed())} className={field} />
+          <input name="subject" value={subject} onChange={(e) => (setSubject(e.target.value), win?.onSubject(e.target.value), changed())} className={field} />
         </label>
       </fieldset>
 
@@ -365,9 +388,11 @@ export function ComposeForm({ defaults, cancelHref, doneHref }: { defaults: Comp
           {saved}
         </span>
         <div className="ms-auto flex items-center gap-1">
-          <button type="button" onClick={close} disabled={locked} className="inline-flex h-10 items-center rounded-lg px-3 text-sm text-zinc-600 hover:bg-zinc-100 disabled:opacity-50">
-            Close
-          </button>
+          {win ? null : (
+            <button type="button" onClick={close} disabled={locked} className="inline-flex h-10 items-center rounded-lg px-3 text-sm text-zinc-600 hover:bg-zinc-100 disabled:opacity-50">
+              Close
+            </button>
+          )}
           <button
             type="button"
             onClick={discard}

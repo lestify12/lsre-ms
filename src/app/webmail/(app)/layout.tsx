@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { listFolders, MailAuthError, type Folder } from "@/lib/webmail/mailbox";
 import { mailBase, requireMailSession } from "@/lib/webmail/session";
 import { MailProvider } from "../mail-context";
+import { ComposeDock } from "./compose/compose-dock";
 import { Sidebar } from "./sidebar";
 import { TopBar } from "./topbar";
 
@@ -47,13 +48,15 @@ async function MailFrame({ children }: { children: ReactNode }) {
   }
   return (
     <MailProvider base={base} email={session.email} folders={folders}>
-      <div className="flex h-dvh flex-col overflow-hidden">
-        <TopBar />
-        <div className="flex min-h-0 flex-1">
-          <Sidebar />
-          <div className="flex min-w-0 flex-1">{children}</div>
+      <ComposeDock>
+        <div className="flex h-dvh flex-col overflow-hidden">
+          <TopBar />
+          <div className="flex min-h-0 flex-1">
+            <Sidebar />
+            <div className="flex min-w-0 flex-1">{children}</div>
+          </div>
         </div>
-      </div>
+      </ComposeDock>
     </MailProvider>
   );
 }

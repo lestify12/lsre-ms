@@ -83,8 +83,7 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
         <PendingButton className={`${buttonClass("primary")} h-11 w-full`} label="Sign in" pendingLabel="Signing in…" />
       </form>
       <p className="mt-5 text-center text-xs leading-5 text-zinc-500">
-        Same password as your email on phone or Outlook. Forgot it? Ask IT to reset it in cPanel. On a shared
-        computer, untick “Keep me signed in” and sign out when you finish.
+        Forgot your password? Contact IT support to reset your password.
       </p>
     </div>
   );

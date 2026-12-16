@@ -7,6 +7,7 @@ import { emptyFolderAction, messageOpAction, type MessageOp } from "@/actions/we
 import { cn } from "@/components/ui";
 import type { Folder, MessageSummary } from "@/lib/webmail/mailbox";
 import { listKey, useMail } from "../../mail-context";
+import { MAIL_REFRESH_EVENT, useCompose } from "../compose/compose-dock";
 import { MoveMenu } from "../move-menu";
 import { ShortcutHelp } from "../shortcut-help";
 import { PullToRefresh, SwipeRow, type SwipeAction } from "./swipe";
@@ -58,6 +59,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
   const { base, folders, list, loadList, patchMessages, removeMessages, adjustUnseen, setMenuOpen, refreshFolders } = useMail();
   const params = useParams<{ folder: string; uid?: string }>();
   const searchParams = useSearchParams();
+  const compose = useCompose();
   const router = useRouter();
   const folder = decodeFolder(params.folder);
   const openUid = params.uid ? Number(params.uid) : null;
@@ -94,9 +96,11 @@ export function FolderPanes({ children }: { children: ReactNode }) {
       document.visibilityState === "visible" && void loadList(listFolder, q, listPage, { quiet: true, filter: filter || undefined, all: everywhere });
     const timer = window.setInterval(refresh, 60_000);
     window.addEventListener("focus", refresh);
+    window.addEventListener(MAIL_REFRESH_EVENT, refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener(MAIL_REFRESH_EVENT, refresh);
     };
   }, [loadList, listFolder, q, listPage, filter, everywhere]);
 
@@ -191,7 +195,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
         open(m);
         router.push(hrefOf(m));
       };
-      const reply = (mode: string) => here && role !== "drafts" && router.push(`${base}/compose?mode=${mode}&f=${encodeURIComponent(folder)}&u=${here.uid}`);
+      const reply = (mode: string) => here && role !== "drafts" && compose.open(`?mode=${mode}&f=${encodeURIComponent(folder)}&u=${here.uid}`);
       const handled = (() => {
         switch (e.key) {
           case "j":
@@ -223,7 +227,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
           case "f":
             return reply("forward"), true;
           case "c":
-            return router.push(`${base}/compose`), true;
+            return compose.open(""), true;
           case "/": {
             const box = Array.from(document.querySelectorAll<HTMLInputElement>('form[role="search"] input')).find((i) => i.offsetParent !== null);
             box?.focus();
@@ -553,7 +557,7 @@ export function FolderPanes({ children }: { children: ReactNode }) {
           href={`${base}/compose`}
           aria-label="New email"
           className="fixed end-4 bottom-4 z-10 grid size-14 place-items-center rounded-2xl bg-zinc-900 text-white shadow-lg md:hidden"
-          style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+          style={{ marginBottom: "calc(env(safe-area-inset-bottom) + var(--compose-bars, 0px))" }}
         >
           <Icon d={ICON.compose} className="size-5" />
         </Link>

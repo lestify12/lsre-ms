@@ -22,6 +22,7 @@ import {
 import { cleanEmailHtml, parseAddressList, rememberRecipients, saveMailSettings } from "@/lib/webmail/settings";
 import { loadMailUploads, MAIL_ATTACHMENT_LIMIT, removeMailUploads } from "@/lib/webmail/uploads";
 import { refreshPushPassword } from "@/lib/webmail/push";
+import { startCompose, type ComposeDefaults, type ComposeRequest } from "@/lib/webmail/compose";
 import { endMailSession, getMailSession, mailBase, startMailSession, type MailSession } from "@/lib/webmail/session";
 
 function str(formData: FormData, name: string, max = 500): string {
@@ -174,6 +175,14 @@ export async function saveDraftAction(p: ComposePayload): Promise<DraftResult> {
     console.error("webmail draft failed", err instanceof Error ? err.message : "");
     return { ok: false, error: "failed" };
   }
+}
+
+/** The starting point of a compose window opened inside the app (new, reply, forward or a draft). */
+export async function startComposeAction(req: ComposeRequest): Promise<{ ok: true; title: string; defaults: ComposeDefaults } | Fail> {
+  const clean: ComposeRequest = {};
+  for (const k of ["mode", "f", "u", "draft", "to"] as const) if (typeof req?.[k] === "string") clean[k] = req[k]!.slice(0, 1000);
+  const r = await run((s) => startCompose(s, clean));
+  return r.ok ? { ok: true, title: r.value.title, defaults: r.value.defaults } : r;
 }
 
 export async function discardDraftAction(uid: number): Promise<MessageOpResult> {
