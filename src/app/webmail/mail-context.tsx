@@ -14,6 +14,8 @@ type MailContextValue = {
   email: string;
   /** Every mailbox signed in on this browser, for the account switcher. */
   accounts: MailAccount[];
+  /** Unread Inbox emails in each other signed-in mailbox (null: couldn't check; "expired": password changed). */
+  otherUnread: Record<string, number | "expired" | null>;
   folders: Folder[];
   list: ListState;
   menuOpen: boolean;
@@ -38,6 +40,8 @@ type MailContextValue = {
 export const ALERTS_KEY = "mail-alerts";
 export const SOUND_KEY = "mail-sound";
 const CHECK_MS = 45_000;
+/** How often to count unread emails in the other signed-in mailboxes. */
+const OTHERS_MS = 120_000;
 
 function beep() {
   try {
@@ -223,6 +227,30 @@ export function MailProvider({
     };
   }, [check]);
 
+  // ---- Unread emails in the other mailboxes signed in on this browser -------------------------------------
+  const [otherUnread, setOtherUnread] = useState<Record<string, number | "expired" | null>>({});
+  const hasOthers = accounts.length > 1;
+  useEffect(() => {
+    if (!hasOthers) return;
+    let stopped = false;
+    const load = async () => {
+      if (document.visibilityState !== "visible") return;
+      const res = await fetch("/api/webmail/accounts", { cache: "no-store" }).catch(() => null);
+      if (!res?.ok || stopped) return;
+      const data = (await res.json().catch(() => null)) as { counts?: Record<string, number | "expired" | null> } | null;
+      if (data?.counts && !stopped) setOtherUnread(data.counts);
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), OTHERS_MS);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [hasOthers]);
+
   const refreshFolders = useCallback(async () => {
     await check();
   }, [check]);
@@ -246,8 +274,8 @@ export function MailProvider({
   }, []);
 
   const value = useMemo(
-    () => ({ base, email, accounts, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, patchMessages, removeMessages, settleMessages, adjustUnseen, refreshFolders }),
-    [base, email, accounts, folders, list, menuOpen, loadList, patchMessage, patchMessages, removeMessages, settleMessages, adjustUnseen, refreshFolders],
+    () => ({ base, email, accounts, otherUnread, folders, list, menuOpen, setMenuOpen, loadList, patchMessage, patchMessages, removeMessages, settleMessages, adjustUnseen, refreshFolders }),
+    [base, email, accounts, otherUnread, folders, list, menuOpen, loadList, patchMessage, patchMessages, removeMessages, settleMessages, adjustUnseen, refreshFolders],
   );
   return <MailContext.Provider value={value}>{children}</MailContext.Provider>;
 }

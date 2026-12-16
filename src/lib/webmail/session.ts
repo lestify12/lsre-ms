@@ -93,6 +93,12 @@ export async function getMailAccounts(): Promise<{ email: string; name: string; 
   return (data?.accounts ?? []).map((a) => ({ email: a.email, name: a.name, active: a.email === data?.active }));
 }
 
+/** The other mailboxes signed in on this browser, with their passwords: server only, for their unread counts. */
+export async function getOtherMailSessions(): Promise<MailSession[]> {
+  const data = await readStored();
+  return (data?.accounts ?? []).filter((a) => a.email !== data?.active).map((a) => ({ email: a.email, password: a.password, name: a.name }));
+}
+
 export async function requireMailSession(): Promise<MailSession> {
   const session = await getMailSession();
   if (!session) redirect(`${await mailBase()}/login`);

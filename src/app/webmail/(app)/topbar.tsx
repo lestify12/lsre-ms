@@ -61,8 +61,10 @@ function initials(email: string) {
 
 /** The dark band across the top on tablets and computers, as in desktop mail apps. */
 export function TopBar() {
-  const { email, accounts, setMenuOpen } = useMail();
+  const { email, accounts, otherUnread, setMenuOpen } = useMail();
   const name = accounts.find((a) => a.active)?.name;
+  // Unread emails waiting in the other signed-in mailboxes: a dot on the account button.
+  const othersUnread = accounts.reduce((sum, a) => sum + (!a.active && typeof otherUnread[a.email] === "number" ? (otherUnread[a.email] as number) : 0), 0);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -86,12 +88,14 @@ export function TopBar() {
       <div ref={ref} className="relative ms-auto shrink-0">
         <button
           type="button"
-          aria-label="Account"
+          aria-label={othersUnread ? `Account (${othersUnread} unread in your other accounts)` : "Account"}
+          title={othersUnread ? `${othersUnread} unread in your other accounts` : undefined}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-zinc-900 ring-white/30 hover:ring-4"
+          className="relative grid size-8 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-zinc-900 ring-white/30 hover:ring-4"
         >
           {initials(email)}
+          {othersUnread ? <span aria-hidden className="absolute -end-0.5 -top-0.5 size-3 rounded-full bg-sky-400 ring-2 ring-zinc-900" /> : null}
         </button>
         {open ? (
           <div className="absolute end-0 top-10 z-30 w-72 rounded-lg border border-zinc-200 bg-white p-3 text-zinc-900 shadow-lg">

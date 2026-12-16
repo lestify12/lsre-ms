@@ -61,6 +61,14 @@ export async function verifyMailLogin(email: string, password: string): Promise<
   await withImap({ email, password }, async () => undefined);
 }
 
+/** Unread emails in a mailbox's Inbox (one STATUS command), for the account switcher. */
+export async function inboxUnseen(session: Pick<MailSession, "email" | "password">): Promise<number> {
+  return withImap(session, async (client) => {
+    const status = await client.status("INBOX", { unseen: true });
+    return (status && status.unseen) || 0;
+  });
+}
+
 // ---- Folders ----------------------------------------------------------------------------------------------
 
 export type FolderRole = "inbox" | "sent" | "drafts" | "junk" | "trash" | "archive" | null;

@@ -37,7 +37,7 @@ function initial(email: string) {
  * app in the chosen mailbox, so nothing of the previous one stays on screen.
  */
 export function AccountSwitcher({ itemClass }: { itemClass?: string }) {
-  const { base, accounts } = useMail();
+  const { base, accounts, otherUnread } = useMail();
   const [busy, setBusy] = useState<string | null>(null);
   const others = accounts.filter((a) => !a.active);
   const row = cn("flex h-10 w-full items-center gap-2.5 rounded-md px-2 text-start text-sm text-zinc-700 hover:bg-zinc-100", itemClass);
@@ -52,15 +52,33 @@ export function AccountSwitcher({ itemClass }: { itemClass?: string }) {
 
   return (
     <div className="space-y-0.5">
-      {others.map((a) => (
-        <button key={a.email} type="button" disabled={busy !== null} onClick={() => void switchTo(a.email)} className={row} title={`Switch to ${a.email}`}>
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-zinc-200 text-xs font-semibold text-zinc-800">{initial(a.email)}</span>
-          <span className="min-w-0 flex-1">
-            {a.name ? <span className="block truncate text-sm text-zinc-900">{a.name}</span> : null}
-            <span className="block truncate text-xs text-zinc-500">{busy === a.email ? "Switching…" : a.email}</span>
-          </span>
-        </button>
-      ))}
+      {others.map((a) => {
+        const unread = otherUnread[a.email];
+        const label = unread === "expired" ? "Sign in again" : typeof unread === "number" && unread > 0 ? `${unread} unread` : "";
+        return (
+          <button
+            key={a.email}
+            type="button"
+            disabled={busy !== null}
+            onClick={() => void switchTo(a.email)}
+            className={row}
+            title={`Switch to ${a.email}${label ? ` (${label.toLowerCase()})` : ""}`}
+          >
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-zinc-200 text-xs font-semibold text-zinc-800">{initial(a.email)}</span>
+            <span className="min-w-0 flex-1">
+              {a.name ? <span className="block truncate text-sm text-zinc-900">{a.name}</span> : null}
+              <span className="block truncate text-xs text-zinc-500">{busy === a.email ? "Switching…" : a.email}</span>
+            </span>
+            {typeof unread === "number" && unread > 0 ? (
+              <span aria-label={label} className="shrink-0 rounded-full bg-zinc-900 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white tabular-nums">
+                {unread > 999 ? "999+" : unread}
+              </span>
+            ) : unread === "expired" ? (
+              <span className="shrink-0 text-[11px] text-amber-700">Sign in again</span>
+            ) : null}
+          </button>
+        );
+      })}
       {accounts.length < 5 ? (
         <a href={`${base}/login?add=1`} className={row}>
           <span className="grid size-7 shrink-0 place-items-center rounded-full border border-dashed border-zinc-300 text-zinc-500">
