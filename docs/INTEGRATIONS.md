@@ -128,7 +128,6 @@ Set `ERROR_WEBHOOK_URL` to a Slack or Microsoft Teams incoming webhook to also p
 
 - **Accounting / invoicing:** cancelled for now. Commission is tracked as received in LSRE-MS; invoices stay in
   the accounting system.
-- **Sanctions screening provider:** compliance screens manually and records the result and reference on the
-  KYC review.
+- **Sanctions screening provider:** not needed; KYC checks were removed from the CRM.
 - **DLD (Trakheesi, Ejari, Oqood, Dubai REST):** not built until we have DLD API access. Permit numbers, Form A
   details and Oqood references are entered by hand.

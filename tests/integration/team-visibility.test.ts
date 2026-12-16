@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db";
-import { canAccessContact, getContact, listContacts, requestKyc, updateContact } from "@/lib/services/contacts";
+import { canAccessContact, getContact, listContacts, updateContact } from "@/lib/services/contacts";
 import { changeLeadStatus, getLead, listLeads, updateLeadRequirements } from "@/lib/services/leads";
 import { createDeal, getDeal, listDeals, moveDealStage } from "@/lib/services/deals";
 import { canReachOwner } from "@/lib/services/access";
@@ -24,7 +24,6 @@ describe("team visibility for agents", () => {
     expect((await listLeads(noura, { view: "all" })).rows.map((r) => r.id)).toContain(lead.id);
 
     expect(await errorCode(updateContact(noura, hannah.id, { kind: "individual", fullName: "Changed", source: "website" }))).toBe("forbidden");
-    expect(await errorCode(requestKyc(noura, hannah.id, { cddLevel: "standard" }))).toBe("forbidden");
     expect(await errorCode(updateLeadRequirements(noura, lead.id, { propertyTypes: [], communityIds: [] }))).toBe("forbidden");
     expect(await errorCode(changeLeadStatus(noura, lead.id, "lost"))).toBe("forbidden");
     expect(await canAccessContact(noura, hannah.id, "write")).toBe(false);

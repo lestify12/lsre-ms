@@ -9,8 +9,6 @@ import {
   addIdentityDocument,
   createContact,
   reassignContact,
-  requestKyc,
-  reviewKyc,
   updateContact,
 } from "@/lib/services/contacts";
 import {
@@ -102,47 +100,5 @@ export const addBeneficialOwnerAction = formAction(
   },
   async (input, user) => {
     await addBeneficialOwner(user, input.contactId, input);
-  },
-);
-
-const cddLevels = ["simplified", "standard", "enhanced"] as const;
-
-export const requestKycAction = formAction(
-  {
-    permission: "requestKyc",
-    schema: z.object({
-      contactId: id(),
-      cddLevel: oneOf(cddLevels),
-      sourceOfFunds: optText(),
-      sourceOfWealth: optText(),
-      notes: optText(),
-    }),
-  },
-  async (input, user) => {
-    await requestKyc(user, input.contactId, input);
-  },
-);
-
-export const reviewKycAction = formAction(
-  {
-    permission: "reviewKyc",
-    schema: z.object({
-      kycId: id(),
-      decision: oneOf(["approved", "rejected"] as const),
-      cddLevel: oneOf(cddLevels),
-      risk: oneOf(["low", "medium", "high"] as const),
-      isPep: checkbox(),
-      sanctionsResult: oneOf(["clear", "potential_match", "confirmed_match"] as const),
-      screeningProvider: optText(),
-      screeningReference: optText(),
-      sourceOfFunds: optText(),
-      sourceOfWealth: optText(),
-      validUntil: optDate(),
-      notes: optText(),
-    }),
-  },
-  async (input, user) => {
-    const outcome = await reviewKyc(user, input.kycId, input);
-    return { status: "success", notice: outcome === "pending_approval" ? "pending_approval" : undefined };
   },
 );

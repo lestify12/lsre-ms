@@ -19,11 +19,11 @@ export async function dashboardData(user: CurrentUser) {
   const idAlertDays = await feeRuleOr("id_expiry_alert_days", EXPIRY_WINDOW_DAYS);
   const showLeads = can(user, "manageLeads");
   const showDeals = can(user, "manageDeals") || can(user, "manageCommissions");
-  const showCompliance = can(user, "reviewKyc");
+  const showCompliance = can(user, "reviewCompliance");
   const showListings = can(user, "manageListings");
   const yearStart = `${today.slice(0, 4)}-01-01`;
 
-  const [leadStats, poolCount, dealStats, stageCounts, commission, tasks, pendingKyc, expiringIds, expiringListings, amlReports, recentDeals] = await Promise.all([
+  const [leadStats, poolCount, dealStats, stageCounts, commission, tasks, expiringIds, expiringListings, amlReports, recentDeals] = await Promise.all([
     showLeads
       ? db
           .selectFrom("leads")
@@ -80,16 +80,6 @@ export async function dashboardData(user: CurrentUser) {
       .orderBy("activities.dueAt")
       .limit(15)
       .execute(),
-    showCompliance
-      ? db
-          .selectFrom("kycChecks")
-          .innerJoin("contacts", "contacts.id", "kycChecks.contactId")
-          .select(["kycChecks.id", "kycChecks.cddLevel", "kycChecks.createdAt", "contacts.id as contactId", "contacts.fullName"])
-          .where("kycChecks.status", "=", "pending")
-          .orderBy("kycChecks.createdAt")
-          .limit(20)
-          .execute()
-      : [],
     db
       .selectFrom("contactIdentityDocuments")
       .innerJoin("contacts", "contacts.id", "contactIdentityDocuments.contactId")
@@ -152,7 +142,6 @@ export async function dashboardData(user: CurrentUser) {
     stageCounts: stageCounts as { dealType: "secondary" | "offplan"; stage: DealStage; n: string }[],
     commission,
     tasks,
-    pendingKyc,
     expiringIds,
     expiringListings,
     amlReports,

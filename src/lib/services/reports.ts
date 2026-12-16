@@ -149,15 +149,3 @@ export async function agentRanking(scope: Scope, range: ReportRange) {
     order by 4 desc, 3 desc, 5 desc`.execute(getDb());
   return rows;
 }
-
-/** Clients rated high risk or PEP on their latest KYC check (compliance). */
-export async function highRiskClients(scope: Scope) {
-  const { rows } = await sql<{ id: string; fullName: string; risk: string | null; isPep: boolean | null; status: string; ownerName: string | null; reviewedAt: Date | null }>`
-    select c.id, c.full_name, k.risk, k.is_pep, k.status, u.full_name as owner_name, k.reviewed_at
-    from contacts c
-    join lateral (select * from kyc_checks k where k.contact_id = c.id order by k.created_at desc limit 1) k on true
-    left join users u on u.id = c.owner_user_id
-    where (k.risk = 'high' or k.is_pep) ${teamFilter(scope, "u.team_id")}
-    order by k.reviewed_at desc nulls last`.execute(getDb());
-  return rows;
-}

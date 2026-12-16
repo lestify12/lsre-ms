@@ -22,7 +22,7 @@ async function seededListingId() {
 }
 
 describe("secondary deal", () => {
-  it("runs from viewing to form B with KYC-approved parties, and blocks closing without commission", async () => {
+  it("runs from viewing to form B, and blocks closing without commission", async () => {
     const alex = await userByEmail("agent.alex@lsre.example");
     const hannah = await contactByName("Hannah Becker");
     const dealId = await createDeal(alex, { type: "secondary", listingId: await seededListingId(), buyerContactId: hannah.id, finance: "cash" });
@@ -64,7 +64,7 @@ describe("secondary deal", () => {
     expect(after.status).toBe("active");
   });
 
-  it("refuses KYC-gated stages while a party has no approved KYC", async () => {
+  it("doesn't require KYC to move past the offer (KYC was removed)", async () => {
     const alex = await userByEmail("agent.alex@lsre.example");
     const marco = await db
       .insertInto("contacts")
@@ -73,7 +73,8 @@ describe("secondary deal", () => {
       .executeTakeFirstOrThrow();
     const dealId = await createDeal(alex, { type: "secondary", listingId: await seededListingId(), buyerContactId: marco.id });
     await moveDealStage(alex, dealId, "offer_accepted");
-    expect(await errorCode(moveDealStage(alex, dealId, "form_b_signed"))).toBe("kyc_required");
+    await moveDealStage(alex, dealId, "form_b_signed");
+    expect((await getDeal(alex, dealId))?.stage).toBe("form_b_signed");
   });
 
   it("raises an AML report for a cash payment at the threshold", async () => {

@@ -255,16 +255,6 @@ async function main() {
     ])
     .execute();
 
-  const compliance = user("compliance@lsre.example");
-  await db
-    .insertInto("kycChecks")
-    .values([
-      { contactId: contact("Hannah Becker"), status: "approved", cddLevel: "standard", risk: "low", isPep: false, sanctionsResult: "clear", screenedAt: new Date(), reviewedBy: compliance, reviewedAt: new Date(), validUntil: addMonths(today, 12), sourceOfFunds: "Salary and savings" },
-      { contactId: contact("Khalid Al Mansoori"), status: "approved", cddLevel: "standard", risk: "low", isPep: false, sanctionsResult: "clear", screenedAt: new Date(), reviewedBy: compliance, reviewedAt: new Date(), validUntil: addMonths(today, 12) },
-      { contactId: contact("Wei Zhang"), status: "pending", cddLevel: "enhanced", sourceOfFunds: "Sale of business in Shanghai", sourceOfWealth: "Business ownership" },
-    ])
-    .execute();
-
   // Leads
   const now = Date.now();
   await db

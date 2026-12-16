@@ -6,7 +6,7 @@ import { resolveAmlReport } from "@/lib/services/compliance";
 import { checkbox, id, optText } from "@/lib/validation";
 
 export const resolveAmlReportAction = formAction(
-  { permission: "reviewKyc", schema: z.object({ reportId: id(), goamlReference: optText(), notRequired: checkbox() }) },
+  { permission: "reviewCompliance", schema: z.object({ reportId: id(), goamlReference: optText(), notRequired: checkbox() }) },
   async ({ reportId, ...input }, user) => {
     await resolveAmlReport(user, reportId, input);
   },

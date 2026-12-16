@@ -30,7 +30,7 @@ import { pendingApprovalsFor } from "@/lib/services/approvals";
 import { can, decidesDirectly } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import type { DealStage } from "@/lib/db-types";
-import { allowedNextStages, EXIT_STAGE, KYC_GATED_STAGES, STAGE_FLOW, TERMINAL_STAGES } from "@/lib/domain/deal-stages";
+import { allowedNextStages, EXIT_STAGE, STAGE_FLOW, TERMINAL_STAGES } from "@/lib/domain/deal-stages";
 import { formatAed, formatDateTime, formatDay, formatPct, todayInDubai } from "@/lib/format";
 import {
   dealAgents,
@@ -47,7 +47,7 @@ import {
 } from "@/lib/services/deals";
 import { listPaymentPlans } from "@/lib/services/projects";
 import { listAssignableUsers } from "@/lib/services/users";
-import { commissionTone, dealTone, kycTone, paymentTone } from "@/lib/tones";
+import { commissionTone, dealTone, paymentTone } from "@/lib/tones";
 
 export default async function DealPage({ params }: PageProps<"/[locale]/deals/[id]">) {
   const { id } = await params;
@@ -85,7 +85,6 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
   const currentIndex = flow.indexOf(deal.stage);
   const nextStages = allowedNextStages(deal.dealType, deal.stage);
   const exitStage = EXIT_STAGE[deal.dealType];
-  const kycMissing = parties.filter((p) => (p.role === "buyer" || p.role === "seller") && p.kycStatus !== "approved");
   const hasBuyer = parties.some((p) => p.role === "buyer");
   const paidPct = dealPaidPercent(deal.agreedPrice, payments);
   const hasSchedule = payments.some((p) => p.kind === "booking_payment" || p.kind === "installment");
@@ -128,19 +127,12 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 <FormDrawer label={m.deals.moveStage} variant="primary">
                   <ActionForm action={moveDealStageAction} submitLabel={m.deals.moveStage}>
                     <input type="hidden" name="dealId" value={deal.id} />
-                    {kycMissing.length > 0 || !hasBuyer ? (
-                      <Alert tone="amber">
-                        {!hasBuyer ? m.errors.buyer_required : `${m.deals.gated}: ${kycMissing.map((p) => p.fullName).join(", ")}`}
-                      </Alert>
-                    ) : null}
+                    {!hasBuyer ? <Alert tone="amber">{m.errors.buyer_required}</Alert> : null}
                     <SelectField
                       name="stage"
                       label={m.deals.moveTo}
                       defaultValue={nextStages[0]}
-                      options={nextStages.map((s) => ({
-                        value: s,
-                        label: `${stageLabel(s)}${KYC_GATED_STAGES.includes(s) && kycMissing.length > 0 ? " 🔒" : ""}`,
-                      }))}
+                      options={nextStages.map((s) => ({ value: s, label: stageLabel(s) }))}
                     />
                     <TextField name="exitReason" label={m.deals.exitReason} hint={fmt(m.deals.exitReasonHint, { stage: stageLabel(exitStage) })} />
                     <TextField name="note" label={m.common.notes} />
@@ -164,11 +156,9 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                 </li>
               ))}
             </ol>
-            {canEdit && nextStages.length > 0 && (kycMissing.length > 0 || !hasBuyer) ? (
+            {canEdit && nextStages.length > 0 && !hasBuyer ? (
               <div className="mt-4">
-                <Alert tone="amber">
-                  {!hasBuyer ? m.errors.buyer_required : `${m.deals.gated}: ${kycMissing.map((p) => p.fullName).join(", ")}`}
-                </Alert>
+                <Alert tone="amber">{m.errors.buyer_required}</Alert>
               </div>
             ) : null}
           </Card>
@@ -525,7 +515,6 @@ export default async function DealPage({ params }: PageProps<"/[locale]/deals/[i
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    {p.role === "buyer" || p.role === "seller" ? <Badge tone={kycTone(p.kycStatus)}>{p.kycStatus ? m.enums.kycStatus[p.kycStatus] : m.deals.noKyc}</Badge> : null}
                     {canEdit ? (
                       <ActionForm action={removeDealPartyAction} inline submitLabel="×" submitVariant="ghost" confirm={m.deals.removeConfirm}>
                         <input type="hidden" name="dealId" value={deal.id} />

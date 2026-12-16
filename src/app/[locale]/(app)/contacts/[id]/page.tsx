@@ -4,8 +4,6 @@ import {
   addBeneficialOwnerAction,
   addIdentityDocumentAction,
   reassignContactAction,
-  requestKycAction,
-  reviewKycAction,
   updateContactAction,
 } from "@/actions/contacts";
 import { ContactPicker } from "@/components/contact-picker";
@@ -18,37 +16,26 @@ import {
   FileField,
   NumberField,
   SelectField,
-  TextAreaField,
   TextField,
 } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
 import { DocumentsCard } from "@/components/records/documents-card";
-import { Alert, Badge, Card, DescriptionList, Empty, ExpiryBadge, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
+import { Badge, Card, DescriptionList, Empty, ExpiryBadge, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
-import type { Messages } from "@/i18n/messages";
-import type { Locale } from "@/i18n/config";
-import { can, canSeeOwnedRecord, type CurrentUser } from "@/lib/auth/permissions";
+import { can, canSeeOwnedRecord } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { countryName, countryOptions } from "@/lib/countries";
-import { formatAed, formatDateTime, formatDay, formatPct, todayInDubai } from "@/lib/format";
+import { formatAed, formatDay, formatPct, todayInDubai } from "@/lib/format";
 import { getDb } from "@/lib/db";
 import {
   getContact,
   listBeneficialOwners,
   listIdentityDocuments,
-  listKycChecks,
 } from "@/lib/services/contacts";
-import { pendingApprovalsFor } from "@/lib/services/approvals";
 import { listAssignableUsers } from "@/lib/services/users";
-import { dealTone, kycTone, leadTone, riskTone } from "@/lib/tones";
+import { dealTone, leadTone } from "@/lib/tones";
 import { PortalAccessCard } from "@/components/records/portal-access-card";
 import { ContactFields } from "../contact-fields";
-
-/** KYC checks of this client waiting for senior management sign-off. */
-async function pendingSignOffs(contactId: string) {
-  const checks = await getDb().selectFrom("kycChecks").select("id").where("contactId", "=", contactId).where("status", "=", "pending").execute();
-  return pendingApprovalsFor("kyc_check", checks.map((c) => c.id));
-}
 
 export default async function ContactPage({ params }: PageProps<"/[locale]/contacts/[id]">) {
   const { id } = await params;
@@ -57,13 +44,11 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
   const contact = await getContact(user, id);
   if (!contact) notFound();
   const today = todayInDubai();
-  // Agents can open teammates' clients but change only their own. ID documents and KYC details
-  // are shown only to people who can change the client; others see just the KYC status badge.
+  // Agents can open teammates' clients but change only their own. ID documents are shown only to
+  // people who can change the client.
   const canWrite = canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write");
-  const [idDocs, kycChecks, signOffs, owners, leads, deals, assignable] = await Promise.all([
+  const [idDocs, owners, leads, deals, assignable] = await Promise.all([
     canWrite ? listIdentityDocuments(id) : Promise.resolve([]),
-    canWrite ? listKycChecks(id) : Promise.resolve([]),
-    canWrite ? pendingSignOffs(id) : Promise.resolve([]),
     contact.kind === "company" ? listBeneficialOwners(id) : Promise.resolve([]),
     getDb()
       .selectFrom("leads")
@@ -81,7 +66,6 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
     can(user, "assignLeads") ? listAssignableUsers(user, { anyTeam: true }) : Promise.resolve([]),
   ]);
   const canEdit = can(user, "manageContacts") && canWrite;
-  const hasPending = kycChecks.some((k) => k.status === "pending");
   const displayName = locale === "ar" && contact.fullNameAr ? contact.fullNameAr : contact.fullName;
   const expiryLabels = { expired: m.common.expired, expiresSoon: m.common.expiresSoon, valid: m.common.valid, missing: m.common.missing };
 
@@ -89,14 +73,7 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
     <>
       <PageHeader
         title={displayName}
-        badges={
-          <>
-            <Badge>{m.enums.contactKind[contact.kind]}</Badge>
-            <Badge tone={kycTone(contact.kycStatus)}>
-              {m.contacts.kycStatus}: {contact.kycStatus ? m.enums.kycStatus[contact.kycStatus] : m.contacts.noKyc}
-            </Badge>
-          </>
-        }
+        badges={<Badge>{m.enums.contactKind[contact.kind]}</Badge>}
         subtitle={`${m.common.owner}: ${contact.ownerName ?? m.common.unassigned}`}
         actions={can(user, "manageLeads") && canWrite ? <LinkButton href={`/${locale}/leads/new?contactId=${contact.id}`}>{m.leads.new}</LinkButton> : null}
       />
@@ -188,8 +165,6 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
               </Table>
             )}
           </Card>
-
-          <KycCard m={m} locale={locale} user={user} canSeeDetails={canWrite} awaitingSignOff={signOffs.map((s) => s.entityId)} contactId={contact.id} checks={kycChecks} hasPending={hasPending} />
 
           {contact.kind === "company" ? (
             <Card
@@ -294,98 +269,5 @@ export default async function ContactPage({ params }: PageProps<"/[locale]/conta
         </div>
       </div>
     </>
-  );
-}
-
-type KycRow = Awaited<ReturnType<typeof listKycChecks>>[number];
-
-function KycCard({
-  m,
-  locale,
-  user,
-  canSeeDetails,
-  awaitingSignOff,
-  contactId,
-  checks,
-  hasPending,
-}: {
-  m: Messages;
-  locale: Locale;
-  user: CurrentUser;
-  canSeeDetails: boolean;
-  awaitingSignOff: string[];
-  contactId: string;
-  checks: KycRow[];
-  hasPending: boolean;
-}) {
-  const cddOptions = Object.entries(m.enums.cddLevel).map(([value, label]) => ({ value, label }));
-  return (
-    <Card
-      title={m.kyc.title}
-      actions={
-        !hasPending && canSeeDetails && can(user, "requestKyc") ? (
-          <FormDrawer label={m.kyc.request} description={m.kyc.requestHint}>
-            <ActionForm action={requestKycAction} submitLabel={m.common.submit}>
-              <input type="hidden" name="contactId" value={contactId} />
-              <SelectField name="cddLevel" label={m.kyc.cddLevel} defaultValue="standard" options={cddOptions} />
-              <TextAreaField name="sourceOfFunds" label={m.kyc.sourceOfFunds} />
-              <TextAreaField name="sourceOfWealth" label={m.kyc.sourceOfWealth} />
-              <TextAreaField name="notes" label={m.common.notes} />
-            </ActionForm>
-          </FormDrawer>
-        ) : null
-      }
-    >
-      {!canSeeDetails ? <Empty>{m.contacts.kycHidden}</Empty> : checks.length === 0 ? <Empty>{m.contacts.noKyc}</Empty> : null}
-      <div className="space-y-4">
-        {checks.map((k) => (
-          <div key={k.id} className="rounded-md border border-zinc-200 p-3">
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Badge tone={kycTone(k.status)}>{m.enums.kycStatus[k.status]}</Badge>
-              <Badge>{m.kyc.cddLevel}: {m.enums.cddLevel[k.cddLevel]}</Badge>
-              {k.risk ? <Badge tone={riskTone(k.risk)}>{m.kyc.risk}: {m.enums.riskRating[k.risk]}</Badge> : null}
-              {k.isPep ? <Badge tone="red">PEP</Badge> : null}
-              <span className="text-xs text-zinc-500">{formatDateTime(k.createdAt, locale)}</span>
-            </div>
-            <DescriptionList
-              items={[
-                { label: m.kyc.sanctionsResult, value: k.sanctionsResult ? m.enums.screeningResult[k.sanctionsResult] : "—" },
-                { label: m.kyc.screeningProvider, value: [k.screeningProvider, k.screeningReference].filter(Boolean).join(" · ") || "—" },
-                { label: m.kyc.validUntil, value: formatDay(k.validUntil, locale) },
-                { label: m.kyc.sourceOfFunds, value: k.sourceOfFunds },
-                { label: m.kyc.sourceOfWealth, value: k.sourceOfWealth },
-                { label: m.kyc.reviewedBy, value: k.reviewerName ? `${k.reviewerName} · ${formatDateTime(k.reviewedAt, locale)}` : "—" },
-              ]}
-            />
-            {k.notes ? <p className="mt-2 text-sm text-zinc-700">{k.notes}</p> : null}
-            {awaitingSignOff.includes(k.id) ? <Alert tone="amber">{m.approvals.kycSignOffPending}</Alert> : null}
-            {k.status === "pending" && can(user, "reviewKyc") && !awaitingSignOff.includes(k.id) ? (
-              <div className="mt-3 border-t border-zinc-100 pt-3">
-                <FormDrawer label={m.kyc.reviewTitle} variant="primary" size="xl">
-                  <ActionForm action={reviewKycAction} submitLabel={m.common.save}>
-                  <input type="hidden" name="kycId" value={k.id} />
-                  <FieldGrid cols={3}>
-                    <SelectField name="decision" label={m.kyc.decision} required options={[{ value: "approved", label: m.kyc.approve }, { value: "rejected", label: m.kyc.reject }]} />
-                    <SelectField name="cddLevel" label={m.kyc.cddLevel} required defaultValue={k.cddLevel} options={cddOptions} />
-                    <SelectField name="risk" label={m.kyc.risk} required placeholder={m.common.select} options={Object.entries(m.enums.riskRating).map(([value, label]) => ({ value, label }))} />
-                    <SelectField name="sanctionsResult" label={m.kyc.sanctionsResult} required placeholder={m.common.select} options={Object.entries(m.enums.screeningResult).map(([value, label]) => ({ value, label }))} />
-                    <TextField name="screeningProvider" label={m.kyc.screeningProvider} />
-                    <TextField name="screeningReference" label={m.kyc.screeningReference} dir="ltr" />
-                    <DateField name="validUntil" label={m.kyc.validUntil} />
-                  </FieldGrid>
-                  <CheckboxField name="isPep" label={m.kyc.isPep} />
-                  <FieldGrid>
-                    <TextAreaField name="sourceOfFunds" label={m.kyc.sourceOfFunds} defaultValue={k.sourceOfFunds ?? ""} />
-                    <TextAreaField name="sourceOfWealth" label={m.kyc.sourceOfWealth} defaultValue={k.sourceOfWealth ?? ""} />
-                  </FieldGrid>
-                  <TextAreaField name="notes" label={m.common.notes} defaultValue={k.notes ?? ""} />
-                  </ActionForm>
-                </FormDrawer>
-              </div>
-            ) : null}
-          </div>
-        ))}
-      </div>
-    </Card>
   );
 }

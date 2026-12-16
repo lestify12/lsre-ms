@@ -10,18 +10,11 @@ import type {
   PostStatus,
   DealStage,
   InventoryStatus,
-  KycStatus,
   LeadStatus,
   ListingStatus,
   PaymentStatus,
   PublicationStatus,
-  RiskRating,
 } from "./db-types";
-
-export const kycTone = (s: KycStatus | null): Tone =>
-  s === "approved" ? "green" : s === "pending" ? "amber" : s === "rejected" || s === "expired" ? "red" : "gray";
-
-export const riskTone = (r: RiskRating | null): Tone => (r === "high" ? "red" : r === "medium" ? "amber" : r === "low" ? "green" : "gray");
 
 export const leadTone = (s: LeadStatus): Tone =>
   s === "converted" ? "green" : s === "lost" ? "gray" : s === "in_pool" ? "amber" : s === "new" ? "blue" : "teal";

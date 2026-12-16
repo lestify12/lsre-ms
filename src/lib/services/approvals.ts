@@ -7,7 +7,6 @@ import { DomainError } from "../errors";
 import { notify } from "../notifications";
 import { applyCommissionDiscount, applySplitChange } from "./deals";
 import { applyCrossTeamReassign } from "./leads";
-import { applyHighRiskKyc } from "./contacts";
 import { applyPayoutBatchDecision } from "./payouts";
 
 /**
@@ -26,12 +25,19 @@ export type ApprovalPayload = {
   [key: string]: unknown;
 };
 
-const decidePermission: Record<ApprovalKind, Parameters<typeof can>[1]> = {
+/**
+ * Kinds that are no longer requested. Old requests stay in the database but are hidden and can't be decided
+ * (high_risk_kyc: KYC checks were removed from the CRM).
+ */
+type RetiredKind = "high_risk_kyc";
+const RETIRED_KINDS: RetiredKind[] = ["high_risk_kyc"];
+export type ActiveApprovalKind = Exclude<ApprovalKind, RetiredKind>;
+
+const decidePermission: Record<ActiveApprovalKind, Parameters<typeof can>[1]> = {
   commission_discount: "approveDealChanges",
   split_change: "approveDealChanges",
   payout_batch: "approvePayouts",
   cross_team_reassign: "approveReassign",
-  high_risk_kyc: "approveHighRiskKyc",
   bulk_export: "approveExports",
 };
 
@@ -39,7 +45,7 @@ const decidePermission: Record<ApprovalKind, Parameters<typeof can>[1]> = {
 const TEAM_KINDS: ApprovalKind[] = ["commission_discount", "split_change"];
 
 export function canDecideKind(user: CurrentUser, kind: ApprovalKind, teamId: string | null | undefined): boolean {
-  if (!can(user, decidePermission[kind])) return false;
+  if (kind === "high_risk_kyc" || !can(user, decidePermission[kind])) return false;
   if (user.role !== "sales_manager") return true;
   return TEAM_KINDS.includes(kind) && !!user.teamId && teamId === user.teamId;
 }
@@ -48,7 +54,7 @@ export function canDecideKind(user: CurrentUser, kind: ApprovalKind, teamId: str
 export async function requestApproval(
   trx: Trx,
   user: CurrentUser,
-  input: { kind: ApprovalKind; entityType: string; entityId: string; payload: ApprovalPayload; note?: string | null },
+  input: { kind: ActiveApprovalKind; entityType: string; entityId: string; payload: ApprovalPayload; note?: string | null },
 ): Promise<string> {
   const open = await trx
     .selectFrom("approvals")
@@ -117,6 +123,8 @@ export async function listApprovals(user: CurrentUser, filters: { view: Approval
       "requester.fullName as requesterName",
       "approver.fullName as approverName",
     ])
+    .where("approvals.kind", "not in", RETIRED_KINDS)
+    .$narrowType<{ kind: ActiveApprovalKind }>()
     .orderBy("approvals.requestedAt", "desc")
     .limit(200);
   if (status) q = q.where("approvals.status", "=", status);
@@ -134,7 +142,7 @@ export async function listApprovals(user: CurrentUser, filters: { view: Approval
 
 /** Pending requests this user can decide (for the navigation badge and dashboard). */
 export async function countToDecide(user: CurrentUser): Promise<number> {
-  const kinds = (Object.keys(decidePermission) as ApprovalKind[]).filter((k) => can(user, decidePermission[k]));
+  const kinds = (Object.keys(decidePermission) as ActiveApprovalKind[]).filter((k) => can(user, decidePermission[k]));
   if (kinds.length === 0) return 0;
   const rows = await getDb()
     .selectFrom("approvals")
@@ -189,9 +197,6 @@ export async function decideApproval(user: CurrentUser, approvalId: string, deci
       case "cross_team_reassign":
         if (ctx.approved) await applyCrossTeamReassign(ctx);
         break;
-      case "high_risk_kyc":
-        await applyHighRiskKyc(ctx);
-        break;
       case "payout_batch":
         await applyPayoutBatchDecision(ctx);
         break;
@@ -223,7 +228,6 @@ export async function cancelApproval(user: CurrentUser, approvalId: string) {
     const payload = approval.payload as unknown as ApprovalPayload;
     const ctx = { trx, decider: user, requester: user, approvalId, entityId: approval.entityId, payload, approved: false };
     if (approval.kind === "payout_batch") await applyPayoutBatchDecision(ctx);
-    if (approval.kind === "high_risk_kyc") await applyHighRiskKyc(ctx);
     await audit(trx, user, "update", "approval", approvalId, { old: { status: "pending" }, new: { status: "cancelled" } });
   });
 }

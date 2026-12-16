@@ -12,7 +12,6 @@ import {
   commissionByTeam,
   commissionPipeline,
   developerAging,
-  highRiskClients,
   leadResponse,
   leadsBySource,
   reportScope,
@@ -38,7 +37,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
   const teamParam = searchParam(sp, "team");
   const scope = reportScope(user, teams.some((t) => t.id === teamParam) ? teamParam : null);
 
-  const [pipeline, byAgent, byTeam, aging, revenue, sources, response, ranking, highRisk] = await Promise.all([
+  const [pipeline, byAgent, byTeam, aging, revenue, sources, response, ranking] = await Promise.all([
     commissionPipeline(scope),
     commissionByAgent(scope, range),
     commissionByTeam(scope),
@@ -47,7 +46,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
     leadsBySource(scope, range),
     leadResponse(scope, range),
     agentRanking(scope, range),
-    can(user, "reviewKyc") || user.role === "management" ? highRiskClients(scope) : Promise.resolve([]),
   ]);
   const aed = (v: string | null | undefined) => formatAed(v ?? 0, locale, 0);
   const byStatus = (s: string) => pipeline.find((p) => p.status === s);
@@ -180,23 +178,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
           </Table>
         </Section>
 
-        {highRisk.length > 0 ? (
-          <Section title={m.reports.highRisk} empty={false} m={m}>
-            <Table>
-              <thead><tr><Th>{m.common.name}</Th><Th>{m.kyc.risk}</Th><Th>{m.common.status}</Th><Th>{m.common.owner}</Th></tr></thead>
-              <tbody>
-                {highRisk.map((r) => (
-                  <tr key={r.id}>
-                    <Td><Link href={`/${locale}/contacts/${r.id}`} className="text-brand-700 hover:underline">{r.fullName}</Link></Td>
-                    <Td>{r.risk ? m.enums.riskRating[r.risk as keyof typeof m.enums.riskRating] : "—"}{r.isPep ? " · PEP" : ""}</Td>
-                    <Td>{m.enums.kycStatus[r.status as keyof typeof m.enums.kycStatus]}</Td>
-                    <Td>{r.ownerName ?? "—"}</Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </Section>
-        ) : null}
       </div>
     </>
   );

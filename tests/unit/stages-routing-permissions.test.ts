@@ -63,9 +63,9 @@ describe("permissions", () => {
     expect(canSeeOwnedRecord(manager, "c", "t2")).toBe(false);
     expect(canSeeOwnedRecord({ id: "x", role: "compliance", teamId: null }, "c", "t2")).toBe(true);
   });
-  it("limits KYC review to compliance and admin", () => {
-    expect(can({ role: "agent" }, "reviewKyc")).toBe(false);
-    expect(can({ role: "compliance" }, "reviewKyc")).toBe(true);
+  it("limits compliance review (AML reports) to compliance and admin", () => {
+    expect(can({ role: "agent" }, "reviewCompliance")).toBe(false);
+    expect(can({ role: "compliance" }, "reviewCompliance")).toBe(true);
   });
   it("treats a missing or past BRN as expired", () => {
     expect(brnExpired({ brn: null, brnExpiry: null }, "2027-01-01")).toBe(true);

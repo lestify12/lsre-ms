@@ -32,23 +32,6 @@ export const EXIT_STAGE: Record<DealType, DealStage> = {
 
 export const TERMINAL_STAGES: DealStage[] = ["closed", "fallen_through", "cancelled"];
 
-/** Stages the database refuses unless every buyer and seller has approved KYC (see enforce_deal_stage_gates). */
-export const KYC_GATED_STAGES: DealStage[] = [
-  "form_b_signed",
-  "mou_signed",
-  "mortgage_valuation",
-  "noc_obtained",
-  "mortgage_clearance",
-  "transfer_scheduled",
-  "transferred",
-  "booked",
-  "spa_signed",
-  "oqood_registered",
-  "commission_eligible",
-  "commission_invoiced",
-  "closed",
-];
-
 export function isTerminal(stage: DealStage): boolean {
   return TERMINAL_STAGES.includes(stage);
 }
@@ -78,7 +61,7 @@ export function canMove(type: DealType, from: DealStage, to: DealStage): boolean
 /** Checklist item keys created for every new deal, by stage. Labels live in messages.deals.checklistItems. */
 export const CHECKLIST_TEMPLATE: Record<DealType, Partial<Record<DealStage, string[]>>> = {
   secondary: {
-    offer_accepted: ["buyer_kyc", "seller_kyc", "title_deed_copy"],
+    offer_accepted: ["title_deed_copy"],
     form_b_signed: ["form_b"],
     mou_signed: ["form_f_signed", "deposit_cheque"],
     mortgage_valuation: ["mortgage_preapproval", "valuation_done"],
@@ -89,7 +72,7 @@ export const CHECKLIST_TEMPLATE: Record<DealType, Partial<Record<DealStage, stri
   },
   offplan: {
     eoi: ["eoi_paid"],
-    unit_reserved: ["unit_hold_confirmed", "buyer_kyc"],
+    unit_reserved: ["unit_hold_confirmed"],
     booked: ["booking_form_signed", "booking_payment_paid", "dld_fee_paid"],
     spa_signed: ["spa_signed_buyer", "spa_signed_developer"],
     oqood_registered: ["oqood_certificate"],

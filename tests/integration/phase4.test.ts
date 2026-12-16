@@ -111,17 +111,17 @@ describe("notifications", () => {
     const hannah = await contactByName("Hannah Becker");
     const approvalId = await db.transaction().execute((trx) =>
       requestApproval(trx, alex, {
-        kind: "high_risk_kyc",
+        kind: "bulk_export",
         entityType: "contact",
         entityId: hannah.id,
-        payload: { summary: "Hannah Becker · high risk", link: `/contacts/${hannah.id}`, teamId: alex.teamId },
+        payload: { summary: "Hannah Becker · export", link: `/contacts/${hannah.id}`, teamId: alex.teamId },
       }),
     );
     const waiting = await db.selectFrom("notifications").select("userId").where("dedupeKey", "=", `approval:${approvalId}`).execute();
     const who = waiting.map((w) => w.userId);
     expect(who).toContain(ceo.id);
     expect(who).not.toContain(alex.id);
-    // High-risk KYC is for management, not team managers.
+    // Exports are for management, not team managers.
     expect(who).not.toContain(marina.id);
     expect(who).not.toContain(downtown.id);
     // An approval email is queued for management (emailed by default).
@@ -131,7 +131,7 @@ describe("notifications", () => {
     const decided = await db.selectFrom("notifications").selectAll().where("dedupeKey", "=", `approval:${approvalId}:decided`).execute();
     expect(decided.map((d) => d.userId)).toEqual([alex.id]);
     expect(renderNotification("approval_decided", decided[0].params as never, "en")).toEqual({
-      title: "Rejected: Hannah Becker · high risk",
+      title: "Rejected: Hannah Becker · export",
       body: "Omar Haddad: Need source of funds",
     });
   });

@@ -44,11 +44,6 @@ export default async function DashboardPage() {
               <Stat label={m.dashboard.receivedCommission} value={formatAedCompact(d.commission.received ?? 0, locale)} />
             </StatGroup>
           ) : null}
-          {can(user, "reviewKyc") ? (
-            <StatGroup title={m.dashboard.groupCompliance} className="min-w-44 flex-1">
-              <Stat label={m.dashboard.pendingKyc} value={d.pendingKyc.length} tone={d.pendingKyc.length > 0 ? "amber" : undefined} />
-            </StatGroup>
-          ) : null}
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -124,24 +119,7 @@ export default async function DashboardPage() {
             </Card>
           ) : null}
 
-          {can(user, "reviewKyc") ? (
-            <Card title={m.dashboard.pendingKyc}>
-              {d.pendingKyc.length === 0 ? (
-                <Empty>{m.dashboard.nothingDue}</Empty>
-              ) : (
-                <ul className="divide-y divide-zinc-100 text-sm">
-                  {d.pendingKyc.map((k) => (
-                    <li key={k.id} className="flex justify-between gap-2 py-2">
-                      <Link href={`${base}/contacts/${k.contactId}`} className="font-medium text-brand-700 hover:underline">{k.fullName}</Link>
-                      <span className="text-xs text-zinc-500">{m.enums.cddLevel[k.cddLevel]} · {formatDateTime(k.createdAt, locale)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          ) : null}
-
-          {can(user, "reviewKyc") && d.amlReports.length > 0 ? (
+          {can(user, "reviewCompliance") && d.amlReports.length > 0 ? (
             <Card title={m.dashboard.amlReports}>
               <ul className="space-y-4 text-sm">
                 {d.amlReports.map((r) => (

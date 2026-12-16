@@ -6,12 +6,12 @@ import { can, type CurrentUser } from "../auth/permissions";
 import { toCsv } from "../csv";
 import { DomainError } from "../errors";
 import { requestApproval } from "./approvals";
-import { kycStatusSelect, visibleContacts } from "./contacts";
+import { visibleContacts } from "./contacts";
 
 /**
  * Bulk export of contacts (SPEC 3.13). Agents can't export. Others ask for approval; once approved, the requester
  * can download the file once within EXPORT_VALID_DAYS. Every file names who exported it and when.
- * ID numbers and KYC details are never exported.
+ * ID numbers are never exported.
  */
 
 export const EXPORT_VALID_DAYS = 7;
@@ -104,7 +104,6 @@ export async function downloadContactExport(user: CurrentUser, approvalId: strin
         "contacts.nationality",
         "contacts.source",
         "owner.fullName as ownerName",
-        kycStatusSelect().as("kycStatus"),
         "contacts.createdAt",
       ])
       .orderBy("contacts.fullName")
@@ -120,7 +119,7 @@ export async function downloadContactExport(user: CurrentUser, approvalId: strin
 
     const csv = toCsv([
       [watermark],
-      ["Name", "Name (Arabic)", "Type", "Phone", "Email", "Nationality", "Source", "Owner", "KYC status", "Created", "Exported by"],
+      ["Name", "Name (Arabic)", "Type", "Phone", "Email", "Nationality", "Source", "Owner", "Created", "Exported by"],
       ...rows.map((r) => [
         r.fullName,
         r.fullNameAr,
@@ -130,7 +129,6 @@ export async function downloadContactExport(user: CurrentUser, approvalId: strin
         r.nationality,
         r.source,
         r.ownerName,
-        r.kycStatus,
         r.createdAt,
         user.fullName,
       ]),

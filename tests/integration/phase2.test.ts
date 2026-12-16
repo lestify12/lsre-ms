@@ -1,9 +1,8 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db";
-import { cancelApproval, decideApproval, listApprovals } from "@/lib/services/approvals";
+import { decideApproval, listApprovals } from "@/lib/services/approvals";
 import { addCommission, createDeal, dealCommissions, markCommissionReceived, replaceSplits } from "@/lib/services/deals";
 import { assignLead } from "@/lib/services/leads";
-import { requestKyc, reviewKyc } from "@/lib/services/contacts";
 import { createPayoutBatch, getPayoutBatch, listPayableSplits, markBatchPaid } from "@/lib/services/payouts";
 import { downloadContactExport, requestContactExport } from "@/lib/services/exports";
 import { importLeadsCsv } from "@/lib/services/lead-intake";
@@ -108,40 +107,6 @@ describe("approvals", () => {
     expect(moved.teamId).toBe(priya.teamId);
     const client = await db.selectFrom("contacts").select("ownerUserId").where("id", "=", contact.id).executeTakeFirstOrThrow();
     expect(client.ownerUserId).toBe(priya.id);
-  });
-
-  it("keeps a high-risk client's KYC pending until management signs off", async () => {
-    const alex = await userByEmail("agent.alex@lsre.example");
-    const compliance = await userByEmail("compliance@lsre.example");
-    const ceo = await userByEmail("ceo@lsre.example");
-    const contact = await db
-      .insertInto("contacts")
-      .values({ kind: "individual", fullName: "High Risk Test", ownerUserId: alex.id, source: "referral" })
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    const review = {
-      decision: "approved" as const,
-      cddLevel: "enhanced" as const,
-      risk: "high" as const,
-      isPep: true,
-      sanctionsResult: "clear" as const,
-      sourceOfFunds: "Business sale",
-      sourceOfWealth: "Family business",
-    };
-
-    const first = await requestKyc(alex, contact.id, { cddLevel: "enhanced" });
-    expect(await reviewKyc(compliance, first, review)).toBe("pending_approval");
-    const status = async (id: string) => (await db.selectFrom("kycChecks").select("status").where("id", "=", id).executeTakeFirstOrThrow()).status;
-    expect(await status(first)).toBe("pending");
-
-    // Withdrawn: still pending, and compliance can't review it twice.
-    await cancelApproval(compliance, (await pendingApprovalFor(first)).id);
-    expect(await status(first)).toBe("pending");
-
-    const second = await requestKyc(alex, contact.id, { cddLevel: "enhanced" });
-    await reviewKyc(compliance, second, review);
-    await decideApproval(ceo, (await pendingApprovalFor(second)).id, "approved");
-    expect(await status(second)).toBe("approved");
   });
 });
 

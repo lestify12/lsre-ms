@@ -88,7 +88,7 @@ docker compose run --rm -v "$PWD/import:/import:ro" jobs \
 - Listings come in as **drafts**: the agent checks each one, adds photos and publishes, which runs the
   Form A and permit checks.
 - Users and teams are created by hand in Admin → Users (each person signs in with their own work account).
-  Open deals are entered by the agents in the app, so that each one passes the KYC and stage checks.
+  Open deals are entered by the agents in the app, so that each one passes the stage checks.
 
 **contacts.csv**
 

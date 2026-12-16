@@ -9,7 +9,6 @@ import type { ContactKind } from "@/lib/db-types";
 import { formatDay } from "@/lib/format";
 import { searchParam } from "@/lib/search-params";
 import { listContacts } from "@/lib/services/contacts";
-import { kycTone } from "@/lib/tones";
 
 export default async function ContactsPage({ searchParams }: PageProps<"/[locale]/contacts">) {
   const { locale, m } = await getI18n();
@@ -64,7 +63,6 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
                 <Th>{m.common.phone}</Th>
                 <Th>{m.common.email}</Th>
                 <Th>{m.contacts.nationality}</Th>
-                <Th>{m.contacts.kycStatus}</Th>
                 <Th>{m.common.owner}</Th>
                 <Th>{m.common.createdAt}</Th>
               </tr>
@@ -81,9 +79,6 @@ export default async function ContactsPage({ searchParams }: PageProps<"/[locale
                   <Td><span dir="ltr">{c.primaryPhone ?? "—"}</span></Td>
                   <Td>{c.email ?? "—"}</Td>
                   <Td>{countryName(c.nationality, locale)}</Td>
-                  <Td>
-                    <Badge tone={kycTone(c.kycStatus)}>{c.kycStatus ? m.enums.kycStatus[c.kycStatus] : m.contacts.noKyc}</Badge>
-                  </Td>
                   <Td>{c.ownerName ?? m.common.unassigned}</Td>
                   <Td>{formatDay(c.createdAt.toISOString(), locale)}</Td>
                 </tr>

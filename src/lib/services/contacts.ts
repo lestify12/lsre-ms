@@ -1,18 +1,14 @@
 import "server-only";
 import { sql } from "kysely";
 import type {
-  CddLevel,
   ContactKind,
   IdDocType,
-  KycStatus,
   LeadSource,
-  RiskRating,
-  ScreeningResult,
 } from "../db-types";
 import { audit, getDb, withActor, type Trx } from "../db";
 import { can, canSeeOwnedRecord, decidesDirectly, recordScope, type AccessMode, type CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
-import { requestApproval, type ApprovalContext } from "./approvals";
+import { requestApproval } from "./approvals";
 import { storeDocument } from "./documents";
 
 const PAGE_SIZE = 50;
@@ -64,13 +60,6 @@ export async function searchContacts(user: CurrentUser, q: string, limit = 10) {
     .execute();
 }
 
-/** Latest KYC check status per contact, with approved-but-expired shown as expired. */
-export function kycStatusSelect() {
-  return sql<KycStatus | null>`(
-    select case when k.status = 'approved' and k.valid_until < current_date then 'expired' else k.status::text end
-      from kyc_checks k where k.contact_id = contacts.id order by k.created_at desc limit 1)`;
-}
-
 export async function listContacts(
   user: CurrentUser,
   filters: { q?: string; kind?: ContactKind; page?: number },
@@ -88,7 +77,6 @@ export async function listContacts(
       "contacts.nationality",
       "contacts.createdAt",
       "owner.fullName as ownerName",
-      kycStatusSelect().as("kycStatus"),
     ]);
   if (filters.kind) q = q.where("contacts.kind", "=", filters.kind);
   if (filters.q) {
@@ -115,7 +103,7 @@ export async function getContact(user: CurrentUser, id: string) {
     .selectFrom("contacts")
     .leftJoin("users as owner", "owner.id", "contacts.ownerUserId")
     .selectAll("contacts")
-    .select(["owner.fullName as ownerName", "owner.teamId as ownerTeamId", kycStatusSelect().as("kycStatus")])
+    .select(["owner.fullName as ownerName", "owner.teamId as ownerTeamId"])
     .where("contacts.id", "=", id)
     .executeTakeFirst();
   if (!contact || !canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId)) return null;
@@ -342,151 +330,4 @@ export async function addBeneficialOwner(
       .executeTakeFirstOrThrow();
     await audit(trx, user, "insert", "company_beneficial_owner", row.id, { new: { companyContactId, ...input } });
   });
-}
-
-// ---------------------------------------------------------------------------
-// KYC / AML
-// ---------------------------------------------------------------------------
-
-export async function listKycChecks(contactId: string) {
-  return getDb()
-    .selectFrom("kycChecks")
-    .leftJoin("users", "users.id", "kycChecks.reviewedBy")
-    .selectAll("kycChecks")
-    .select("users.fullName as reviewerName")
-    .where("kycChecks.contactId", "=", contactId)
-    .orderBy("kycChecks.createdAt", "desc")
-    .execute();
-}
-
-/** An agent asks compliance to review a client. */
-export async function requestKyc(
-  user: CurrentUser,
-  contactId: string,
-  input: { cddLevel: CddLevel; sourceOfFunds?: string; sourceOfWealth?: string; notes?: string },
-) {
-  if (!can(user, "requestKyc")) throw new DomainError("forbidden");
-  if (!(await canAccessContact(user, contactId, "write"))) throw new DomainError("forbidden");
-  return withActor(user, async (trx) => {
-    const row = await trx
-      .insertInto("kycChecks")
-      .values({
-        contactId,
-        status: "pending",
-        cddLevel: input.cddLevel,
-        sourceOfFunds: input.sourceOfFunds ?? null,
-        sourceOfWealth: input.sourceOfWealth ?? null,
-        notes: input.notes ?? null,
-      })
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    await audit(trx, user, "insert", "kyc_check", row.id, { new: { contactId, status: "pending" } });
-    return row.id;
-  });
-}
-
-/**
- * Compliance records screening results and approves or rejects. Database rules enforce EDD and sanctions.
- * Approving a high-risk client or a PEP needs senior management sign-off: the review is saved, the check stays
- * pending, and it is approved when management approves the request. Returns whether that happened.
- */
-export async function reviewKyc(
-  user: CurrentUser,
-  kycId: string,
-  input: {
-    decision: "approved" | "rejected";
-    cddLevel: CddLevel;
-    risk: RiskRating;
-    isPep: boolean;
-    sanctionsResult: ScreeningResult;
-    screeningProvider?: string;
-    screeningReference?: string;
-    sourceOfFunds?: string;
-    sourceOfWealth?: string;
-    validUntil?: string;
-    notes?: string;
-  },
-) {
-  if (!can(user, "reviewKyc")) throw new DomainError("forbidden");
-  return withActor(user, async (trx): Promise<"applied" | "pending_approval"> => {
-    const existing = await trx.selectFrom("kycChecks").selectAll().where("id", "=", kycId).executeTakeFirst();
-    if (!existing) throw new DomainError("not_found");
-    if (existing.status !== "pending") throw new DomainError("approval_decided");
-    const needsSignOff = input.decision === "approved" && (input.risk === "high" || input.isPep);
-    const values = {
-      status: needsSignOff ? ("pending" as const) : input.decision,
-      cddLevel: input.cddLevel,
-      risk: input.risk,
-      isPep: input.isPep,
-      sanctionsResult: input.sanctionsResult,
-      screeningProvider: input.screeningProvider ?? null,
-      screeningReference: input.screeningReference ?? null,
-      screenedAt: new Date(),
-      sourceOfFunds: input.sourceOfFunds ?? existing.sourceOfFunds,
-      sourceOfWealth: input.sourceOfWealth ?? existing.sourceOfWealth,
-      validUntil: input.validUntil ?? null,
-      notes: input.notes ?? existing.notes,
-      reviewedBy: user.id,
-      reviewedAt: new Date(),
-    };
-    await trx.updateTable("kycChecks").set(values).where("id", "=", kycId).execute();
-    await audit(trx, user, "update", "kyc_check", kycId, {
-      old: { status: existing.status },
-      new: { status: values.status, risk: input.risk, isPep: input.isPep, sanctionsResult: input.sanctionsResult },
-    });
-    if (!needsSignOff) return "applied";
-    // Check the approval would be valid now, so the reviewer hears about EDD or sanctions problems straight away.
-    await trx.updateTable("kycChecks").set({ status: "approved" }).where("id", "=", kycId).execute();
-    await trx.updateTable("kycChecks").set({ status: "pending" }).where("id", "=", kycId).execute();
-    const contact = await trx
-      .selectFrom("contacts")
-      .leftJoin("users", "users.id", "contacts.ownerUserId")
-      .select(["contacts.id", "contacts.fullName", "users.teamId"])
-      .where("contacts.id", "=", existing.contactId)
-      .executeTakeFirstOrThrow();
-    await requestApproval(trx, user, {
-      kind: "high_risk_kyc",
-      entityType: "kyc_check",
-      entityId: kycId,
-      payload: {
-        summary: `${contact.fullName} · ${input.isPep ? "PEP" : ""}${input.isPep && input.risk === "high" ? " · " : ""}${input.risk === "high" ? "high risk" : ""}`,
-        link: `/contacts/${contact.id}`,
-        teamId: contact.teamId,
-        risk: input.risk,
-        isPep: input.isPep,
-      },
-      note: input.notes ?? null,
-    });
-    return "pending_approval";
-  });
-}
-
-/** Senior management's decision on a high-risk or PEP client. Withdrawing the request leaves the check pending. */
-export async function applyHighRiskKyc(ctx: ApprovalContext) {
-  const check = await ctx.trx.selectFrom("kycChecks").select(["id", "status", "notes"]).where("id", "=", ctx.entityId).executeTakeFirst();
-  if (!check || check.status !== "pending") return;
-  const cancelled = ctx.decider.id === ctx.requester.id && !ctx.approved;
-  if (cancelled) return;
-  const status = ctx.approved ? "approved" : "rejected";
-  await ctx.trx.updateTable("kycChecks").set({ status }).where("id", "=", check.id).execute();
-  await audit(ctx.trx, ctx.decider, "update", "kyc_check", check.id, { old: { status: "pending" }, new: { status, seniorSignOff: ctx.decider.id } });
-}
-
-/** Pending KYC requests for the compliance queue. */
-export async function pendingKycChecks() {
-  return getDb()
-    .selectFrom("kycChecks")
-    .innerJoin("contacts", "contacts.id", "kycChecks.contactId")
-    .leftJoin("users", "users.id", "contacts.ownerUserId")
-    .select([
-      "kycChecks.id",
-      "kycChecks.cddLevel",
-      "kycChecks.createdAt",
-      "contacts.id as contactId",
-      "contacts.fullName",
-      "users.fullName as ownerName",
-    ])
-    .where("kycChecks.status", "=", "pending")
-    .orderBy("kycChecks.createdAt")
-    .execute();
 }

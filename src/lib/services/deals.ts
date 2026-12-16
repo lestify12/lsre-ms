@@ -24,7 +24,7 @@ import { DomainError } from "../errors";
 import { todayInDubai } from "../format";
 import { canAccessDeal } from "./access";
 import { requestApproval, type ApprovalContext } from "./approvals";
-import { canAccessContact, kycStatusSelect } from "./contacts";
+import { canAccessContact } from "./contacts";
 import { feeRuleOr } from "./fee-rules";
 import { commissionTermsFor } from "./projects";
 
@@ -130,7 +130,7 @@ export async function dealParties(dealId: string) {
   return getDb()
     .selectFrom("dealParties")
     .innerJoin("contacts", "contacts.id", "dealParties.contactId")
-    .select(["dealParties.contactId", "dealParties.role", "dealParties.sharePct", "contacts.fullName", "contacts.primaryPhone", kycStatusSelect().as("kycStatus")])
+    .select(["dealParties.contactId", "dealParties.role", "dealParties.sharePct", "contacts.fullName", "contacts.primaryPhone"])
     .where("dealParties.dealId", "=", dealId)
     .orderBy("dealParties.role")
     .orderBy("contacts.fullName")
@@ -148,12 +148,16 @@ export async function dealAgents(dealId: string) {
     .execute();
 }
 
+/** Checklist items of retired features, kept in the database but no longer shown (KYC was removed). */
+const RETIRED_CHECKLIST_ITEMS = ["buyer_kyc", "seller_kyc"];
+
 export async function dealChecklist(dealId: string) {
   return getDb()
     .selectFrom("dealChecklistItems")
     .leftJoin("users", "users.id", "dealChecklistItems.doneBy")
     .select(["dealChecklistItems.id", "dealChecklistItems.stage", "dealChecklistItems.label", "dealChecklistItems.doneAt", "users.fullName as doneByName"])
     .where("dealChecklistItems.dealId", "=", dealId)
+    .where("dealChecklistItems.label", "not in", RETIRED_CHECKLIST_ITEMS)
     .execute();
 }
 

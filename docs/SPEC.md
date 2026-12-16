@@ -15,7 +15,7 @@
 1. One place for every lead, client, listing, project and deal, owned by the company rather than by individual agents.
 2. Track each deal from first contact to commission received, with the RERA paperwork at each step.
 3. Know at any time what commission the company is owed (by developers, buyers, sellers, co-brokers) and what it owes agents.
-4. Meet compliance by default: advertising permits, KYC/AML, VAT invoices, audit trail.
+4. Meet compliance by default: advertising permits, AML reporting, VAT invoices, audit trail.
 5. Protect the client database from leaving with departing agents.
 
 ## 2. Users and roles
@@ -28,7 +28,7 @@
 | **Agent** | Own leads, contacts, listings and deals assigned to them; cannot bulk-export |
 | **Listing / admin coordinator** | Create and publish listings, manage permits and portal feeds |
 | **Finance** | Invoices, payments received, commission and payout records, VAT |
-| **Compliance officer** | KYC/AML reviews, screening, goAML reports; read-only on deals |
+| **Compliance officer** | AML reports (goAML); read-only on deals |
 | **Marketing manager** | Marketing Center: all social conversations and leads, all posts and campaigns, approves posts (if allowed in Marketing settings), ad analytics |
 | **Marketing agent** | Marketing Center: own and unassigned social conversations and leads, own posts and campaigns |
 
@@ -39,15 +39,10 @@ Rules:
 
 ## 3. Modules
 
-### 3.1 Contacts and KYC
+### 3.1 Contacts
 - Contact types: individual or company. One contact can be a buyer, seller, investor or developer representative at the same time.
 - Identity documents: Emirates ID, passport, visa, trade licence, with number, issuing country, expiry and scanned copy. Expiry alerts at 30 days.
 - Company contacts list their ultimate beneficial owners (UBOs) with ownership %.
-- **KYC/AML check** per contact, required before a deal can move past offer stage:
-  - Customer due diligence level: standard, simplified or enhanced
-  - Sanctions and PEP (politically exposed person) screening result, with date and who ran it
-  - Source of funds and source of wealth notes (required for enhanced due diligence)
-  - Risk rating: low, medium, high. High risk requires compliance officer sign-off.
 - Duplicate detection on phone, email and ID number.
 
 ### 3.2 Leads and activity
@@ -106,7 +101,7 @@ One deal = one transaction. Two types share a common structure.
 **Each deal stores:** type, stage, buyer(s), seller(s) or developer, property or project unit, agreed price, cash vs mortgage, deal agent(s), team, expected and actual close dates, all forms and documents, a stage checklist, and a full stage history (who moved it and when).
 
 **Stage gates (enforced):**
-- Cannot pass "Offer accepted" / "Unit reserved" without a completed KYC check on every buyer and seller.
+- Cannot pass "Offer accepted" / "Unit reserved" without at least one buyer.
 - Cannot move to transfer/booking if any party's ID document has expired.
 - Cannot close without commission records.
 
@@ -143,11 +138,10 @@ Approval requests with requester, approver, status and comments for:
 - Commission split changes
 - Agent payout batches
 - Reassigning a lead/deal between agents of different teams
-- High-risk KYC clients
 - Bulk export of contacts
 
 ### 3.11 Compliance and AML
-- Per-contact KYC (3.1) and stage gates (3.5).
+- Stage gates (3.5). KYC checks were removed from the CRM by decision; deals are tracked by status only.
 - Real estate activity reports (REAR) and suspicious transaction reports (STR) recorded with goAML reference, date and submitter. Submission itself happens in goAML.
 - Records retained at least 5 years after the business relationship ends (setting); deletion blocked inside the retention period.
 - Permit and Form A expiry dashboard for listings; BRN expiry for agents.
@@ -156,7 +150,7 @@ Approval requests with requester, approver, status and comments for:
 - Agent: my leads due for follow-up, my viewings, my deals by stage, my expected commission.
 - Manager: team pipeline, lead response time, leads reclaimed to pool, conversion by source.
 - Management: revenue (received and expected), commission aging by developer, top projects, agent ranking.
-- Compliance: KYC pending, high-risk clients, AML reports, expiring permits/BRNs/IDs.
+- Compliance: AML reports, expiring permits/BRNs/IDs.
 - Finance: invoices outstanding, payouts due.
 
 ### 3.13 Audit and data protection
@@ -185,7 +179,6 @@ Approval requests with requester, approver, status and comments for:
 | WhatsApp | Click-to-chat and logged summaries; Business API later | 2 |
 | Zoho Books / Xero | Invoices and payments | Cancelled for now |
 | DLD / Dubai REST APIs | Permit, title deed and Oqood lookups, where access is granted | 3 |
-| Sanctions screening provider | Automated sanctions/PEP screening | Not planned: screened manually |
 | Meta / Google lead ads | Lead capture | 2 |
 
 ## 5. Non-functional requirements
@@ -208,10 +201,10 @@ Approval requests with requester, approver, status and comments for:
 ## 7. Phases
 
 **Phase 1 – MVP**
-Users/roles/SSO, contacts + KYC, leads + activity + assignment, properties and listings with Form A and permit, developers/projects/inventory/payment plans, deals (both types) with stages and gates, commissions and splits, documents, audit log, basic dashboards, Arabic/English.
+Users/roles/SSO, contacts, leads + activity + assignment, properties and listings with Form A and permit, developers/projects/inventory/payment plans, deals (both types) with stages and gates, commissions and splits, documents, audit log, basic dashboards, Arabic/English.
 
 **Phase 2**
-Portal feeds and lead import (webhook and CSV), WhatsApp click-to-chat and logging, payout batches, approvals for all listed cases, approved and watermarked contact exports, full reporting. Dropped from phase 2 by decision: invoices and accounting sync, automated sanctions screening (compliance screens manually), WhatsApp Business API. Integration details: [INTEGRATIONS.md](INTEGRATIONS.md).
+Portal feeds and lead import (webhook and CSV), WhatsApp click-to-chat and logging, payout batches, approvals for all listed cases, approved and watermarked contact exports, full reporting. Dropped from phase 2 by decision: invoices and accounting sync, WhatsApp Business API. KYC checks removed later by decision. Integration details: [INTEGRATIONS.md](INTEGRATIONS.md).
 
 **Phase 3**
 Built: investor portal (clients see their deals, payment schedule and the documents staff share, signing in with a single-use email link), agent mobile app as an installable web app with a Today page, and analytics (monthly trends, funnel, time to close, closed value by source, developer commission forecast). Deferred: DLD integrations (Trakheesi permits, Ejari, Oqood, Dubai REST), until we have DLD API access.
@@ -237,4 +230,3 @@ Notification rules:
 3. Do we hold Form F deposit cheques in our office, or does the seller's side hold them?
 4. How many agents and teams, and is lead routing by community, language or round-robin?
 5. Which portals and developer CRMs do we use today, and where does current data live (Excel, existing CRM)?
-6. Which sanctions screening tool, if any, does compliance use now?

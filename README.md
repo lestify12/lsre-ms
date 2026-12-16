@@ -10,12 +10,12 @@ Internal real estate management system for our Dubai brokerage (secondary sales 
 
 | Area | What it does |
 | --- | --- |
-| Sign-in and roles | One-time code sent to the work email (for mail on cPanel or similar), or Microsoft 365 / Google Workspace single sign-on. No self sign-up: an admin creates each user. Seven roles; agents can open their team's clients, leads and deals but change only their own (deals they work on), and sales managers can open and change their team's. ID documents and KYC details are shown only to people who can change the client. |
-| Contacts and KYC | Duplicate warning, identity documents (scans encrypted), beneficial owners, KYC requests and compliance review with screening, PEP and source-of-funds checks. |
+| Sign-in and roles | One-time code sent to the work email (for mail on cPanel or similar), or Microsoft 365 / Google Workspace single sign-on. No self sign-up: an admin creates each user. Seven roles; agents can open their team's clients, leads and deals but change only their own (deals they work on), and sales managers can open and change their team's. ID documents are shown only to people who can change the client. |
+| Contacts | Duplicate warning, identity documents (scans encrypted), beneficial owners. |
 | Leads | Team pool, round-robin assignment to agents with a valid BRN, requirements, activity log. Stale leads go back to the pool. |
 | Listings | Property and listing in one form. A listing can only go live with a Form A (seller agreement) and a DLD advertising permit that haven't expired. Price history is kept. |
 | Off-plan | Developers, projects, units (add one or paste a price list), payment plans that must total 100%, commission rules, 72-hour unit holds. |
-| Deals | Secondary and off-plan stages with checklists, RERA forms, parties and agents, payments, instalment schedules from the payment plan, commissions with splits by agent tier. The database refuses KYC-gated stages until every buyer and seller has approved KYC, and refuses closing without a commission record. |
+| Deals | Secondary and off-plan stages with checklists, RERA forms, parties and agents, payments, instalment schedules from the payment plan, commissions with splits by agent tier. The database refuses stages past the offer/reservation without a buyer, and refuses closing without a commission record. |
 | Compliance | Cash and virtual-asset payments at or above the AML threshold create a goAML report task. Expiring IDs and permits appear on the dashboard. Every change is in the audit log. |
 | Admin | Users, teams, commission tiers, fees and thresholds (with effective dates and history), company details, audit log viewer. |
 | Languages | English and Arabic (right-to-left). |
@@ -24,13 +24,13 @@ Internal real estate management system for our Dubai brokerage (secondary sales 
 
 | Area | What it does |
 | --- | --- |
-| Approvals | One queue for commission discounts, split changes, payout batches, moving a lead or client to another team, high-risk or PEP clients, and contact exports. Nothing changes until someone other than the requester approves. Sales managers decide discounts and split changes for their team; management decides the rest. |
+| Approvals | One queue for commission discounts, split changes, payout batches, moving a lead or client to another team, and contact exports. Nothing changes until someone other than the requester approves. Sales managers decide discounts and split changes for their team; management decides the rest. |
 | Payouts | Finance groups payable splits (commission received) into a batch, management approves it, finance marks it paid with a payment reference. Statement download per batch. |
-| Exports | Contact exports need management approval, can be downloaded once within 7 days, carry the user's name and time, and never include ID numbers or KYC details. Agents can't export. |
+| Exports | Contact exports need management approval, can be downloaded once within 7 days, carry the user's name and time, and never include ID numbers. Agents can't export. |
 | Portals | Publish listings to Property Finder, Bayut, Dubizzle and the website through XML feeds, with listing photos. Expired permits or Form As drop out automatically. |
 | Lead intake | Inbound webhook and CSV import, matched to existing contacts, duplicates skipped, listing enquiries routed to the listing agent. |
 | WhatsApp | Click-to-chat from contacts and leads, with a quick log of what was said. |
-| Reports | Commission pipeline, by agent and team, developer commission aging, revenue by month, leads by source, lead response times, agent ranking, high-risk clients. |
+| Reports | Commission pipeline, by agent and team, developer commission aging, revenue by month, leads by source, lead response times, agent ranking. |
 
 Not built, by decision: invoicing and accounting sync, automated sanctions screening, WhatsApp Business API.
 

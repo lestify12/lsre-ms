@@ -27,8 +27,8 @@ const rules = {
   manageUsers: ["admin"],
   manageSettings: ["admin"],
   viewAuditLog: ["admin", "management", "compliance"],
-  reviewKyc: ["admin", "compliance"],
-  requestKyc: ["admin", "management", "sales_manager", "agent", "compliance"],
+  // AML reports (goAML filings) and the compliance items on the dashboard.
+  reviewCompliance: ["admin", "compliance"],
   manageContacts: ["admin", "management", "sales_manager", "agent", "compliance"],
   manageLeads: ["admin", "management", "sales_manager", "agent"],
   assignLeads: ["admin", "management", "sales_manager"],
@@ -43,7 +43,6 @@ const rules = {
   approveDealChanges: ["admin", "management", "sales_manager"],
   approvePayouts: ["admin", "management"],
   approveReassign: ["admin", "management"],
-  approveHighRiskKyc: ["admin", "management"],
   approveExports: ["admin", "management"],
   managePayouts: ["admin", "finance"],
   requestExport: ["admin", "management", "sales_manager", "compliance"],
