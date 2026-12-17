@@ -17,6 +17,13 @@ export const metadata: Metadata = {
   description: "Homes for sale and off-plan projects in Dubai.",
   // A draft for testing: search engines must not list it yet.
   robots: { index: false, follow: false },
+  icons: {
+    icon: [
+      { url: "/site/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/site/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/site/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };

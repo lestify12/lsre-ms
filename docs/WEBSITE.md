@@ -37,3 +37,13 @@ The CRM address does not show it.
 3. Allow search engines on the website only: the `X-Robots-Tag` header in `next.config.ts`, the `robots` metadata in
    `src/app/site/layout.tsx`, and `src/app/robots.ts` (keep the CRM, mail and API addresses unlisted).
 4. Point the domain's records at Vercel in GoDaddy, replacing whatever hosts the current site.
+
+## Stock photos (for now)
+
+Until we have our own photos, the site uses free Unsplash photos of Dubai (Unsplash licence: free for business use, no credit needed), in `public/site/photos/`:
+
+- `dubai-skyline.webp` is the home page banner.
+- The six sample homes use them (`SAMPLE_LISTINGS` in `src/lib/services/website.ts`).
+- Off-plan projects show one of them, picked by `projectPhoto()` in `src/app/site/ui.tsx`, because projects in the CRM have no images yet.
+
+Real listings always show their own photos from the CRM. The logo and favicon are in `public/site/`.

@@ -93,11 +93,11 @@ export function NoPhoto({ label, className }: { label?: string; className?: stri
 }
 
 export function ListingPicture({ listing, className, eager = false }: { listing: SiteListing; className?: string; eager?: boolean }) {
-  const first = listing.photoIds[0];
+  const first = listing.photos[0];
   if (!first) return <NoPhoto label={listing.sample ? "Sample listing" : "Photos coming soon"} className={className} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- served from our own route, sizes vary
-    <img src={`/api/media/${first}`} alt={listing.title} loading={eager ? "eager" : "lazy"} className={cn("h-full w-full object-cover", className)} />
+    <img src={first} alt={listing.title} loading={eager ? "eager" : "lazy"} className={cn("h-full w-full object-cover", className)} />
   );
 }
 
@@ -129,11 +129,27 @@ export function ListingCard({ listing }: { listing: SiteListing }) {
   );
 }
 
+/** Stock photos of Dubai shown on projects until the CRM holds their own images. */
+const PROJECT_PHOTOS = ["museum-of-the-future", "dubai-skyline", "burj-khalifa", "sheikh-zayed-road", "burj-khalifa-palms"];
+
+export function projectPhoto(id: string) {
+  let n = 0;
+  for (const c of id) n = (n * 31 + c.charCodeAt(0)) % 9973;
+  return `/site/photos/${PROJECT_PHOTOS[n % PROJECT_PHOTOS.length]}.webp`;
+}
+
+export function ProjectPicture({ project, eager = false }: { project: SiteProject; eager?: boolean }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- static stock photo
+    <img src={projectPhoto(project.id)} alt={project.community ?? "Dubai"} loading={eager ? "eager" : "lazy"} className="h-full w-full object-cover" />
+  );
+}
+
 export function ProjectCard({ project }: { project: SiteProject }) {
   return (
     <Link href={`/projects/${project.id}`} className="group flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white">
-      <div className="relative aspect-[16/10]">
-        <NoPhoto label="Project images coming soon" />
+      <div className="relative aspect-[16/10] overflow-hidden">
+        <ProjectPicture project={project} />
         {project.plan ? (
           <span className="absolute start-3 top-3">
             <Badge tone="dark">{project.plan} plan</Badge>

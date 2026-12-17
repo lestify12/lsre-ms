@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { siteProject } from "@/lib/services/website";
 import { OFFICE } from "../../contact-info";
 import { EnquiryForm } from "../../enquiry-form";
-import { Badge, beds, NoPhoto, price, quarter, TYPE_LABEL } from "../../ui";
+import { Badge, beds, price, ProjectPicture, quarter, TYPE_LABEL } from "../../ui";
 
 type Params = Promise<{ id: string }>;
 
@@ -49,7 +49,7 @@ async function Project({ params }: { params: Params }) {
       </nav>
 
       <div className="mt-4 aspect-[16/10] overflow-hidden rounded-xl md:aspect-[21/9]">
-        <NoPhoto label="Project images coming soon" />
+        <ProjectPicture project={p} eager />
       </div>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1.7fr_1fr]">

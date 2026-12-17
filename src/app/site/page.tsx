@@ -10,9 +10,9 @@ import { CardGrid, GridSkeleton, Kicker, ListingCard, ProjectCard, SectionHead }
 export default function HomePage() {
   return (
     <>
-      {/* Plain dark until we have a photo: put it in public/site/hero.jpg and add bg-[url('/site/hero.jpg')] bg-cover bg-center. */}
-      <section className="relative bg-zinc-900 text-white">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10" />
+      {/* Stock photo of Dubai for now: swap public/site/photos/dubai-skyline.webp for our own. */}
+      <section className="relative bg-zinc-900 bg-[url('/site/photos/dubai-skyline.webp')] bg-cover bg-center text-white">
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/10" />
         <div className="relative mx-auto max-w-7xl px-5 pt-28 pb-16 md:pt-44 md:pb-24">
           <Kicker light>Luxe Signature Real Estate · Dubai</Kicker>
           <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-tight md:text-6xl md:leading-[1.05]">Buy, sell and invest in Dubai property.</h1>

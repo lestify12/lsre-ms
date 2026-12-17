@@ -105,7 +105,7 @@ async function Listing({ params }: { params: Params }) {
 }
 
 function Gallery({ listing }: { listing: SiteListing }) {
-  const [first, ...rest] = listing.photoIds;
+  const [first, ...rest] = listing.photos;
   if (!first || rest.length === 0) {
     return (
       <div className="mt-4 aspect-[16/10] overflow-hidden rounded-xl md:aspect-[21/9]">
@@ -119,9 +119,9 @@ function Gallery({ listing }: { listing: SiteListing }) {
         <ListingPicture listing={listing} eager />
       </div>
       <div className="hidden gap-2 md:grid md:h-[480px] md:grid-rows-2">
-        {rest.slice(0, 2).map((id, i) => (
+        {rest.slice(0, 2).map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element -- served from our own route, sizes vary
-          <img key={id} src={`/api/media/${id}`} alt={`${listing.title}, photo ${i + 2}`} loading="lazy" className="h-full w-full rounded-xl object-cover" />
+          <img key={src} src={src} alt={`${listing.title}, photo ${i + 2}`} loading="lazy" className="h-full w-full rounded-xl object-cover" />
         ))}
       </div>
     </div>

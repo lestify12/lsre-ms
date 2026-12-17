@@ -28,7 +28,8 @@ export type SiteListing = {
   permitNumber: string | null;
   agentName: string;
   agentBrn: string | null;
-  photoIds: string[];
+  /** Photo addresses: the listing's own (/api/media/…) or, for samples, stock photos of Dubai. */
+  photos: string[];
   /** A made-up listing shown while the CRM has none on the website: never a real home. */
   sample?: boolean;
 };
@@ -104,7 +105,7 @@ async function liveListings(filter: ListingFilter = {}, reference?: string): Pro
     permitNumber: r.permitNumber,
     agentName: r.agentName,
     agentBrn: r.agentBrn,
-    photoIds: photos.filter((p) => p.listingId === r.id).map((p) => p.id),
+    photos: photos.filter((p) => p.listingId === r.id).map((p) => `/api/media/${p.id}`),
   }));
 }
 
@@ -127,7 +128,7 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     permitNumber: null,
     agentName: "Luxe Signature Real Estate",
     agentBrn: null,
-    photoIds: [],
+    photos: ["/site/photos/marina-beach.webp"],
     sample: true,
   },
   {
@@ -147,7 +148,7 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     permitNumber: null,
     agentName: "Luxe Signature Real Estate",
     agentBrn: null,
-    photoIds: [],
+    photos: ["/site/photos/burj-khalifa-palms.webp"],
     sample: true,
   },
   {
@@ -167,7 +168,7 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     permitNumber: null,
     agentName: "Luxe Signature Real Estate",
     agentBrn: null,
-    photoIds: [],
+    photos: ["/site/photos/burj-khalifa.webp", "/site/photos/burj-khalifa-close.webp", "/site/photos/dubai-skyline.webp"],
     sample: true,
   },
   {
@@ -187,7 +188,7 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     permitNumber: null,
     agentName: "Luxe Signature Real Estate",
     agentBrn: null,
-    photoIds: [],
+    photos: ["/site/photos/burj-al-arab.webp"],
     sample: true,
   },
   {
@@ -207,7 +208,7 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     permitNumber: null,
     agentName: "Luxe Signature Real Estate",
     agentBrn: null,
-    photoIds: [],
+    photos: ["/site/photos/sheikh-zayed-road.webp"],
     sample: true,
   },
   {
@@ -227,7 +228,7 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     permitNumber: null,
     agentName: "Luxe Signature Real Estate",
     agentBrn: null,
-    photoIds: [],
+    photos: ["/site/photos/atlantis-palm.webp", "/site/photos/palm-aerial.webp", "/site/photos/burj-al-arab.webp"],
     sample: true,
   },
 ];
