@@ -42,6 +42,24 @@ export default function HomePage() {
       </Suspense>
 
       <section className="mx-auto mt-20 max-w-7xl px-5">
+        <SectionHead kicker="Visit us" title="Our office" href="/about" linkLabel="About us" />
+        <p className="mt-3 text-[15px] text-zinc-600">
+          {OFFICE.address.join(", ")} ·{" "}
+          <a href={OFFICE.mapHref} target="_blank" rel="noreferrer" className="font-medium text-zinc-950 underline underline-offset-4">
+            Directions
+          </a>
+        </p>
+        <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-3 md:grid-rows-2">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/site/office/reception.webp" alt="Reception desk with the Luxe Signature Real Estate sign" loading="lazy" className="col-span-2 aspect-[4/3] w-full rounded-xl object-cover md:row-span-2 md:aspect-auto md:h-full" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/site/office/lounge.webp" alt="Client lounge" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/site/office/lounge-window.webp" alt="Seating by the window" loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
+        </div>
+      </section>
+
+      <section className="mx-auto mt-20 max-w-7xl px-5">
         <div className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-zinc-950 px-6 py-10 md:px-12">
           <h2 className="text-2xl font-semibold tracking-tight text-white md:text-3xl">Selling your property?</h2>
           <div className="flex flex-wrap gap-3">
