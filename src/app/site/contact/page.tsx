@@ -52,6 +52,14 @@ async function Office() {
           </a>
         </dd>
       </div>
+      <div>
+        <dt className={dt}>Email</dt>
+        <dd>
+          <a href={`mailto:${OFFICE.email}`} className={link}>
+            {OFFICE.email}
+          </a>
+        </dd>
+      </div>
       {wa ? (
         <div>
           <dt className={dt}>WhatsApp</dt>

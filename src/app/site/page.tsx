@@ -64,6 +64,14 @@ export default function HomePage() {
               </dd>
             </div>
             <div>
+              <dt className="text-xs text-zinc-500">Email</dt>
+              <dd>
+                <a href={`mailto:${OFFICE.email}`} className="font-medium text-zinc-950 hover:underline">
+                  {OFFICE.email}
+                </a>
+              </dd>
+            </div>
+            <div>
               <dt className="text-xs text-zinc-500">Office</dt>
               <dd className="text-zinc-800">{OFFICE.address.join(", ")}</dd>
             </div>

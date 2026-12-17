@@ -78,6 +78,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
                   {OFFICE.phone}
                 </a>
               </p>
+              <p>
+                <a href={`mailto:${OFFICE.email}`} className="text-white hover:underline">
+                  {OFFICE.email}
+                </a>
+              </p>
             </div>
             <Suspense fallback={null}>
               <FooterLicence />
