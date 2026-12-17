@@ -54,43 +54,64 @@ async function Filters({ purpose, searchParams }: { purpose: ListingPurpose; sea
   const areas = await siteCommunities(purpose);
   if (f.community && !areas.includes(f.community)) areas.push(f.community);
   const page = PAGE[purpose];
+  const active = [f.community, f.type, f.beds, f.maxPrice].filter((v) => v !== undefined).length;
+  // On phones only the search box shows; "Filters" opens the rest (a checkbox, so it works without JavaScript).
+  // From the sm breakpoint up, every field is always shown.
   return (
-    <form action={page.path} className="mt-6 grid gap-2 rounded-xl bg-zinc-100 p-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto]">
-      <input name="q" type="search" defaultValue={f.q ?? ""} placeholder="Community or building" aria-label="Community or building" className={field} />
-      <select name="area" aria-label="Area" defaultValue={f.community ?? ""} className={field}>
-        <option value="">All areas</option>
-        {areas.sort().map((a) => (
-          <option key={a} value={a}>
-            {a}
-          </option>
-        ))}
-      </select>
-      <select name="type" aria-label="Property type" defaultValue={f.type ?? ""} className={field}>
-        <option value="">Any type</option>
-        {HOME_TYPES.map((t) => (
-          <option key={t} value={t}>
-            {TYPE_LABEL[t]}
-          </option>
-        ))}
-      </select>
-      <select name="beds" aria-label="Bedrooms" defaultValue={f.beds === undefined ? "" : String(f.beds)} className={field}>
-        <option value="">Any beds</option>
-        <option value="0">Studio</option>
-        <option value="1">1 bed</option>
-        <option value="2">2 beds</option>
-        <option value="3">3 beds</option>
-        <option value="4">4+ beds</option>
-      </select>
-      <select name="max" aria-label={purpose === "rent" ? "Maximum yearly rent" : "Maximum price"} defaultValue={f.maxPrice ? String(f.maxPrice) : ""} className={field}>
-        <option value="">{purpose === "rent" ? "Any rent" : "Any price"}</option>
-        {page.prices.map((p) => (
-          <option key={p} value={p}>
-            Up to AED {money(p)}
-            {purpose === "rent" ? " / year" : ""}
-          </option>
-        ))}
-      </select>
-      <button type="submit" className="h-11 rounded-lg bg-zinc-950 px-6 text-sm font-medium text-white hover:bg-zinc-800">
+    <form action={page.path} className="group mt-6 grid gap-2 rounded-xl bg-zinc-100 p-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr_auto]">
+      <div className="flex gap-2 sm:contents">
+        <input name="q" type="search" defaultValue={f.q ?? ""} placeholder="Area or building" aria-label="Area or building" className={`${field} min-w-0 flex-1`} />
+        <label className="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-900 select-none has-[:checked]:border-zinc-900 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-zinc-900 sm:hidden">
+          <input type="checkbox" className="filters-toggle sr-only" defaultChecked={active > 0} />
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className="size-4" aria-hidden>
+            <path d="M3 5h14M6 10h8M8.5 15h3" />
+          </svg>
+          Filters
+          {active ? <span className="grid size-5 place-items-center rounded-full bg-zinc-950 text-[11px] text-white tabular-nums">{active}</span> : null}
+        </label>
+        <button type="submit" aria-label="Search" className="grid size-11 shrink-0 place-items-center rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 sm:hidden">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-5" aria-hidden>
+            <circle cx="9" cy="9" r="5.5" />
+            <path d="m13.2 13.2 3.3 3.3" />
+          </svg>
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2 max-sm:hidden max-sm:group-has-[.filters-toggle:checked]:grid sm:contents">
+        <select name="area" aria-label="Area" defaultValue={f.community ?? ""} className={field}>
+          <option value="">All areas</option>
+          {areas.sort().map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+        <select name="type" aria-label="Property type" defaultValue={f.type ?? ""} className={field}>
+          <option value="">Any type</option>
+          {HOME_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {TYPE_LABEL[t]}
+            </option>
+          ))}
+        </select>
+        <select name="beds" aria-label="Bedrooms" defaultValue={f.beds === undefined ? "" : String(f.beds)} className={field}>
+          <option value="">Any beds</option>
+          <option value="0">Studio</option>
+          <option value="1">1 bed</option>
+          <option value="2">2 beds</option>
+          <option value="3">3 beds</option>
+          <option value="4">4+ beds</option>
+        </select>
+        <select name="max" aria-label={purpose === "rent" ? "Maximum yearly rent" : "Maximum price"} defaultValue={f.maxPrice ? String(f.maxPrice) : ""} className={field}>
+          <option value="">{purpose === "rent" ? "Any rent" : "Any price"}</option>
+          {page.prices.map((p) => (
+            <option key={p} value={p}>
+              Up to AED {money(p)}
+              {purpose === "rent" ? " / year" : ""}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button type="submit" className="h-11 rounded-lg bg-zinc-950 px-6 text-sm font-medium text-white hover:bg-zinc-800 max-sm:hidden">
         Search
       </button>
     </form>
