@@ -20,7 +20,7 @@ const schema = z.object({
     .optional()
     .transform((v) => v || undefined),
   message: z.string().trim().max(2000).optional(),
-  interest: z.enum(["buy", "sell", "offplan", "invest"]).optional(),
+  interest: z.enum(["buy", "rent", "sell", "offplan", "invest"]).optional(),
   listing: z
     .string()
     .trim()

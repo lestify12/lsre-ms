@@ -5,11 +5,12 @@ import { useState } from "react";
 
 const TABS = [
   { id: "buy", label: "Buy", action: "/properties", placeholder: "Search by community or building" },
+  { id: "rent", label: "Rent", action: "/rent", placeholder: "Search by community or building" },
   { id: "offplan", label: "Off-plan", action: "/projects", placeholder: "Search by project, community or developer" },
   { id: "valuation", label: "Valuation", action: "/sell", placeholder: "" },
 ] as const;
 
-/** The home page search: Buy (homes), Off-plan (projects) or Valuation (to the sell page). */
+/** The home page search: Buy or Rent (homes), Off-plan (projects) or Valuation (to the sell page). */
 export function HeroSearch() {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("buy");
   const current = TABS.find((t) => t.id === tab)!;

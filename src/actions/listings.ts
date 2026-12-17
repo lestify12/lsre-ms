@@ -29,6 +29,9 @@ const fields = {
   tenure: oneOf(["freehold", "leasehold"] as const),
   occupancy: optOneOf(["vacant", "owner_occupied", "tenanted"] as const),
   leaseEndDate: optDate(),
+  purpose: oneOf(["sale", "rent"] as const),
+  rentCheques: optInt(),
+  furnished: checkbox(),
   askingPrice: money(),
   listingAgentId: id(),
   isExclusive: checkbox(),
@@ -46,12 +49,13 @@ type Fields = z.infer<z.ZodObject<typeof fields>>;
 
 function split(input: Fields) {
   const {
-    askingPrice, listingAgentId, isExclusive, sellerAgreementSignedOn, sellerAgreementExpiry,
+    purpose, rentCheques, furnished, askingPrice, listingAgentId, isExclusive, sellerAgreementSignedOn, sellerAgreementExpiry,
     permitNumber, permitExpiry, titleEn, titleAr, descriptionEn, descriptionAr, ...property
   } = input;
   return {
     property,
     listing: {
+      purpose, rentCheques: rentCheques !== undefined && rentCheques >= 1 && rentCheques <= 12 ? rentCheques : undefined, furnished,
       askingPrice, listingAgentId, isExclusive, sellerAgreementSignedOn, sellerAgreementExpiry,
       permitNumber, permitExpiry, titleEn, titleAr, descriptionEn, descriptionAr,
     },

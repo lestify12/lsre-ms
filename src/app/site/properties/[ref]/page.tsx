@@ -35,7 +35,9 @@ async function Listing({ params }: { params: Params }) {
     ...(listing.bedrooms !== null ? [["Bedrooms", listing.bedrooms === 0 ? "Studio" : String(listing.bedrooms)] as [string, string]] : []),
     ...(listing.bathrooms !== null ? [["Bathrooms", String(listing.bathrooms)] as [string, string]] : []),
     ...(listing.sizeSqft ? [["Size", `${listing.sizeSqft.toLocaleString("en-US")} sq ft`] as [string, string]] : []),
-    ...(listing.sizeSqft ? [["Price / sq ft", `AED ${Math.round(listing.price / listing.sizeSqft).toLocaleString("en-US")}`] as [string, string]] : []),
+    ...(listing.purpose === "rent" && listing.cheques ? [["Cheques", String(listing.cheques)] as [string, string]] : []),
+    ...(listing.furnished !== null ? [["Furnishing", listing.furnished ? "Furnished" : "Unfurnished"] as [string, string]] : []),
+    ...(listing.sizeSqft && listing.purpose === "sale" ? [["Price / sq ft", `AED ${Math.round(listing.price / listing.sizeSqft).toLocaleString("en-US")}`] as [string, string]] : []),
     ...(listing.view ? [["View", listing.view] as [string, string]] : []),
     ...(listing.parking ? [["Parking", String(listing.parking)] as [string, string]] : []),
     ["Reference", listing.sample ? "Sample" : listing.reference],
@@ -43,8 +45,8 @@ async function Listing({ params }: { params: Params }) {
   return (
     <div className="mx-auto max-w-7xl px-5 pt-6">
       <nav aria-label="Breadcrumb" className="text-[13px] text-zinc-500">
-        <Link href="/properties" className="hover:text-zinc-950">
-          Properties
+        <Link href={listing.purpose === "rent" ? "/rent" : "/properties"} className="hover:text-zinc-950">
+          {listing.purpose === "rent" ? "Rent" : "Buy"}
         </Link>{" "}
         / <span className="text-zinc-800">{listing.community}</span>
       </nav>
@@ -57,7 +59,9 @@ async function Listing({ params }: { params: Params }) {
             <Badge tone="dark">{TYPE_LABEL[listing.propertyType]}</Badge>
             {listing.sample ? <Badge>Sample</Badge> : null}
           </div>
-          <p className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 tabular-nums md:text-4xl">{price(listing.price)}</p>
+          <p className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 tabular-nums md:text-4xl">{price(listing.price)}
+            {listing.purpose === "rent" ? <span className="text-xl font-normal text-zinc-500"> / year</span> : null}
+          </p>
           <h1 className="mt-2 text-xl text-zinc-800">{listing.title}</h1>
           <p className="mt-1 text-[15px] text-zinc-500">
             {listing.building ? `${listing.building}, ` : ""}
@@ -96,7 +100,7 @@ async function Listing({ params }: { params: Params }) {
             <a href={OFFICE.phoneHref} className="mt-1 mb-4 block text-sm text-zinc-600 hover:text-zinc-950">
               or call {OFFICE.phone}
             </a>
-            <EnquiryForm listing={listing.reference} submitLabel="Request viewing" />
+            <EnquiryForm listing={listing.reference} interest={listing.purpose === "rent" ? "rent" : "buy"} submitLabel="Request viewing" />
           </div>
         </aside>
       </div>

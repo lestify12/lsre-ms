@@ -49,7 +49,8 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
         : listing.permitExpiry < today
           ? m.errors.permit_expired
           : null;
-  const canStartDeal = can(user, "manageDeals") && (listing.status === "active" || listing.status === "under_offer");
+  const canStartDeal = can(user, "manageDeals") && listing.purpose === "sale" && (listing.status === "active" || listing.status === "under_offer");
+  const rent = listing.purpose === "rent";
 
   return (
     <>
@@ -59,6 +60,7 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
         badges={
           <>
             <Badge tone={listingTone(listing.status)}>{m.enums.listingStatus[listing.status]}</Badge>
+            {rent ? <Badge tone="blue">{m.enums.listingPurpose.rent}</Badge> : null}
             {listing.isExclusive ? <Badge tone="teal">{m.listings.isExclusive}</Badge> : null}
           </>
         }
@@ -95,7 +97,10 @@ export default async function ListingPage({ params }: PageProps<"/[locale]/listi
           >
             <DescriptionList
               items={[
-                { label: m.listings.askingPrice, value: formatAed(listing.askingPrice, locale) },
+                { label: m.listings.listingPurpose, value: m.enums.listingPurpose[listing.purpose] },
+                { label: m.listings.askingPrice, value: `${formatAed(listing.askingPrice, locale)}${rent ? ` ${m.listings.yearly}` : ""}` },
+                ...(rent ? [{ label: m.listings.rentCheques, value: listing.rentCheques ?? "—" }] : []),
+                ...(listing.furnished !== null ? [{ label: m.listings.furnished, value: listing.furnished ? m.common.yes : m.common.no }] : []),
                 { label: m.listings.pricePerSqft, value: pricePerSqft ? formatNumber(pricePerSqft, locale, 0) : "—" },
                 { label: m.listings.propertyType, value: m.enums.propertyType[listing.propertyType] },
                 { label: m.listings.bedrooms, value: listing.bedrooms === null ? "—" : listing.bedrooms === 0 ? m.listings.studio : listing.bedrooms },

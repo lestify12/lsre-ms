@@ -83,7 +83,9 @@ export type LeadSource = "bayut" | "developer_event" | "dubizzle" | "existing_cl
 
 export type LeadStatus = "contacted" | "converted" | "in_pool" | "lost" | "negotiating" | "new" | "qualified" | "viewing";
 
-export type LeadType = "investor" | "offplan_buyer" | "secondary_buyer" | "secondary_seller";
+export type LeadType = "investor" | "offplan_buyer" | "secondary_buyer" | "secondary_seller" | "tenant";
+
+export type ListingPurpose = "rent" | "sale";
 
 export type ListingStatus = "active" | "draft" | "expired" | "sold" | "under_offer" | "withdrawn";
 
@@ -692,13 +694,16 @@ export interface Listings {
   createdAt: Generated<Timestamp>;
   descriptionAr: string | null;
   descriptionEn: string | null;
+  furnished: boolean | null;
   id: Generated<string>;
   isExclusive: Generated<boolean>;
   listingAgentId: string;
   permitExpiry: string | null;
   permitNumber: string | null;
   propertyId: string;
+  purpose: Generated<ListingPurpose>;
   reference: string;
+  rentCheques: number | null;
   sellerAgreementDocumentId: string | null;
   sellerAgreementExpiry: string | null;
   sellerAgreementSignedOn: string | null;

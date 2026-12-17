@@ -18,6 +18,9 @@ The CRM address does not show it.
 - **Listings**: the CRM listings with the **Website** portal turned on (listing → Portals), while the listing is
   active with a valid DLD permit and seller agreement. Photos come from the listing. Until there is at least one,
   the site shows made-up sample homes, each marked "Sample".
+- **Buy and Rent**: a listing set to "Listing for: For rent" in the CRM shows on `/rent` instead of `/properties`.
+  Its asking price is the yearly rent, with the number of cheques and whether it is furnished. Rental enquiries
+  become "Tenant" leads. Rentals can't start a sale deal, and the portal feed marks them as rent.
 - **Company details** (footer, contact page): the CRM company settings (legal name, ORN, address) and the company
   WhatsApp number from Admin → Meta & WhatsApp.
 - **Enquiry forms** (home, listing, sell, contact): each enquiry becomes a CRM lead with source "website". An
@@ -46,4 +49,5 @@ Until we have our own photos, the site uses free Unsplash photos of Dubai (Unspl
 - The six sample homes use them (`SAMPLE_LISTINGS` in `src/lib/services/website.ts`).
 - Off-plan projects show one of them, picked by `projectPhoto()` in `src/app/site/ui.tsx`, because projects in the CRM have no images yet.
 
-Real listings always show their own photos from the CRM. The logo and favicon are in `public/site/`.
+Real listings always show their own photos from the CRM. The logo and favicon are in `public/site/`. Photos of our
+own office (About and Contact pages) are in `public/site/office/`.

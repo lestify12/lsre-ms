@@ -40,6 +40,9 @@ export function shortPrice(aed: number) {
   return `AED ${Math.round(aed / 1000)}K`;
 }
 
+/** "AED 3,450,000", or for rent "AED 120,000 / year". */
+export const listingPrice = (l: Pick<SiteListing, "price" | "purpose">) => `${price(l.price)}${l.purpose === "rent" ? " / year" : ""}`;
+
 export const beds = (n: number | null) => (n === null ? null : n === 0 ? "Studio" : `${n} bed`);
 
 export function Wordmark({ light = false }: { light?: boolean }) {
@@ -120,7 +123,10 @@ export function ListingCard({ listing }: { listing: SiteListing }) {
           {listing.sample ? <Badge tone="dark">Sample</Badge> : null}
         </span>
       </div>
-      <p className="mt-3 text-xl font-semibold tracking-tight text-zinc-950 tabular-nums">{price(listing.price)}</p>
+      <p className="mt-3 text-xl font-semibold tracking-tight text-zinc-950 tabular-nums">
+        {price(listing.price)}
+        {listing.purpose === "rent" ? <span className="text-[15px] font-normal text-zinc-500"> / year</span> : null}
+      </p>
       <p className="mt-0.5 truncate text-[15px] text-zinc-800 group-hover:underline">{listing.title}</p>
       <p className="mt-1 text-[13px] text-zinc-500">
         {facts.join(" · ")} · {listing.community}

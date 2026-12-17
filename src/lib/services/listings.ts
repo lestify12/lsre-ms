@@ -1,6 +1,6 @@
 import "server-only";
 import { sql } from "kysely";
-import type { ListingStatus, OccupancyStatus, PropertyType, TenureType } from "../db-types";
+import type { ListingPurpose, ListingStatus, OccupancyStatus, PropertyType, TenureType } from "../db-types";
 import { audit, getDb, withActor, type Trx } from "../db";
 import { brnExpired, can, type CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
@@ -28,6 +28,7 @@ export async function listListings(filters: {
       "listings.id",
       "listings.reference",
       "listings.status",
+      "listings.purpose",
       "listings.askingPrice",
       "listings.isExclusive",
       "listings.permitExpiry",
@@ -140,6 +141,10 @@ export type PropertyInput = {
 };
 
 export type ListingInput = {
+  /** For sale unless set. For rent, askingPrice is the yearly rent. */
+  purpose?: ListingPurpose;
+  rentCheques?: number;
+  furnished?: boolean;
   askingPrice: number;
   listingAgentId: string;
   isExclusive: boolean;
@@ -193,7 +198,11 @@ function propertyValues(input: PropertyInput, buildingId: string | null) {
 }
 
 function listingValues(input: ListingInput) {
+  const purpose = input.purpose ?? "sale";
   return {
+    purpose,
+    rentCheques: purpose === "rent" ? (input.rentCheques ?? null) : null,
+    furnished: input.furnished ?? null,
     askingPrice: String(input.askingPrice),
     listingAgentId: input.listingAgentId,
     isExclusive: input.isExclusive,
@@ -340,6 +349,8 @@ export async function listListingsForDeal() {
     .leftJoin("buildings", "buildings.id", "properties.buildingId")
     .select(["listings.id", "listings.reference", "listings.askingPrice", "properties.unitNumber", "buildings.name as buildingName", "communities.name as communityName"])
     .where("listings.status", "in", ["active", "under_offer"])
+    // Deals here are sales: rentals aren't sold.
+    .where("listings.purpose", "=", "sale")
     .orderBy("listings.reference", "desc")
     .execute();
 }

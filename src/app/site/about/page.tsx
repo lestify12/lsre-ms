@@ -13,6 +13,15 @@ const SERVICES = [
   ["Property owners", "Valuation, marketing and finding the right buyer or tenant."],
 ];
 
+const OFFICE_PHOTOS = [
+  ["lounge", "The office lounge and reception"],
+  ["reception-side", "Reception desk"],
+  ["lounge-window", "Seating by the window"],
+  ["sofa-corner", "Client seating area"],
+  ["mosaic-wall", "Mosaic wall in the lobby"],
+  ["sculptures", "Sculptures in the lobby"],
+];
+
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-7xl px-5 pt-10 md:pt-14">
@@ -21,9 +30,9 @@ export default function AboutPage() {
         Luxe Signature Real Estate offers a complete range of real estate services in Dubai: sales and leasing of residential and commercial property.
       </p>
 
-      <div className="mt-8 aspect-[16/9] overflow-hidden rounded-xl md:aspect-[21/8]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- static stock photo */}
-        <img src="/site/photos/palm-aerial.webp" alt="Palm Jumeirah and Burj Al Arab from the air" className="h-full w-full object-cover object-[center_40%]" />
+      <div className="mt-8 aspect-[4/3] overflow-hidden rounded-xl md:aspect-[21/9]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static photo */}
+        <img src="/site/office/reception.webp" alt="Reception at the Luxe Signature Real Estate office" className="h-full w-full object-cover object-[center_45%]" />
       </div>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
@@ -66,6 +75,17 @@ export default function AboutPage() {
           </p>
         </div>
       </div>
+
+      <h2 className="mt-14 text-2xl font-semibold tracking-tight text-zinc-950">Our office</h2>
+      <p className="mt-1 text-[15px] text-zinc-600">{OFFICE.address.join(", ")}</p>
+      <ul className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-3">
+        {OFFICE_PHOTOS.map(([src, alt]) => (
+          <li key={src} className="aspect-[4/3] overflow-hidden rounded-xl">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static photo */}
+            <img src={`/site/office/${src}.webp`} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+          </li>
+        ))}
+      </ul>
 
       <div className="mt-10 flex flex-wrap gap-3">
         <Link href="/contact" className="rounded-lg bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white hover:bg-zinc-800">

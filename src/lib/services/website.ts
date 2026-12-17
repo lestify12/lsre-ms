@@ -1,6 +1,6 @@
 import "server-only";
 import { sql } from "kysely";
-import type { PropertyType } from "../db-types";
+import type { ListingPurpose, PropertyType } from "../db-types";
 import { getDb } from "../db";
 import { todayInDubai } from "../format";
 import { flushOutboundAfterResponse } from "../outbound";
@@ -14,9 +14,14 @@ import { intakeLead, type IntakeRow } from "./lead-intake";
 
 export type SiteListing = {
   reference: string;
+  purpose: ListingPurpose;
   title: string;
   description: string;
+  /** The sale price, or for rent the yearly rent. */
   price: number;
+  /** Rent only: how many cheques the landlord accepts. */
+  cheques: number | null;
+  furnished: boolean | null;
   propertyType: PropertyType;
   bedrooms: number | null;
   bathrooms: number | null;
@@ -34,8 +39,8 @@ export type SiteListing = {
   sample?: boolean;
 };
 
-/** q: words to find in the community, building or title. */
-export type ListingFilter = { type?: PropertyType; beds?: number; community?: string; maxPrice?: number; q?: string };
+/** q: words to find in the community, building or title. Purpose: sale unless set. */
+export type ListingFilter = { purpose?: ListingPurpose; type?: PropertyType; beds?: number; community?: string; maxPrice?: number; q?: string };
 
 async function liveListings(filter: ListingFilter = {}, reference?: string): Promise<SiteListing[]> {
   const today = todayInDubai();
@@ -49,6 +54,9 @@ async function liveListings(filter: ListingFilter = {}, reference?: string): Pro
     .select([
       "l.id",
       "l.reference",
+      "l.purpose",
+      "l.rentCheques",
+      "l.furnished",
       "l.askingPrice",
       "l.permitNumber",
       "l.titleEn",
@@ -71,6 +79,7 @@ async function liveListings(filter: ListingFilter = {}, reference?: string): Pro
     .where("l.permitExpiry", ">=", today)
     .where("l.sellerAgreementExpiry", ">=", today);
   if (reference) q = q.where("l.reference", "=", reference);
+  else q = q.where("l.purpose", "=", filter.purpose ?? "sale");
   if (filter.type) q = q.where("pr.propertyType", "=", filter.type);
   if (filter.beds !== undefined) q = q.where("pr.bedrooms", filter.beds >= 4 ? ">=" : "=", filter.beds);
   if (filter.community) q = q.where("c.name", "=", filter.community);
@@ -91,9 +100,12 @@ async function liveListings(filter: ListingFilter = {}, reference?: string): Pro
     : [];
   return rows.map((r) => ({
     reference: r.reference,
+    purpose: r.purpose,
     title: r.titleEn || `${r.bedrooms ? `${r.bedrooms} bedroom ` : ""}${r.propertyType} in ${r.community}`,
     description: r.descriptionEn ?? "",
     price: Number(r.askingPrice),
+    cheques: r.rentCheques,
+    furnished: r.furnished,
     propertyType: r.propertyType,
     bedrooms: r.bedrooms,
     bathrooms: r.bathrooms,
@@ -112,6 +124,9 @@ async function liveListings(filter: ListingFilter = {}, reference?: string): Pro
 /** Made-up homes so the draft site isn't empty before any listing is marked for the website. */
 export const SAMPLE_LISTINGS: SiteListing[] = [
   {
+    purpose: "sale",
+    cheques: null,
+    furnished: null,
     reference: "SAMPLE-1",
     title: "Full sea view apartment on a high floor",
     description:
@@ -132,6 +147,9 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     sample: true,
   },
   {
+    purpose: "sale",
+    cheques: null,
+    furnished: null,
     reference: "SAMPLE-2",
     title: "Corner villa with a private pool",
     description:
@@ -152,6 +170,9 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     sample: true,
   },
   {
+    purpose: "sale",
+    cheques: null,
+    furnished: null,
     reference: "SAMPLE-3",
     title: "Penthouse with Burj Khalifa views",
     description:
@@ -172,6 +193,9 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     sample: true,
   },
   {
+    purpose: "sale",
+    cheques: null,
+    furnished: null,
     reference: "SAMPLE-4",
     title: "Townhouse close to the beach",
     description:
@@ -192,6 +216,9 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     sample: true,
   },
   {
+    purpose: "sale",
+    cheques: null,
+    furnished: null,
     reference: "SAMPLE-5",
     title: "Waterfront apartment on the canal",
     description:
@@ -212,6 +239,9 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     sample: true,
   },
   {
+    purpose: "sale",
+    cheques: null,
+    furnished: null,
     reference: "SAMPLE-6",
     title: "Signature villa on the Palm",
     description:
@@ -231,9 +261,148 @@ export const SAMPLE_LISTINGS: SiteListing[] = [
     photos: ["/site/photos/atlantis-palm.webp", "/site/photos/palm-aerial.webp", "/site/photos/burj-al-arab.webp"],
     sample: true,
   },
+  {
+    reference: "SAMPLE-R1",
+    purpose: "rent",
+    title: "One-bedroom with marina views",
+    description:
+      "A furnished one-bedroom apartment on a high floor with a balcony over the marina. Pool, gym and concierge in the building; a short walk to the tram and the beach.",
+    price: 120_000,
+    cheques: 4,
+    furnished: true,
+    propertyType: "apartment",
+    bedrooms: 1,
+    bathrooms: 2,
+    sizeSqft: 850,
+    view: "Marina",
+    parking: 1,
+    community: "Dubai Marina",
+    building: null,
+    permitNumber: null,
+    agentName: "Luxe Signature Real Estate",
+    agentBrn: null,
+    photos: ["/site/photos/marina-beach.webp"],
+    sample: true,
+  },
+  {
+    reference: "SAMPLE-R2",
+    purpose: "rent",
+    title: "Two-bedroom facing Burj Khalifa",
+    description:
+      "A furnished two-bedroom apartment looking onto Burj Khalifa and the fountain. Open kitchen, laundry room, and a covered parking space.",
+    price: 210_000,
+    cheques: 2,
+    furnished: true,
+    propertyType: "apartment",
+    bedrooms: 2,
+    bathrooms: 3,
+    sizeSqft: 1_350,
+    view: "Burj Khalifa",
+    parking: 1,
+    community: "Downtown Dubai",
+    building: null,
+    permitNumber: null,
+    agentName: "Luxe Signature Real Estate",
+    agentBrn: null,
+    photos: ["/site/photos/burj-khalifa-close.webp", "/site/photos/dubai-skyline.webp"],
+    sample: true,
+  },
+  {
+    reference: "SAMPLE-R3",
+    purpose: "rent",
+    title: "Studio near the metro",
+    description:
+      "An unfurnished studio with a fitted kitchen and built-in wardrobes, five minutes' walk from the metro.",
+    price: 65_000,
+    cheques: 12,
+    furnished: false,
+    propertyType: "apartment",
+    bedrooms: 0,
+    bathrooms: 1,
+    sizeSqft: 450,
+    view: "City",
+    parking: 1,
+    community: "Business Bay",
+    building: null,
+    permitNumber: null,
+    agentName: "Luxe Signature Real Estate",
+    agentBrn: null,
+    photos: ["/site/photos/museum-of-the-future.webp"],
+    sample: true,
+  },
+  {
+    reference: "SAMPLE-R4",
+    purpose: "rent",
+    title: "Three-bedroom villa near the beach",
+    description:
+      "An unfurnished three-bedroom villa with a garden, a maid's room and parking for two cars, a few minutes from Jumeirah beach.",
+    price: 280_000,
+    cheques: 4,
+    furnished: false,
+    propertyType: "villa",
+    bedrooms: 3,
+    bathrooms: 4,
+    sizeSqft: 3_200,
+    view: "Garden",
+    parking: 2,
+    community: "Jumeirah",
+    building: null,
+    permitNumber: null,
+    agentName: "Luxe Signature Real Estate",
+    agentBrn: null,
+    photos: ["/site/photos/burj-al-arab.webp"],
+    sample: true,
+  },
+  {
+    reference: "SAMPLE-R5",
+    purpose: "rent",
+    title: "Beachfront villa on the Palm",
+    description:
+      "A furnished four-bedroom villa on a frond of the Palm, with a private beach, a pool and views of the skyline.",
+    price: 650_000,
+    cheques: 1,
+    furnished: true,
+    propertyType: "villa",
+    bedrooms: 4,
+    bathrooms: 5,
+    sizeSqft: 5_400,
+    view: "Sea and skyline",
+    parking: 3,
+    community: "Palm Jumeirah",
+    building: null,
+    permitNumber: null,
+    agentName: "Luxe Signature Real Estate",
+    agentBrn: null,
+    photos: ["/site/photos/atlantis-palm.webp", "/site/photos/palm-aerial.webp"],
+    sample: true,
+  },
+  {
+    reference: "SAMPLE-R6",
+    purpose: "rent",
+    title: "Two-bedroom by the park",
+    description:
+      "An unfurnished two-bedroom apartment overlooking the park, with a large balcony and a study.",
+    price: 165_000,
+    cheques: 4,
+    furnished: false,
+    propertyType: "apartment",
+    bedrooms: 2,
+    bathrooms: 2,
+    sizeSqft: 1_200,
+    view: "Park",
+    parking: 1,
+    community: "Dubai Hills Estate",
+    building: null,
+    permitNumber: null,
+    agentName: "Luxe Signature Real Estate",
+    agentBrn: null,
+    photos: ["/site/photos/burj-khalifa-palms.webp"],
+    sample: true,
+  },
 ];
 
 function sampleMatches(l: SiteListing, f: ListingFilter): boolean {
+  if (l.purpose !== (f.purpose ?? "sale")) return false;
   if (f.type && l.propertyType !== f.type) return false;
   if (f.beds !== undefined && (f.beds >= 4 ? (l.bedrooms ?? 0) < 4 : l.bedrooms !== f.beds)) return false;
   if (f.community && l.community !== f.community) return false;
@@ -264,9 +433,9 @@ export async function siteListing(reference: string): Promise<SiteListing | null
   return (await liveListings({}, reference))[0] ?? null;
 }
 
-/** The areas that have homes on the website (or the sample areas), for the search form. */
-export async function siteCommunities(): Promise<string[]> {
-  const { listings } = await siteListings();
+/** The areas that have homes for sale (or for rent) on the website, or the sample areas, for the search form. */
+export async function siteCommunities(purpose: ListingPurpose = "sale"): Promise<string[]> {
+  const { listings } = await siteListings({ purpose });
   return [...new Set(listings.map((l) => l.community))].sort();
 }
 
@@ -399,7 +568,7 @@ export type EnquiryInput = {
   phone?: string;
   email?: string;
   message?: string;
-  interest?: "buy" | "sell" | "offplan" | "invest";
+  interest?: "buy" | "rent" | "sell" | "offplan" | "invest";
   listingReference?: string;
 };
 
@@ -407,6 +576,7 @@ export type EnquiryResult = { ok: true } | { ok: false; reason: "busy" };
 
 const TYPE_FOR: Record<NonNullable<EnquiryInput["interest"]>, IntakeRow["type"]> = {
   buy: "secondary_buyer",
+  rent: "tenant",
   sell: "secondary_seller",
   offplan: "offplan_buyer",
   invest: "investor",

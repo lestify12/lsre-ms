@@ -86,7 +86,10 @@ export default async function ListingsPage({ searchParams }: PageProps<"/[locale
                       {l.sizeSqft ? ` · ${formatNumber(l.sizeSqft, locale)} ${m.common.sqft}` : ""}
                     </div>
                   </Td>
-                  <Td>{formatAed(l.askingPrice, locale)}</Td>
+                  <Td>
+                    {formatAed(l.askingPrice, locale)}
+                    {l.purpose === "rent" ? <div className="text-xs text-zinc-500">{m.enums.listingPurpose.rent} {m.listings.yearly}</div> : null}
+                  </Td>
                   <Td><Badge tone={listingTone(l.status)}>{m.enums.listingStatus[l.status]}</Badge></Td>
                   <Td><ExpiryBadge expiry={l.sellerAgreementExpiry} today={today} labels={expiryLabels} /></Td>
                   <Td><ExpiryBadge expiry={l.permitExpiry} today={today} labels={expiryLabels} /></Td>

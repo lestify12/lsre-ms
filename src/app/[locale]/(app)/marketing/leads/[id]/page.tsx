@@ -31,7 +31,7 @@ import { marketingLeadTone, priorityTone } from "@/lib/tones";
 import { ActivityList, DemoBadge, NotesCard, PlatformTag, TagsCard, toDubaiInput } from "../../_ui";
 import { LeadFields } from "../_fields";
 
-const LEAD_TYPES = ["secondary_buyer", "secondary_seller", "offplan_buyer", "investor"] as const;
+const LEAD_TYPES = ["secondary_buyer", "secondary_seller", "offplan_buyer", "investor", "tenant"] as const;
 
 export default async function SocialLeadPage({ params }: PageProps<"/[locale]/marketing/leads/[id]">) {
   const user = await requireUser();

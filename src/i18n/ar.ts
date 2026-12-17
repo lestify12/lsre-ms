@@ -252,6 +252,7 @@ export const ar: Messages = {
       secondary_seller: "بائع",
       offplan_buyer: "مشترٍ (على الخارطة)",
       investor: "مستثمر",
+      tenant: "مستأجر",
     },
     leadStatus: {
       new: "جديد",
@@ -297,6 +298,10 @@ export const ar: Messages = {
       sold: "مُباع",
       withdrawn: "مسحوب",
       expired: "منتهي",
+    },
+    listingPurpose: {
+      sale: "للبيع",
+      rent: "للإيجار",
     },
     portal: {
       property_finder: "بروبرتي فايندر",
@@ -585,6 +590,12 @@ export const ar: Messages = {
     seller: "البائع (المالك)",
     listingAgent: "وسيط العرض",
     askingPrice: "السعر المطلوب (درهم)",
+    askingPriceHint: "للإيجار: الإيجار السنوي",
+    listingPurpose: "الإعلان",
+    rentCheques: "عدد الشيكات",
+    rentChequesHint: "للإيجار: من 1 إلى 12",
+    furnished: "مفروش",
+    yearly: "/ سنوياً",
     isExclusive: "حصري",
     formA: "نموذج A",
     formASignedOn: "تاريخ توقيع نموذج A",

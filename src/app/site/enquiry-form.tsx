@@ -24,7 +24,7 @@ export function EnquiryForm({
   listing?: string;
   /** An off-plan project's name, added to the lead's notes. */
   project?: string;
-  interest?: "buy" | "sell" | "offplan" | "invest";
+  interest?: "buy" | "rent" | "sell" | "offplan" | "invest";
   submitLabel?: string;
 }) {
   const [state, action, pending] = useActionState(sendEnquiryAction, { status: "idle" });
@@ -41,6 +41,7 @@ export function EnquiryForm({
     <form action={action} className="space-y-3">
       {listing ? <input type="hidden" name="listing" value={listing} /> : null}
       {project ? <input type="hidden" name="project" value={project} /> : null}
+      {listing && interest ? <input type="hidden" name="interest" value={interest} /> : null}
       {/* Left empty by people; robots fill it in. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
         <label>
@@ -76,6 +77,7 @@ export function EnquiryForm({
           <select id="enq-interest" name="interest" defaultValue={f.interest || interest || ""} className={input}>
             <option value="">Choose</option>
             <option value="buy">Buying</option>
+            <option value="rent">Renting</option>
             <option value="sell">Selling</option>
             <option value="offplan">Off-plan</option>
             <option value="invest">Investing</option>

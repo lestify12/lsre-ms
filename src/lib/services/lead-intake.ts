@@ -17,7 +17,7 @@ export const LEAD_SOURCES = [
   "property_finder", "bayut", "dubizzle", "website", "meta_ads", "facebook", "instagram", "google_ads", "whatsapp",
   "walk_in", "referral", "developer_event", "existing_client", "other",
 ] as const satisfies readonly LeadSource[];
-export const LEAD_TYPES = ["secondary_buyer", "secondary_seller", "offplan_buyer", "investor"] as const satisfies readonly LeadType[];
+export const LEAD_TYPES = ["secondary_buyer", "secondary_seller", "offplan_buyer", "investor", "tenant"] as const satisfies readonly LeadType[];
 
 export type IntakeRow = {
   name: string;

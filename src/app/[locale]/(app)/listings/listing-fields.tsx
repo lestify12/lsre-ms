@@ -64,7 +64,9 @@ export function ListingFields({
       </Card>
       <Card title={m.listings.compliance}>
         <FieldGrid cols={3}>
-          <NumberField name="askingPrice" label={m.listings.askingPrice} required defaultValue={l?.askingPrice ?? ""} />
+          <SelectField name="purpose" label={m.listings.listingPurpose} required defaultValue={l?.purpose ?? "sale"} options={opts(m.enums.listingPurpose)} />
+          <NumberField name="askingPrice" label={m.listings.askingPrice} hint={m.listings.askingPriceHint} required defaultValue={l?.askingPrice ?? ""} />
+          <NumberField name="rentCheques" label={m.listings.rentCheques} hint={m.listings.rentChequesHint} defaultValue={l?.rentCheques ?? ""} />
           {canChooseAgent ? (
             <SelectField
               name="listingAgentId"
@@ -78,6 +80,9 @@ export function ListingFields({
           )}
           <div className="flex items-end pb-2">
             <CheckboxField name="isExclusive" label={m.listings.isExclusive} defaultChecked={l?.isExclusive ?? false} />
+          </div>
+          <div className="flex items-end pb-2">
+            <CheckboxField name="furnished" label={m.listings.furnished} defaultChecked={l?.furnished ?? false} />
           </div>
           <DateField name="sellerAgreementSignedOn" label={m.listings.formASignedOn} defaultValue={l?.sellerAgreementSignedOn ?? ""} />
           <DateField name="sellerAgreementExpiry" label={m.listings.formAExpiry} defaultValue={l?.sellerAgreementExpiry ?? ""} />

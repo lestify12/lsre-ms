@@ -8,7 +8,7 @@ import { EnquiryForm } from "../enquiry-form";
 export const metadata: Metadata = { title: "Contact us" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
-const INTERESTS = ["buy", "sell", "offplan", "invest"] as const;
+const INTERESTS = ["buy", "rent", "sell", "offplan", "invest"] as const;
 
 export default function ContactPage({ searchParams }: { searchParams: Search }) {
   return (
@@ -23,6 +23,10 @@ export default function ContactPage({ searchParams }: { searchParams: Search }) 
             <Form searchParams={searchParams} />
           </Suspense>
         </div>
+      </div>
+      <div className="mt-12 aspect-[4/3] overflow-hidden rounded-xl md:aspect-[21/9]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static photo */}
+        <img src="/site/office/lounge.webp" alt="Our office on Palm Jumeirah" loading="lazy" className="h-full w-full object-cover" />
       </div>
     </div>
   );

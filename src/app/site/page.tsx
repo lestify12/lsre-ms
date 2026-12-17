@@ -15,7 +15,7 @@ export default function HomePage() {
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/10" />
         <div className="relative mx-auto max-w-7xl px-5 pt-28 pb-16 md:pt-44 md:pb-24">
           <Kicker light>Luxe Signature Real Estate · Dubai</Kicker>
-          <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-tight md:text-6xl md:leading-[1.05]">Buy, sell and invest in Dubai property.</h1>
+          <h1 className="mt-3 max-w-2xl text-4xl font-semibold tracking-tight md:text-6xl md:leading-[1.05]">Buy, rent and sell property in Dubai.</h1>
           <HeroSearch />
         </div>
       </section>
@@ -28,6 +28,10 @@ export default function HomePage() {
           </Suspense>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        <Rentals />
+      </Suspense>
 
       <Suspense fallback={null}>
         <Projects />
@@ -82,6 +86,24 @@ export default function HomePage() {
         </div>
       </section>
     </>
+  );
+}
+
+async function Rentals() {
+  await connection();
+  const { listings } = await siteListings({ purpose: "rent" });
+  if (!listings.length) return null;
+  return (
+    <section className="mx-auto max-w-7xl px-5 pt-20">
+      <SectionHead kicker="For rent" title="Homes for rent" href="/rent" linkLabel="All rentals" />
+      <div className="mt-8">
+        <CardGrid>
+          {listings.slice(0, 3).map((l) => (
+            <ListingCard key={l.reference} listing={l} />
+          ))}
+        </CardGrid>
+      </div>
+    </section>
   );
 }
 
