@@ -178,13 +178,28 @@ export function ProjectCard({ project }: { project: SiteProject }) {
   );
 }
 
-export function CardGrid({ children, cols = 3 }: { children: React.ReactNode; cols?: 3 | 4 }) {
-  return <div className={cn("grid gap-x-5 gap-y-10 sm:grid-cols-2", cols === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3")}>{children}</div>;
+/**
+ * Cards in a grid. With `swipe`, phones get one row that scrolls sideways instead (the next card peeks in at the
+ * edge), so a home page section takes one screen rather than one screen per card.
+ */
+export function CardGrid({ children, cols = 3, swipe = false }: { children: React.ReactNode; cols?: 3 | 4; swipe?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "grid gap-x-5 gap-y-10 sm:grid-cols-2",
+        cols === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3",
+        swipe &&
+          "max-sm:-mx-5 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:gap-3 max-sm:overflow-x-auto max-sm:scroll-px-5 max-sm:px-5 max-sm:pb-1 max-sm:[scrollbar-width:none] max-sm:*:w-[80%] max-sm:*:shrink-0 max-sm:*:snap-start max-sm:[&::-webkit-scrollbar]:hidden",
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
-export function GridSkeleton({ count = 3, cols = 3 }: { count?: number; cols?: 3 | 4 }) {
+export function GridSkeleton({ count = 3, cols = 3, swipe = false }: { count?: number; cols?: 3 | 4; swipe?: boolean }) {
   return (
-    <CardGrid cols={cols}>
+    <CardGrid cols={cols} swipe={swipe}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} aria-hidden>
           <div className="aspect-[4/3] animate-pulse rounded-xl bg-zinc-200" />

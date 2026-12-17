@@ -23,7 +23,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-5 pt-20">
         <SectionHead kicker="For sale" title="Latest homes" href="/properties" linkLabel="All homes" />
         <div className="mt-8">
-          <Suspense fallback={<GridSkeleton />}>
+          <Suspense fallback={<GridSkeleton swipe />}>
             <LatestHomes />
           </Suspense>
         </div>
@@ -115,7 +115,7 @@ async function Rentals() {
     <section className="mx-auto max-w-7xl px-5 pt-20">
       <SectionHead kicker="For rent" title="Homes for rent" href="/rent" linkLabel="All rentals" />
       <div className="mt-8">
-        <CardGrid>
+        <CardGrid swipe>
           {listings.slice(0, 3).map((l) => (
             <ListingCard key={l.reference} listing={l} />
           ))}
@@ -130,7 +130,7 @@ async function LatestHomes() {
   const { listings } = await siteListings();
   if (!listings.length) return <p className="text-sm text-zinc-500">No homes listed right now.</p>;
   return (
-    <CardGrid>
+    <CardGrid swipe>
       {listings.slice(0, 6).map((l) => (
         <ListingCard key={l.reference} listing={l} />
       ))}
@@ -147,7 +147,7 @@ async function Projects() {
       <div className="mx-auto max-w-7xl px-5">
         <SectionHead kicker="Off-plan" title="New projects" href="/projects" linkLabel="All projects" />
         <div className="mt-8">
-          <CardGrid cols={4}>
+          <CardGrid cols={4} swipe>
             {projects.slice(0, 4).map((p) => (
               <ProjectCard key={p.id} project={p} />
             ))}
