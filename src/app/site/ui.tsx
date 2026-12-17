@@ -44,10 +44,8 @@ export const beds = (n: number | null) => (n === null ? null : n === 0 ? "Studio
 
 export function Wordmark({ light = false }: { light?: boolean }) {
   return (
-    <span className={cn("flex items-baseline gap-2 leading-none", light ? "text-white" : "text-zinc-950")}>
-      <span className="text-[19px] font-semibold tracking-tight">Luxe Signature</span>
-      <span className={cn("text-[13px]", light ? "text-zinc-400" : "text-zinc-500")}>Real Estate</span>
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element -- small static logo, no resizing needed
+    <img src={light ? "/site/logo-light.webp" : "/site/logo.webp"} alt="Luxe Signature Real Estate" width={720} height={272} className="h-10 w-auto md:h-11" />
   );
 }
 
