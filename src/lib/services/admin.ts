@@ -70,6 +70,27 @@ export async function getUser(id: string) {
   return getDb().selectFrom("users").selectAll().where("id", "=", id).executeTakeFirst();
 }
 
+/** What a user is working on now: their open leads and the deals they are an agent on that are still in progress. */
+export async function userWorkload(id: string): Promise<{ openLeads: number; activeDeals: number }> {
+  const db = getDb();
+  const [leads, deals] = await Promise.all([
+    db
+      .selectFrom("leads")
+      .select(db.fn.countAll<string>().as("n"))
+      .where("ownerUserId", "=", id)
+      .where("status", "not in", ["converted", "lost", "in_pool"])
+      .executeTakeFirstOrThrow(),
+    db
+      .selectFrom("dealAgents")
+      .innerJoin("deals", "deals.id", "dealAgents.dealId")
+      .select(db.fn.countAll<string>().as("n"))
+      .where("dealAgents.userId", "=", id)
+      .where("deals.stage", "not in", ["closed", "cancelled", "fallen_through"])
+      .executeTakeFirstOrThrow(),
+  ]);
+  return { openLeads: Number(leads.n), activeDeals: Number(deals.n) };
+}
+
 export async function createUser(actor: CurrentUser, input: UserInput): Promise<string> {
   requireAdmin(actor);
   return withActor(actor, async (trx) => {
