@@ -157,7 +157,7 @@ footer a{color:var(--ivory)}
     <div class="brand"><div class="mono">LS</div><div>Luxe Signature<br>for Property Care Co</div></div>
     <div>
       <h1>Villa furnishing proposal</h1>
-      <p class="sub">Coordinated king bedroom suites for a six-bedroom villa, each with its own character, all supplied, delivered and installed by one team.</p>
+      <p class="sub">Coordinated bedroom suites and dining for a six-bedroom villa, each room with its own character, all supplied, delivered and installed by one team.</p>
     </div>
     <div class="meta">
       <div><span>Prepared for</span>Our valued client</div>
@@ -174,8 +174,8 @@ footer a{color:var(--ivory)}
 <nav aria-label="Sections"><div class="scroll" id="navlinks"></div></nav>
 
 <section class="band" id="overview"><div class="wrap">
-  <h2>Six bedrooms, each furnished as a complete suite</h2>
-  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser, a mirror and, where the design calls for it, a stool — so each room feels finished and considered. Each suite has its own look, while all share the same quality and calm, neutral palette.</p>
+  <h2>Every room furnished as a complete, coordinated set</h2>
+  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser, a mirror and, where the design calls for it, a stool — so each room feels finished and considered. The dining room follows the same approach. Each room has its own look, while all share the same quality and calm, neutral palette.</p>
   <div class="figs" id="figs"></div>
   <div class="rooms" id="rooms"></div>
 </div></section>
@@ -184,7 +184,7 @@ footer a{color:var(--ivory)}
 
 <section class="band dark" id="scope"><div class="wrap">
   <h2>From approval to finished rooms</h2>
-  <p class="lead">One team manages every step for every bedroom, so you deal with a single point of contact from order to handover.</p>
+  <p class="lead">One team manages every step for every room, so you deal with a single point of contact from order to handover.</p>
   <ol class="steps" id="steps"></ol>
   <ul class="incl" id="incl"></ul>
 </div></section>
@@ -197,7 +197,7 @@ footer a{color:var(--ivory)}
       <li>Exact dimensions are confirmed against each room before the order is placed.</li>
       <li>All items are subject to availability at the time of order confirmation.</li>
       <li>Delivery and installation dates are agreed with the client once the order is confirmed.</li>
-      <li>Mattresses, bedding, lamps, rugs, artwork and décor shown in photos are not part of the suites unless agreed separately.</li>
+      <li>Mattresses, bedding, lamps, rugs, artwork and décor shown in photos are not part of the furniture sets unless agreed separately.</li>
     </ol>
   </div>
   <div>
@@ -277,11 +277,23 @@ const rooms=[
     text:"A six-drawer walnut dresser on block feet. The top two drawers have mirrored glass panels and the lower four are full walnut fronts with slim bronze pulls. Above it sits a large rectangular mirror in a slim walnut frame, and a cube stool upholstered in channel-stitched oatmeal linen on a cross-shaped walnut base completes the dressing area.",
     gal:[["dresser-with-mirror","Six-drawer walnut dresser with rectangular mirror above"],["dresser-drawers-open","Mirror-fronted top drawers open on metal runners"],["upholstered-stool","Linen cube stool on a cross-shaped walnut base"]],
     spec:[["Quantity","1 dresser, 1 mirror, 1 stool"],["Drawers","6 (top 2 with mirrored panels)"],["Finish","Walnut, slim dark bronze pulls"],["Mirror","Rectangular, slim walnut frame"],["Stool","Oatmeal linen, cross-shaped walnut base"]]}
+  ]},
+ {id:"dining-room",kind:"dining",label:"Dining room",room:"Eight-seater dining",name:"Marble and Copper Dining Set",forName:"the dining room",
+  dir:"dining-room",hero:"dining-table-styled-angle",whole:"dining-set-complete",
+  set:[[1,"Eight-Seater Marble Dining Table"]],
+  intro:"A generous eight-seater centred on a richly veined marble top. Two drum pedestals in warm brown wood, collared and based in brushed copper, give the table a sculptural, hotel-dining presence.",
+  pal:[["#e4d9cc","#2a211b","Veined marble"],["#5a3424","#f3ece2","Rich brown wood"],["#b8794f","#1d150f","Brushed copper"],["#8a7563","#f3ece2","Warm taupe"]],
+  items:[
+   {tag:"Table",name:"Eight-Seater Marble Dining Table",
+    text:"A long rectangular dining table with softly rounded corners and a polished marble top in cream, taupe and deep brown veining. It stands on two wide drum pedestals finished in rich brown wood, each with a brushed copper collar beneath the top and a matching copper plinth at the floor.",
+    gal:[["dining-table-styled-front","Eight-seater marble dining table from the front"],["dining-table-styled-angle","Dining table styled in the room, seen at an angle"],["pedestal-base-detail","Drum pedestal in brown wood with brushed copper collar and plinth"],["marble-top-detail","Close-up of the veined marble top and rounded corner"]],
+    spec:[["Quantity","1"],["Seating","8 people"],["Top","Polished marble, rounded corners"],["Base","Two drum pedestals, brown wood with brushed copper"]]}
   ]}
 ];
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const src=(r,f)=>`images/${r.dir}/${f}.jpg`;
+const beds=rooms.filter(r=>r.kind!=="dining");
 const pieces=rooms.reduce((n,r)=>n+r.items.reduce((m,i)=>m+(i.n??parseInt(i.spec[0][1])),0),0);
 
 document.getElementById('navlinks').innerHTML=
@@ -289,11 +301,13 @@ document.getElementById('navlinks').innerHTML=
  .map(([h,t])=>`<a href="#${h}">${t}</a>`).join('');
 
 document.getElementById('figs').innerHTML=[
- [TOTAL,"bedrooms in the villa"],[rooms.length,`bedroom suite${rooms.length>1?'s':''} selected so far`],[pieces,"pieces selected so far"]
+ [TOTAL,"bedrooms in the villa"],[beds.length,`bedroom suite${beds.length>1?'s':''} selected so far`],[pieces,"pieces selected so far"]
 ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
 
-let cards=rooms.map(r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`);
-for(let n=rooms.length+1;n<=TOTAL;n++)cards.push(`<div class="room todo"><div><b>Bedroom ${n}</b><span>Selection to follow</span></div></div>`);
+const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`;
+let cards=beds.map(card);
+for(let n=beds.length+1;n<=TOTAL;n++)cards.push(`<div class="room todo"><div><b>Bedroom ${n}</b><span>Selection to follow</span></div></div>`);
+cards.push(...rooms.filter(r=>r.kind==="dining").map(card));
 document.getElementById('rooms').innerHTML=cards.join('');
 
 document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
@@ -317,12 +331,12 @@ ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
   </div>
 </article>`).join('')}
 <article class="whole">
-  <img src="${src(r,'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set on a white background')}">
+  <img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set on a white background')}">
   <div>
     <div class="tag">${r.label} · Complete set</div>
-    <h3>Everything you will receive for ${r.label}</h3>
+    <h3>Everything you will receive for ${r.forName||r.label}</h3>
     <ul class="pieces">${r.set.map(([q,n])=>`<li><b>${q}</b><span>${n}</span></li>`).join('')}</ul>
-    <div class="total"><b>${r.set.reduce((a,[q])=>a+q,0)}</b><span>pieces in total, delivered and installed</span></div>
+    <div class="total"><b>${r.set.reduce((a,[q])=>a+q,0)}</b><span>${r.set.reduce((a,[q])=>a+q,0)>1?'pieces':'piece'} in total, delivered and installed</span></div>
   </div>
 </article>
 </div></section>`).join('');
@@ -335,7 +349,7 @@ const steps=[
  ["Installation","Assembly, mirror mounting and final placement."]
 ];
 document.getElementById('steps').innerHTML=steps.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
-const incl=["Sourcing and ordering of every piece in each bedroom suite","Coordination of deliveries to the villa","Full assembly of beds, bedside tables, dressers and stools","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every bedroom and handover"];
+const incl=["Sourcing and ordering of every piece in each room","Coordination of deliveries to the villa","Full assembly of beds, bedside tables, dressers, stools and dining furniture","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every room and handover"];
 document.getElementById('incl').innerHTML=incl.map(t=>`<li>${t}</li>`).join('');
 }
 </script>
