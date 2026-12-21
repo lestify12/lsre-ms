@@ -69,6 +69,11 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link href="/privacy" className="hover:text-white">
+                  Privacy policy
+                </Link>
+              </li>
             </ul>
             <div className="space-y-2">
               <p>{OFFICE.address[0]}</p>

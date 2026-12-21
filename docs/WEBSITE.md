@@ -51,3 +51,10 @@ Until we have our own photos, the site uses free Unsplash photos of Dubai (Unspl
 
 Real listings always show their own photos from the CRM. The logo and favicon are in `public/site/`. Photos of our
 own office (About and Contact pages) are in `public/site/office/`.
+
+## Privacy policy
+
+`/privacy` (`src/app/site/privacy/page.tsx`, linked in the footer) is the Privacy Policy URL of the company's Meta app;
+its `#delete` section is the data deletion instructions. Meta's crawler (`facebookexternalhit`) is allowed to read that
+one page in `src/app/robots.ts`. Update the text and its "Last updated" date when what we collect or who we share it
+with changes, and when the site moves to the main domain, change the URL in the Meta app.
