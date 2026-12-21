@@ -227,26 +227,22 @@ const rooms=[
     spec:[["Quantity","1 dresser, 1 mirror"],["Drawers","6"],["Top","Marble-effect stone with gold edging"],["Body","Ivory drawers, curved dark oak ends"],["Mirror","Oval, ivory and gold frame, built-in halo light"]]}
   ]},
  {id:"bedroom-2",label:"Bedroom 2",room:"King bedroom",name:"Cream Bouclé King Suite",
-  dir:"bedroom-2",hero:"king-bed-styled-angle",
+  dir:"bedroom-2",hero:"king-bed-styled-angle",head:"bedroom-suite-complete-set",
   intro:"A soft, sculptural suite in light cream. A rounded bouclé bed with hidden lift-up storage, paired with clean cream lacquer pieces and a large round mirror, for a relaxed and airy room.",
-  pal:[["#e7e0d5","#2a211b","Cream bouclé"],["#ddd5ca","#2a211b","Cream lacquer"],["#4a4744","#f3ece2","Graphite pulls"],["#b9ada0","#1d150f","Warm taupe"]],
+  pal:[["#e7e0d5","#2a211b","Cream bouclé"],["#ddd5ca","#2a211b","Cream lacquer"],["#9a958e","#1d150f","Brushed metal pulls"],["#b9ada0","#1d150f","Warm taupe"]],
   items:[
    {tag:"Bed",name:"Bouclé King Bed with Lift-Up Storage",
-    text:"A rounded, cushioned bed upholstered in soft cream bouclé, with a padded two-panel headboard and a sculpted footboard. The mattress base lifts on hydraulic supports to reveal a large storage compartment underneath.",
-    gal:[["king-bed-styled-front","Bouclé king bed from the front with padded headboard"],["king-bed-lift-up-storage","Hydraulic base lifted to show the storage compartment"],["king-bed-styled-angle","Bouclé king bed styled in the room"],["bedroom-suite-complete-set","Bouclé king bed shown with the complete suite"]],
-    spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Light cream bouclé"],["Storage","Hydraulic lift-up base with full-size compartment"]]},
+    text:"A rounded, cushioned bed upholstered in soft cream bouclé, with a padded two-panel headboard and a sculpted three-part footboard. The mattress base lifts on hydraulic supports to reveal a large two-section storage compartment underneath.",
+    gal:[["king-bed-styled-angle","Bouclé king bed styled in the room"],["king-bed-styled-front","Bouclé king bed from the front with padded headboard"],["king-bed-lift-up-storage","Hydraulic base lifted to show the storage compartment"]],
+    spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Light cream bouclé"],["Storage","Hydraulic lift-up base, two-section compartment"]]},
    {tag:"Bedside",name:"Two-Drawer Bedside Table",
-    text:"A clean, low bedside table in cream lacquer with two full-width drawers and slim rectangular pulls. Simple lines that let the bouclé bed take centre stage.",
-    gal:[["bedside-table","Cream two-drawer bedside table beside the bed"],["bedside-table-drawers-open","Bedside table with both drawers open"]],
-    spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Cream lacquer"],["Hardware","Rectangular graphite pulls"]]},
-   {tag:"Storage",name:"Six-Drawer Dresser",
-    text:"A wide cream dresser with softly rounded corners, six drawers on smooth runners and a recessed plinth that makes it appear to float.",
-    gal:[["dresser-with-round-mirror","Six-drawer cream dresser with round mirror above"],["dresser-drawers-open","Dresser with drawers open on smooth runners"]],
-    spec:[["Quantity","1"],["Drawers","6"],["Finish","Cream lacquer, rounded corners"],["Hardware","Rectangular graphite pulls"]]},
-   {tag:"Mirror",name:"Round Wall Mirror",
-    text:"A large round mirror with a slim dark frame, mounted above the dresser to bounce daylight around the room.",
-    gal:[["dresser-with-round-mirror","Round mirror above the dresser"],["dresser-drawers-open","Round mirror seen at an angle"]],
-    spec:[["Quantity","1"],["Shape","Round"],["Frame","Slim dark metal edge"],["Placement","Wall-mounted above the dresser"]]}
+    text:"A clean, low bedside table in cream lacquer with two full-width drawers, slim rectangular metal pulls and a recessed plinth. Simple lines that let the bouclé bed take centre stage.",
+    gal:[["bedside-table","Cream two-drawer bedside table beside the bouclé bed"],["bedside-table-drawers-open","Bedside table with both drawers open"]],
+    spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Cream lacquer, recessed plinth"],["Hardware","Rectangular metal pulls"]]},
+   {tag:"Dresser and mirror",name:"Six-Drawer Dresser with Round Mirror",n:2,
+    text:"A wide cream lacquer dresser with softly rounded corners, six drawers on smooth metal runners and a recessed plinth that makes it appear to float. Above it, a large round mirror with a slim metal frame bounces daylight around the room.",
+    gal:[["dresser-with-round-mirror","Six-drawer cream dresser with round mirror above"],["dresser-drawers-open","Dresser drawers open on smooth metal runners"]],
+    spec:[["Quantity","1 dresser, 1 mirror"],["Drawers","6"],["Finish","Cream lacquer, rounded corners"],["Hardware","Brushed metal rectangular pulls"],["Mirror","Round, slim metal frame"]]}
   ]},
  {id:"bedroom-3",label:"Bedroom 3",room:"King bedroom",name:"Walnut and Linen King Suite",
   dir:"bedroom-3",hero:"king-bed-styled-angle",
@@ -300,7 +296,7 @@ document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
     <p class="lead">${r.intro}</p>
     <div class="pal">${r.pal.map(([b,c,n])=>`<div class="sw" style="background:${b};color:${c}">${n}</div>`).join('')}</div>
   </div>
-  <img src="${src(r,r.hero)}" alt="${esc(r.label+': '+r.name)}">
+  <img src="${src(r,r.head||r.hero)}" alt="${esc(r.label+': '+r.name)}"${r.head?' style="background:#fff;object-fit:contain"':''}>
 </div></section>
 <section class="band items"><div class="wrap">
 ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
