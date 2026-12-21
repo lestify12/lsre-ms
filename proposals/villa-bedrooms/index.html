@@ -150,6 +150,7 @@ footer a{color:var(--ivory)}
   section>.wrap{width:100%}
   #overview{break-before:auto}
   .rooms{grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:12px}
+  .rooms.two .room img{aspect-ratio:16/9}.rooms.two .room div{padding:6px 10px 8px}
   .room div{padding:8px 10px}.room b{font-size:15px}.room span{font-size:11.5px;line-height:1.4}
   .room.todo{padding:12px}.room.todo b{white-space:nowrap;font-size:14px}
   section.items{display:block;min-height:0;padding-block:0;break-before:page}
@@ -494,7 +495,18 @@ const rooms=[
     gal:[["wicker-table-top-detail","Clear glass top in a woven wicker rim"]],
     spec:[["Quantity","1"],["Top","Clear glass, round"],["Base","Flared woven wicker on four legs"]]}
   ]},
- {id:"curtains",kind:"villa",label:"Whole villa",room:"Window dressing",name:"Blackout Curtains",forName:"the whole villa",
+ {id:"chandeliers",kind:"villa",label:"Whole villa",cardLabel:"Lighting",room:"Statement lighting",name:"Opal Globe Chandeliers",forName:"the villa's statement lighting",
+  dir:"lighting",hero:"chandelier-styled",whole:"chandelier-styled",wholePhoto:true,
+  set:[[3,"Twelve-Light Opal Globe Chandelier"]],
+  intro:"Three sculptural chandeliers for the spaces every guest passes through: the main entrance, the staircase and the first floor. Twelve opal glass globes branch from a slim golden bronze stem in staggered tiers, filling tall spaces with a soft, even glow by day and a warm, welcoming light by night.",
+  pal:[["#c9a24a","#1d150f","Golden bronze"],["#f4efe6","#2a211b","Opal glass"],["#d9d6d1","#2a211b","Soft grey walls"]],
+  items:[
+   {tag:"Chandelier",name:"Twelve-Light Opal Globe Chandelier",n:3,
+    text:"A statement piece at 85 cm wide and 146 cm tall. Twelve opal glass globes sit on slender golden bronze arms that branch from a single vertical stem in three staggered tiers, so the light falls evenly from every angle. A long drop rod and a neat round canopy keep it clean at the ceiling, made for double-height entrances and stairwells. One at the main entrance, one over the staircase and one on the first floor.",
+    gal:[["chandelier-evening","The chandelier lit at night over the staircase","center 72%"],["opal-globe-detail","Opal glass globes on golden bronze arms"],["ceiling-canopy-detail","Round ceiling canopy and drop rod"]],
+    spec:[["Quantity","3"],["Size","85 W x 146 H cm"],["Lights","12, G9 bulbs"],["Shades","Opal glass globes"],["Finish","Golden bronze"],["Locations","Main entrance, staircase, first floor"]]}
+  ]},
+ {id:"curtains",kind:"villa",label:"Whole villa",cardLabel:"Curtains",room:"Window dressing",name:"Blackout Curtains",forName:"the whole villa",
   dir:"curtains",hero:"blackout-curtains-styled",whole:"blackout-curtains-styled",wholePhoto:true,
   set:[[15,"Blackout Curtain"]],
   intro:"The finishing layer for every room. Full-length blackout curtains in a soft light grey hang in deep, even folds from ceiling to floor, blocking out the morning sun for restful sleep and bringing warmth, privacy and quiet to the whole villa.",
@@ -520,10 +532,10 @@ document.getElementById('figs').innerHTML=[
  [rooms.filter(r=>r.kind!=="villa").length,"rooms and spaces furnished"],[pieces,"pieces in total"]
 ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
 
-const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`;
+const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.cardLabel||r.label}</b><span>${r.name}</span></div></a>`;
 let cards=[card({id:beds[0].id,dir:beds[0].dir,hero:beds[0].hero,label:"Bedrooms",name:"Coordinated bedroom sets"})];
 cards.push(...rooms.filter(r=>r.kind).map(card));
-const roomsEl=document.getElementById('rooms');roomsEl.innerHTML=cards.join('');roomsEl.style.setProperty('--n',cards.length>10?Math.ceil(cards.length/2):cards.length);
+const roomsEl=document.getElementById('rooms');roomsEl.innerHTML=cards.join('');roomsEl.style.setProperty('--n',cards.length>10?Math.ceil(cards.length/2):cards.length);roomsEl.classList.toggle('two',cards.length>10);
 
 document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
 <section class="band${ri%2?'':' dark'}" id="${r.id}"><div class="wrap rhead">
