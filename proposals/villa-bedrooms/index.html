@@ -300,9 +300,9 @@ const rooms=[
     spec:[["Quantity","8"],["Seat and front","Taupe faux leather, contrast stitching"],["Outer back","Textured cream weave"],["Legs","Tapered black metal, brushed gold tips"]]}
   ]},
  {id:"living-room",kind:"living",label:"Living room",room:"Modular lounge",name:"Ivory Modular Lounge",forName:"the living room",
-  dir:"living-room",hero:"sectional-with-ottoman-styled-room",heroes:[["sectional-with-ottoman-styled-room","Layout 1: ottoman in front as a coffee table"],["modular-sofa-styled-room","Layout 2: ottoman between modules as a side table"]],whole:["right-arm-sofa-styled-front","corner-sofa-styled-front","armless-sofa-styled-front","left-arm-sofa-styled-front","ottoman-styled-front","coffee-table-styled-front","tv-unit-styled-front"],wholePhoto:true,wide:true,
-  set:[[1,"Right-Arm Sofa Module"],[1,"Corner Sofa Module"],[1,"Armless Sofa Module"],[1,"Left-Arm Sofa Module"],[1,"Upholstered Ottoman with Wooden Tray Top"],[1,"Oval Stone Coffee Table"],[1,"Fluted TV Unit with Stone Top"]],
-  intro:"A deep, low modular sofa in a soft ivory weave, built from separate units that lock together, so the layout can follow the room. Generous cushions and dark block feet give it a relaxed, grounded look against warm timber. A matching ottoman with a wooden tray top works two ways: in front of the sofa as a coffee table, or between modules as a side table. An oval stone coffee table on fluted pedestals anchors the seating area, and a fluted TV unit with a stone top completes the room.",
+  dir:"living-room",hero:"sectional-with-ottoman-styled-room",heroes:[["sectional-with-ottoman-styled-room","Layout 1: ottoman in front as a coffee table"],["modular-sofa-styled-room","Layout 2: ottoman between modules as a side table"]],whole:["right-arm-sofa-styled-front","corner-sofa-styled-front","armless-sofa-styled-front","left-arm-sofa-styled-front","ottoman-styled-front","coffee-table-styled-front","tv-unit-styled-front","console-with-mirror-styled-front"],wholePhoto:true,wide:true,
+  set:[[1,"Right-Arm Sofa Module"],[1,"Corner Sofa Module"],[1,"Armless Sofa Module"],[1,"Left-Arm Sofa Module"],[1,"Upholstered Ottoman with Wooden Tray Top"],[1,"Oval Stone Coffee Table"],[1,"Fluted TV Unit with Stone Top"],[1,"Stone Console Table"],[1,"Round Wall Mirror"]],
+  intro:"A deep, low modular sofa in a soft ivory weave, built from separate units that lock together, so the layout can follow the room. Generous cushions and dark block feet give it a relaxed, grounded look against warm timber. A matching ottoman with a wooden tray top works two ways: in front of the sofa as a coffee table, or between modules as a side table. An oval stone coffee table on fluted pedestals anchors the seating area, while a fluted TV unit and a matching console with a round mirror complete the room.",
   pal:[["#ece5d9","#2a211b","Ivory weave"],["#f1ebe2","#2a211b","Sintered stone"],["#cdbfa9","#2a211b","Fluted beige"],["#7a4a2b","#f3ece2","Walnut tray top"],["#2b2019","#efe6d8","Espresso feet"]],
   items:[
    {tag:"Sofa module",name:"Right-Arm Sofa Module",
@@ -332,7 +332,11 @@ const rooms=[
    {tag:"TV unit",name:"Fluted TV Unit with Stone Top",
     text:"A long, low media unit with softly rounded ends, made for screens up to 80 inches. Fluted doors and drawers in warm ivory wrap around the body, framed by a brushed bronze-gold band and a matching recessed plinth. The top is a polished sintered stone slab with soft grey veining. Two side cabinets with shelves and two central drawers on smooth runners keep media and everyday items out of sight. The television shown is for styling only.",
     gal:[["tv-unit-styled-front","Fluted TV unit with stone top from the front","center 70%"],["tv-unit-styled-angle","TV unit styled in the room, seen at an angle"],["tv-unit-stone-top-detail","Rounded sintered stone top over a brushed bronze-gold band"],["tv-unit-drawers-open","Fluted drawers open on smooth runners"],["tv-unit-plinth-detail","Fluted door and brushed bronze-gold plinth"]],
-    spec:[["Quantity","1"],["Screen size","Up to 80 inches"],["Storage","2 cabinets with shelves, 2 drawers"],["Finish","Ivory fluted fronts, sintered stone top, brushed bronze-gold trim"]]}
+    spec:[["Quantity","1"],["Screen size","Up to 80 inches"],["Storage","2 cabinets with shelves, 2 drawers"],["Finish","Ivory fluted fronts, sintered stone top, brushed bronze-gold trim"]]},
+   {tag:"Console and mirror",name:"Stone Console Table with Round Mirror",n:2,
+    text:"A slim console table with a long, round-ended sintered stone top in warm ivory. It stands on two tall fluted pedestals in soft beige, each crowned with a brushed bronze-gold collar and set on a matching plinth, echoing the coffee table and TV unit. Above it hangs a large round mirror in a slim champagne-toned frame, ideal for an entrance or a feature wall.",
+    gal:[["console-with-mirror-styled-front","Stone console table with round mirror from the front","center 45%","1"],["console-with-mirror-styled-angle","Console table and mirror seen at an angle"],["console-stone-top-detail","Rounded sintered stone top over a brushed bronze-gold collar"],["console-pedestal-detail","Fluted pedestal with brushed bronze-gold collar and plinth"]],
+    spec:[["Quantity","1 console, 1 mirror"],["Top","Sintered stone, round-ended"],["Base","Two fluted pedestals, brushed bronze-gold trim"],["Mirror","Large round, slim champagne-toned frame"]]}
   ]}
 ];
 
@@ -367,7 +371,7 @@ document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
 </div></section>
 <section class="band items"><div class="wrap">
 ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
-  <div class="gal${i.gal.length==2?' two':''}" style="grid-template-columns:repeat(${Math.max(1,i.gal.length-1)},minmax(0,1fr))">${i.gal.map(([f,a,pos])=>`<img src="${src(r,f)}" alt="${esc(a)}"${pos?` style="object-position:${pos}"`:''}>`).join('')}</div>
+  <div class="gal${i.gal.length==2?' two':''}" style="grid-template-columns:repeat(${Math.max(1,i.gal.length-1)},minmax(0,1fr))">${i.gal.map(([f,a,pos,ar])=>`<img src="${src(r,f)}" alt="${esc(a)}"${pos||ar?` style="${pos?`object-position:${pos};`:''}${ar?`aspect-ratio:${ar};max-height:118mm`:''}"`:''}>`).join('')}</div>
   <div class="info">
     <div class="tag">${r.label} · ${i.tag}</div>
     <h3>${i.name}</h3>
