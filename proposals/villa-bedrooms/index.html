@@ -87,6 +87,7 @@ dt{color:var(--soft)}dd{margin:0}
 .whole{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:clamp(36px,5vw,64px);padding-top:clamp(36px,5vw,64px);border-top:1px solid var(--line)}
 .whole img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff}
 .whole.photo img{object-fit:cover;background:none}
+.whole .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whole .duo img{aspect-ratio:4/5}
 .whole.wide{grid-template-columns:1fr;align-content:center}.whole.wide img{aspect-ratio:auto}
 .whole.wide .pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
 .whole .tag{color:var(--goldi);font-size:15px;margin-bottom:10px}
@@ -298,15 +299,19 @@ const rooms=[
     spec:[["Quantity","8"],["Seat and front","Taupe faux leather, contrast stitching"],["Outer back","Textured cream weave"],["Legs","Tapered black metal, brushed gold tips"]]}
   ]},
  {id:"living-room",kind:"living",label:"Living room",room:"Modular lounge",name:"Ivory Modular Lounge",forName:"the living room",
-  dir:"living-room",hero:"modular-sofa-styled-room",whole:"right-arm-sofa-styled-front",wholePhoto:true,
-  set:[[1,"Right-Arm Sofa Module"]],
+  dir:"living-room",hero:"modular-sofa-styled-room",whole:["right-arm-sofa-styled-front","corner-sofa-styled-front"],wholePhoto:true,
+  set:[[1,"Right-Arm Sofa Module"],[1,"Corner Sofa Module"]],
   intro:"A deep, low modular sofa in a soft ivory weave, built from separate units that lock together, so the layout can follow the room. Generous cushions and dark block feet give it a relaxed, grounded look against warm timber.",
   pal:[["#ece5d9","#2a211b","Ivory weave"],["#d9cfc0","#2a211b","Warm oatmeal"],["#2b2019","#efe6d8","Espresso feet"]],
   items:[
    {tag:"Sofa module",name:"Right-Arm Sofa Module",
     text:"A deep-seated sofa unit with a single square arm on the right, a plump back cushion and a loose bolster cushion in the corner. It is upholstered in a textured ivory weave and stands on dark wooden block feet. Metal connector brackets on the open side lock it securely to the neighbouring module, and the seat cushion is held in place with a hook-and-loop strip so it never slides.",
     gal:[["right-arm-sofa-styled-angle","Right-arm sofa module styled in the room, seen at an angle"],["right-arm-sofa-styled-front","Right-arm sofa module from the front"],["seat-base-detail","Seat base with hook-and-loop strip that holds the cushion in place"],["cushion-zip-detail","Back cushion with zipped, removable cover"]],
-    spec:[["Quantity","1"],["Arm","Right side"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark wooden block feet, connector brackets"]]}
+    spec:[["Quantity","1"],["Arm","Right side"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark wooden block feet, connector brackets"]]},
+   {tag:"Sofa module",name:"Corner Sofa Module",
+    text:"The corner unit that turns the lounge into an L shape. It matches the right-arm module: a deep seat, a full back cushion and a loose bolster in the corner, all in the same textured ivory weave with zipped, removable covers. Metal connector brackets on both open sides hook it to the modules on either side, and the seat cushion is held in place with a hook-and-loop strip.",
+    gal:[["corner-sofa-styled-front","Corner sofa module styled in the room","center 22%"],["connector-bracket-detail","Metal connector brackets that join the modules"],["corner-cushion-zip-detail","Back cushion with zipped, removable cover"],["corner-seat-base-detail","Seat base with hook-and-loop strip that holds the cushion in place"]],
+    spec:[["Quantity","1"],["Position","Corner, joins two modules"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark feet, connector brackets on both sides"]]}
   ]}
 ];
 
@@ -341,7 +346,7 @@ document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
 </div></section>
 <section class="band items"><div class="wrap">
 ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
-  <div class="gal${i.gal.length==2?' two':''}" style="grid-template-columns:repeat(${Math.max(1,i.gal.length-1)},minmax(0,1fr))">${i.gal.map(([f,a])=>`<img src="${src(r,f)}" alt="${esc(a)}">`).join('')}</div>
+  <div class="gal${i.gal.length==2?' two':''}" style="grid-template-columns:repeat(${Math.max(1,i.gal.length-1)},minmax(0,1fr))">${i.gal.map(([f,a,pos])=>`<img src="${src(r,f)}" alt="${esc(a)}"${pos?` style="object-position:${pos}"`:''}>`).join('')}</div>
   <div class="info">
     <div class="tag">${r.label} · ${i.tag}</div>
     <h3>${i.name}</h3>
@@ -350,7 +355,7 @@ ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
   </div>
 </article>`).join('')}
 <article class="whole${r.wide?' wide':''}${r.wholePhoto?' photo':''}">
-  <img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set'+(r.wholePhoto?'':' on a white background'))}">
+  ${Array.isArray(r.whole)?`<div class="duo">${r.whole.map(f=>`<img src="${src(r,f)}" alt="${esc(r.label+': '+f.replace(/-/g,' '))}">`).join('')}</div>`:`<img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set'+(r.wholePhoto?'':' on a white background'))}">`}
   <div>
     <div class="tag">${r.label} · Complete set</div>
     <h3>Everything you will receive for ${r.forName||r.label}</h3>
