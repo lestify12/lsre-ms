@@ -17,6 +17,7 @@ import {
   sendChatTemplate,
   sendChatText,
   usagePeriod,
+  waTemplates,
   waUsage,
 } from "@/lib/services/social-funnel";
 import { errorCode, userByEmail } from "./helpers";
@@ -58,6 +59,7 @@ beforeAll(async () => {
           data: [
             { name: "enquiry_followup", language: "en", status: "APPROVED", components: [{ type: "BODY", text: "Hello {{1}}, this is {{2}} from Luxe Signature." }] },
             { name: "draft_one", language: "en", status: "PENDING", components: [] },
+            { name: "hello_world", language: "en_US", status: "APPROVED", components: [{ type: "BODY", text: "Welcome and congratulations!!" }] },
           ],
         });
       }
@@ -222,6 +224,8 @@ describe("social leads funnel", () => {
     // The client never wrote on WhatsApp: free text is refused, a template works.
     expect((await getChat(alex, chat.id)).windowOpen).toBe(false);
     expect(await errorCode(sendChatText(alex, chat.id, "Hi!"))).toBe("invalid_input");
+    // Only approved templates, and never Meta's locked hello_world sample.
+    expect((await waTemplates(true)).map((t) => t.name)).toEqual(["enquiry_followup"]);
     sent.length = 0;
     await sendChatTemplate(alex, chat.id, "enquiry_followup", "en", ["Dm", "Alex"]);
     expect(sent[0]).toMatchObject({

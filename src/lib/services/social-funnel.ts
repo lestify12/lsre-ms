@@ -171,7 +171,8 @@ export async function waTemplates(fresh = false): Promise<WaTemplate[]> {
     { params: { fields: "name,language,status,components", limit: "200" }, bearer: cfg.token },
   );
   const list = (res.data ?? [])
-    .filter((t) => t.status === "APPROVED")
+    // hello_world is Meta's locked sample template: it can't be deleted, so keep it out of the agents' list.
+    .filter((t) => t.status === "APPROVED" && t.name !== "hello_world")
     .map((t) => {
       const body = t.components?.find((c) => c.type === "BODY")?.text ?? "";
       const params = new Set([...body.matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1])).size;
