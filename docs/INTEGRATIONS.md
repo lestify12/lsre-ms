@@ -119,6 +119,11 @@ Set up on the same screen, **Administration → Meta & WhatsApp**:
    rule is enforced: an approved template can start a chat at any time; free text only within 24 hours of
    the client's last message. Delivery and read receipts update the messages. Sending counts as activity
    on the lead (a new lead becomes Contacted).
+5. **Usage and cost.** The same admin page has a **WhatsApp usage and cost** card for this month or last
+   (Dubai calendar months): messages received, replies and templates sent (from the CRM's own records, also
+   per agent), and what Meta reports it charged, by pricing category, read from the WhatsApp Business
+   Account's `pricing_analytics` (Graph API v23.0, kept 10 minutes). Meta's figures lag by a few hours;
+   the bill in WhatsApp Manager is final.
 
 Lead ads, DMs and the company WhatsApp number are the only real Meta connections; the rest of the
 Marketing Center (below) stays simulated.

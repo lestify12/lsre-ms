@@ -181,6 +181,117 @@ export async function waTemplates(fresh = false): Promise<WaTemplate[]> {
   return list;
 }
 
+export type WaUsageMonth = "this" | "last";
+
+export type WaUsage = {
+  from: Date;
+  /** End of the period (exclusive). */
+  to: Date;
+  /** From the CRM's own records. */
+  received: number;
+  replies: number;
+  templates: number;
+  failed: number;
+  byAgent: { userId: string; name: string; replies: number; templates: number }[];
+  /** Meta's own figures (pricing analytics); null when Meta could not be asked. */
+  meta: { currency: string | null; total: number; rows: { category: string; paid: boolean; volume: number; cost: number }[] } | null;
+  metaError: string | null;
+};
+
+const DUBAI_OFFSET_MS = 4 * 3600_000;
+
+/** The calendar month in Dubai time (UTC+4, no daylight saving): this one, or the one before. */
+export function usagePeriod(which: WaUsageMonth, now = new Date()): { from: Date; to: Date } {
+  const local = new Date(now.getTime() + DUBAI_OFFSET_MS);
+  const y = local.getUTCFullYear();
+  const m = local.getUTCMonth() - (which === "last" ? 1 : 0);
+  return { from: new Date(Date.UTC(y, m, 1) - DUBAI_OFFSET_MS), to: new Date(Date.UTC(y, m + 1, 1) - DUBAI_OFFSET_MS) };
+}
+
+type PricingPoint = { volume?: number; cost?: number; pricing_category?: string; pricing_type?: string };
+const pricingCache = new Map<string, { at: number; value: NonNullable<WaUsage["meta"]> }>();
+
+/** What Meta reports the company was charged for WhatsApp messages in the period (kept 10 minutes). */
+async function metaPricing(from: Date, to: Date): Promise<NonNullable<WaUsage["meta"]>> {
+  const cfg = await waConfig();
+  if (!cfg?.businessId) throw new MetaApiError("The WhatsApp Business Account ID is not set.");
+  const start = Math.floor(from.getTime() / 1000);
+  const end = Math.floor(Math.min(to.getTime(), Date.now()) / 1000);
+  const key = `${cfg.businessId}:${start}`;
+  const hit = pricingCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.value;
+  const res = await metaGraph<{ currency?: string; pricing_analytics?: { data?: { data_points?: PricingPoint[] }[] } }>(cfg.businessId, {
+    params: {
+      fields: `currency,pricing_analytics.start(${start}).end(${end}).granularity(DAILY).dimensions(["PRICING_CATEGORY","PRICING_TYPE"])`,
+    },
+    bearer: cfg.token,
+    version: "v23.0",
+  });
+  const sums = new Map<string, { category: string; paid: boolean; volume: number; cost: number }>();
+  for (const p of (res.pricing_analytics?.data ?? []).flatMap((d) => d.data_points ?? [])) {
+    const category = (p.pricing_category ?? "OTHER").toUpperCase();
+    const paid = (p.pricing_type ?? "REGULAR").toUpperCase() === "REGULAR";
+    const row = sums.get(`${category}:${paid}`) ?? { category, paid, volume: 0, cost: 0 };
+    row.volume += p.volume ?? 0;
+    row.cost += p.cost ?? 0;
+    sums.set(`${category}:${paid}`, row);
+  }
+  const rows = [...sums.values()].sort((a, b) => b.cost - a.cost || b.volume - a.volume);
+  const value = { currency: res.currency ?? null, total: rows.reduce((t, r) => t + r.cost, 0), rows };
+  pricingCache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+/** WhatsApp messages and their cost in a month (admins): counts from the CRM, charges from Meta. */
+export async function waUsage(user: CurrentUser, which: WaUsageMonth = "this"): Promise<WaUsage> {
+  requireAdmin(user);
+  const { from, to } = usagePeriod(which);
+  const db = getDb();
+  const counts = await db
+    .selectFrom("waMessages")
+    .select(["direction", "kind", sql<boolean>`status = 'failed'`.as("failed"), db.fn.countAll<string>().as("n")])
+    .where("createdAt", ">=", from)
+    .where("createdAt", "<", to)
+    .groupBy(["direction", "kind", sql`status = 'failed'`])
+    .execute();
+  const sum = (f: (r: (typeof counts)[number]) => boolean) => counts.filter(f).reduce((t, r) => t + Number(r.n), 0);
+  const agents = await db
+    .selectFrom("waMessages")
+    .innerJoin("users", "users.id", "waMessages.sentBy")
+    .select([
+      "users.id as userId",
+      "users.fullName as name",
+      sql<string>`count(*) filter (where wa_messages.kind = 'template')`.as("templates"),
+      sql<string>`count(*) filter (where wa_messages.kind <> 'template')`.as("replies"),
+    ])
+    .where("waMessages.direction", "=", "outbound")
+    .where("waMessages.status", "<>", "failed")
+    .where("waMessages.createdAt", ">=", from)
+    .where("waMessages.createdAt", "<", to)
+    .groupBy(["users.id", "users.fullName"])
+    .execute();
+  let meta: WaUsage["meta"] = null;
+  let metaError: string | null = null;
+  try {
+    meta = await metaPricing(from, to);
+  } catch (err) {
+    metaError = err instanceof Error ? err.message : "failed";
+  }
+  return {
+    from,
+    to,
+    received: sum((r) => r.direction === "inbound"),
+    replies: sum((r) => r.direction === "outbound" && r.kind !== "template" && !r.failed),
+    templates: sum((r) => r.direction === "outbound" && r.kind === "template" && !r.failed),
+    failed: sum((r) => r.direction === "outbound" && r.failed),
+    byAgent: agents
+      .map((a) => ({ userId: a.userId, name: a.name, replies: Number(a.replies), templates: Number(a.templates) }))
+      .sort((a, b) => b.templates - a.templates || b.replies - a.replies),
+    meta,
+    metaError,
+  };
+}
+
 /** A link that opens a WhatsApp chat with the company number, with a first message carrying the DM's ref. */
 async function waLink(ref: string, platform: string): Promise<string | null> {
   const s = await settingsRow();

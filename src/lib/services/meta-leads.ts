@@ -47,6 +47,8 @@ export type GraphInit = {
   /** Sent as an Authorization header (the WhatsApp system user token). */
   bearer?: string;
   json?: unknown;
+  /** A newer Graph API version for this call only (e.g. "v23.0" for WhatsApp pricing analytics). */
+  version?: string;
 };
 
 /** One call to Meta's Graph API. Throws MetaApiError with Meta's own message when it refuses. */
@@ -55,7 +57,8 @@ export async function metaGraph<T>(path: string, init: GraphInit = {}): Promise<
 }
 
 async function graph<T>(path: string, init: GraphInit = {}): Promise<T> {
-  const url = new URL(`${graphBase()}/${path.replace(/^\//, "")}`);
+  const base = init.version && !process.env.META_GRAPH_URL ? `https://graph.facebook.com/${init.version}` : graphBase();
+  const url = new URL(`${base}/${path.replace(/^\//, "")}`);
   for (const [k, v] of Object.entries(init.params ?? {})) url.searchParams.set(k, v);
   const token = init.token ?? init.bearer;
   if (init.token) url.searchParams.set("access_token", init.token);

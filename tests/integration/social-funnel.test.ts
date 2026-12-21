@@ -16,6 +16,8 @@ import {
   saveWhatsApp,
   sendChatTemplate,
   sendChatText,
+  usagePeriod,
+  waUsage,
 } from "@/lib/services/social-funnel";
 import { errorCode, userByEmail } from "./helpers";
 
@@ -26,6 +28,7 @@ const PHONE_ID = "1100000000001";
 const WABA = "1200000000001";
 const sent: { path: string; body: Record<string, unknown> }[] = [];
 let wamidSeq = 0;
+let pricingFields = "";
 
 let server: Server;
 beforeAll(async () => {
@@ -61,6 +64,25 @@ beforeAll(async () => {
       if (path === `/${PHONE_ID}/messages`) {
         sent.push({ path, body });
         return send({ messages: [{ id: `wamid.out${++wamidSeq}` }] });
+      }
+      if (path === `/${WABA}` && req.method === "GET") {
+        pricingFields = url.searchParams.get("fields") ?? "";
+        return send({
+          id: WABA,
+          currency: "USD",
+          pricing_analytics: {
+            data: [
+              {
+                data_points: [
+                  { start: 1, end: 2, volume: 3, cost: 0.12, pricing_category: "UTILITY", pricing_type: "REGULAR" },
+                  { start: 2, end: 3, volume: 2, cost: 0.08, pricing_category: "UTILITY", pricing_type: "REGULAR" },
+                  { start: 2, end: 3, volume: 1, cost: 0.06, pricing_category: "MARKETING", pricing_type: "REGULAR" },
+                  { start: 2, end: 3, volume: 9, cost: 0, pricing_category: "SERVICE", pricing_type: "FREE_CUSTOMER_SERVICE" },
+                ],
+              },
+            ],
+          },
+        });
       }
       if (/^\/\d+$/.test(path)) return send({ name: "Dm Person", first_name: "Dm", last_name: "Person" });
       send({ error: { message: "not found" } }, 404);
@@ -231,5 +253,31 @@ describe("social leads funnel", () => {
     const director = await userByEmail("marina.manager@lsre.example");
     const lead = (await directorQueue(director)).find((x) => x.primaryPhone === "+447700900123");
     expect(lead).toMatchObject({ source: "whatsapp", fullName: "Walk In Uk", lastPreview: "Looking for a villa" });
+  });
+
+  it("shows admins the month's WhatsApp messages and Meta's charges", async () => {
+    const admin = await userByEmail("admin@lsre.example");
+    const alex = await userByEmail("agent.alex@lsre.example");
+    expect(await errorCode(waUsage(alex))).toBe("forbidden");
+    const u = await waUsage(admin, "this");
+    expect(u.received).toBeGreaterThanOrEqual(2);
+    expect(u.templates).toBeGreaterThanOrEqual(1);
+    expect(u.replies).toBeGreaterThanOrEqual(1);
+    expect(u.byAgent.find((a) => a.userId === alex.id)).toMatchObject({ templates: 1, replies: 1 });
+    expect(pricingFields).toContain(`pricing_analytics.start(${Math.floor(u.from.getTime() / 1000)})`);
+    expect(u.metaError).toBeNull();
+    expect(u.meta?.currency).toBe("USD");
+    expect(u.meta?.total).toBeCloseTo(0.26);
+    expect(u.meta?.rows[0]).toMatchObject({ category: "UTILITY", paid: true, volume: 5 });
+    expect(u.meta?.rows.find((r) => r.category === "SERVICE")).toMatchObject({ paid: false, volume: 9, cost: 0 });
+  });
+});
+
+describe("usage period", () => {
+  it("follows the calendar month in Dubai time", () => {
+    // 31 Dec 2026, 21:00 UTC is already 1 Jan 2027 in Dubai.
+    const now = new Date("2026-12-31T21:00:00Z");
+    expect(usagePeriod("this", now)).toEqual({ from: new Date("2026-12-31T20:00:00Z"), to: new Date("2027-01-31T20:00:00Z") });
+    expect(usagePeriod("last", now)).toEqual({ from: new Date("2026-11-30T20:00:00Z"), to: new Date("2026-12-31T20:00:00Z") });
   });
 });

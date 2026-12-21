@@ -11,10 +11,11 @@ import { LEAD_TYPES } from "@/lib/services/lead-intake";
 import { can } from "@/lib/auth/permissions";
 import { listUsers } from "@/lib/services/admin";
 import { metaOverview } from "@/lib/services/meta-leads";
-import { funnelSettings, recentDms, waTemplates } from "@/lib/services/social-funnel";
+import { funnelSettings, recentDms, waTemplates, waUsage } from "@/lib/services/social-funnel";
 import { listTeams } from "@/lib/services/users";
 import { appBaseUrl } from "@/lib/tokens";
 import { CopyValue } from "./copy-value";
+import { UsageCard } from "./usage-card";
 
 const STATUS_TONE: Record<string, Tone> = { received: "blue", created: "green", duplicate: "gray", skipped: "gray", failed: "red" };
 
@@ -37,6 +38,8 @@ export default async function MetaLeadsPage({ searchParams }: { searchParams: Pr
   const directors = users.filter((u) => u.isActive && can(u, "assignLeads")).map((u) => ({ value: u.id, label: u.fullName }));
   const directorName = directors.find((d) => d.value === funnel.salesDirectorId)?.label;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const usageMonth = one(sp.usage) === "last" ? "last" : "this";
+  const usage = funnel.wa.phoneNumberId ? await waUsage(user, usageMonth) : null;
   const connected = one(sp.connected);
   const error = one(sp.error);
   const detail = one(sp.detail);
@@ -331,6 +334,8 @@ export default async function MetaLeadsPage({ searchParams }: { searchParams: Pr
             <Empty>{s.waNotSet}</Empty>
           )}
         </Card>
+
+        {usage ? <UsageCard usage={usage} month={usageMonth} locale={locale} s={s} /> : null}
 
         <Card
           title={t.recent}
