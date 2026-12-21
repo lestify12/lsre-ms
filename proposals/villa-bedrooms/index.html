@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villa furnishing proposal</title>
+<meta name="claude:search" content="A client furnishing proposal for the bedrooms of a six-bedroom villa from Luxe Signature for Property Care Co. Each bedroom has its own king suite with photos, materials, finishes and quantities, followed by scope of work, terms and a sign-off. Styled like a luxury interior design proposal or furniture schedule in espresso, ivory and brushed gold.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f7f3ee,#16110e);--ink:light-dark(#241c17,#efe7dd);--soft:light-dark(#6d6158,#b5a899);
+  --deep:#221a15;--ivory:#f3ece2;--gold:#b08d57;--goldi:light-dark(#8a6a38,#cfae78);
+  --line:light-dark(#e4dbcf,#3a2f27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16.5px/1.65 Jost,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+h1,h2,h3{font-family:Marcellus,"Times New Roman",serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:clamp(30px,4vw,46px);margin-bottom:18px}
+h3{font-size:clamp(24px,2.6vw,30px)}
+p{margin:0 0 14px;max-width:66ch}
+strong{font-weight:500}
+.band{padding-block:clamp(40px,6vw,88px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.lead{font-size:clamp(17px,1.6vw,19px);color:var(--soft)}
+.dark{background:var(--deep);color:var(--ivory)}
+.dark .lead{color:#cbbfae}
+
+/* cover */
+.cover{background:var(--deep);color:var(--ivory);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);min-height:min(92vh,860px)}
+.cover .txt{padding:clamp(28px,5vw,72px) max(5vw,16px);display:flex;flex-direction:column;justify-content:space-between;gap:40px}
+.brand{display:flex;align-items:center;gap:14px;font-size:15px}
+.mono{width:46px;height:46px;border:1px solid var(--gold);display:grid;place-items:center;font-family:Marcellus,serif;font-size:19px;color:var(--gold)}
+.cover h1{font-size:clamp(40px,5.4vw,68px);color:var(--ivory)}
+.cover .sub{color:#cbbfae;font-size:clamp(17px,1.6vw,19px);margin-top:20px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid #4a3c31;padding-top:22px;font-size:15px}
+.meta span{display:block;color:#9d8f7e;font-size:13px}
+.cover .pic{display:grid;grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:4px;overflow:hidden;min-height:0}
+@media(min-width:901px){.cover{height:min(92vh,860px)}}
+.cover .pic img{width:100%;height:100%;object-fit:cover}
+
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:28px;padding:14px max(5vw,16px);max-width:1240px;margin:auto;white-space:nowrap}
+.scroll{overflow-x:auto}.scroll a{flex:none}
+nav a{color:var(--soft);text-decoration:none;font-size:15px}
+nav a:hover,nav a:focus-visible{color:var(--goldi)}
+
+/* overview */
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0 40px}
+.figs div{background:var(--bg);padding:20px 18px}
+.figs b{display:block;font:400 clamp(32px,3.6vw,44px)/1 Marcellus,serif;color:var(--goldi);margin-bottom:8px}
+.figs span{font-size:14px;color:var(--soft)}
+.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.room{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);background:light-dark(#fffdfa,#1f1914)}
+.room img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.room div{padding:14px 16px 16px}
+.room b{display:block;font:400 21px/1.2 Marcellus,serif}
+.room span{font-size:14.5px;color:var(--soft)}
+.room.todo{display:grid;place-items:center;text-align:center;border-style:dashed;min-height:100%;padding:24px;color:var(--soft)}
+a.room:hover b,a.room:focus-visible b{color:var(--goldi)}
+
+/* bedroom header */
+.rhead{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:center}
+.rhead .num{color:var(--gold);font-size:15px;margin-bottom:10px}
+.rhead img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:26px}
+.sw{aspect-ratio:1;display:flex;align-items:flex-end;padding:10px;font-size:13px;line-height:1.3}
+
+/* items */
+.item{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);padding-block:clamp(36px,5vw,64px);border-top:1px solid var(--line)}
+.item:first-child{border-top:0;padding-top:0}
+.item.flip{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.item.flip .gal{order:2}
+.gal{display:grid;gap:10px}
+.gal img{width:100%;aspect-ratio:1;object-fit:cover;background:#fff}
+.gal img:first-child{grid-column:1/-1;aspect-ratio:4/3}
+.gal.two{grid-template-columns:repeat(2,minmax(0,1fr))!important}.gal.two img,.gal.two img:first-child{grid-column:auto;aspect-ratio:4/5}
+.info .tag{color:var(--goldi);font-size:15px;margin-bottom:10px}
+.info h3{margin-bottom:16px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 22px;margin:24px 0 0;padding-top:20px;border-top:1px solid var(--line);font-size:15.5px}
+dt{color:var(--soft)}dd{margin:0}
+
+/* scope */
+.steps{list-style:none;padding:0;margin:34px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.steps li{padding:22px 20px 0 0;border-top:2px solid var(--gold);position:relative}
+.steps li::before{content:"";position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--gold)}
+.steps b{display:block;font:400 21px/1.2 Marcellus,serif;margin-bottom:8px}
+.steps span{font-size:15px;color:#b9ab99;display:block}
+.incl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px;margin-top:40px;padding:0;list-style:none}
+.incl li{padding-left:26px;position:relative}
+.incl li::before{content:"";position:absolute;left:0;top:.7em;width:12px;height:1px;background:var(--gold)}
+
+/* terms + sign */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+.terms{padding-left:18px;margin:0;color:var(--soft)}
+.terms li{margin-bottom:10px}
+.sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:22px}
+.sign div{border-top:1px solid var(--ink);padding-top:10px;font-size:14px;color:var(--soft);min-height:110px}
+.sign b{display:block;color:var(--ink);font-weight:500;font-size:15px}
+
+footer{background:var(--deep);color:#cbbfae;font-size:15px}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:28px;align-items:start}
+footer b{display:block;color:var(--ivory);font-weight:400;font-family:Marcellus,serif;font-size:22px;margin-bottom:6px}
+footer span{display:block;color:#9d8f7e;font-size:13px}
+footer a{color:var(--ivory)}
+
+@media(max-width:900px){
+  .cover{grid-template-columns:1fr;min-height:0}.cover .pic{order:-1;grid-template-rows:none;grid-template-columns:3fr 2fr;aspect-ratio:16/9}
+  .cols,.item,.item.flip,.rhead{grid-template-columns:1fr}.item.flip .gal{order:0}
+  .rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{grid-template-columns:1fr}.steps li{border-top:0;border-left:2px solid var(--gold);padding:0 0 22px 24px}.steps li::before{left:-7px;top:4px}
+  footer .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){.meta,.figs,.rooms{grid-template-columns:1fr}.incl,.sign{grid-template-columns:1fr}footer .wrap{grid-template-columns:1fr}.pal{grid-template-columns:repeat(2,minmax(0,1fr))}.sw{aspect-ratio:2/1}}
+@page{size:A4 landscape;margin:0}
+@media print{
+  nav{display:none}
+  body{background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .band{padding-block:28px}
+  .cover{height:210mm;min-height:0;break-after:page}
+  section{break-before:page;min-height:210mm;display:flex;flex-direction:column;justify-content:center}
+  section>.wrap{width:100%}
+  #overview{break-before:auto}
+  .rooms{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .room div{padding:8px 10px}.room b{font-size:16px}.room span{font-size:12px}
+  section.items{display:block;min-height:0;padding-block:0;break-before:page}
+  .item{break-before:page;min-height:210mm;align-content:center;border-top:0;padding-block:28px}
+  .item:first-child{break-before:auto;padding-top:28px}
+  .gal.two img,.gal.two img:first-child{aspect-ratio:4/5;max-height:150mm}
+  .gal img:first-child{aspect-ratio:16/9}.gal img{aspect-ratio:4/3}
+  #terms{min-height:150mm}
+  footer{break-inside:avoid}
+  .steps,.sign,.figs{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="cover">
+  <div class="txt">
+    <div class="brand"><div class="mono">LS</div><div>Luxe Signature<br>for Property Care Co</div></div>
+    <div>
+      <h1>Villa furnishing proposal</h1>
+      <p class="sub">Coordinated king bedroom suites for a six-bedroom villa, each with its own character, all supplied, delivered and installed by one team.</p>
+    </div>
+    <div class="meta">
+      <div><span>Prepared for</span>Our valued client</div>
+      <div><span>Prepared by</span>Luxe Signature for Property Care Co</div>
+      <div><span>Date</span>21 December 2026</div>
+    </div>
+  </div>
+  <div class="pic">
+    <img src="images/bedroom-1/king-bed-styled-angle.jpg" alt="Bedroom 1: ivory and gold king suite">
+    <img src="images/bedroom-2/king-bed-styled-angle.jpg" alt="Bedroom 2: cream bouclé king suite" style="object-position:center 60%">
+  </div>
+</header>
+
+<nav aria-label="Sections"><div class="scroll" id="navlinks"></div></nav>
+
+<section class="band" id="overview"><div class="wrap">
+  <h2>Six bedrooms, each furnished as a complete suite</h2>
+  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser and a mirror — so each room feels finished and considered. Each suite has its own look, while all share the same quality and calm, neutral palette.</p>
+  <div class="figs" id="figs"></div>
+  <div class="rooms" id="rooms"></div>
+</div></section>
+
+<div id="bedrooms"></div>
+
+<section class="band dark" id="scope"><div class="wrap">
+  <h2>From approval to finished rooms</h2>
+  <p class="lead">One team manages every step for every bedroom, so you deal with a single point of contact from order to handover.</p>
+  <ol class="steps" id="steps"></ol>
+  <ul class="incl" id="incl"></ul>
+</div></section>
+
+<section class="band" id="terms"><div class="wrap cols">
+  <div>
+    <h2>Terms</h2>
+    <ol class="terms">
+      <li>Photographs are for reference. Colours, fabric textures and wood-grain or stone patterns may vary slightly from screen to delivered piece.</li>
+      <li>Exact dimensions are confirmed against each room before the order is placed.</li>
+      <li>All items are subject to availability at the time of order confirmation.</li>
+      <li>Delivery and installation dates are agreed with the client once the order is confirmed.</li>
+      <li>Mattresses, bedding, lamps, rugs, artwork and décor shown in photos are not part of the suites unless agreed separately.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>Approval</h2>
+    <p>By signing below, the client approves the furniture selection in this proposal and authorises Luxe Signature for Property Care Co to proceed with the order.</p>
+    <div class="sign">
+      <div><b>Client</b>Name, signature and date</div>
+      <div><b>Luxe Signature for Property Care Co</b>Name, signature and date</div>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <div><b>Luxe Signature for Property Care Co</b>Thank you for the opportunity to furnish your home.</div>
+  <div><span>Office</span>Golden Mile 8, Palm Jumeirah Road, Nakhlat Jumeira, Dubai</div>
+  <div><span>Phone</span><a href="tel:+97145850981">+971 4 585 0981</a></div>
+  <div><span>Email</span><a href="mailto:info@luxesignaturerealestate.com">info@luxesignaturerealestate.com</a></div>
+</div></footer>
+
+<script>
+{
+const TOTAL=6;
+const rooms=[
+ {id:"bedroom-1",label:"Bedroom 1",room:"Master bedroom",name:"Ivory and Gold King Suite",
+  dir:"bedroom-1",hero:"king-bed-styled-angle",
+  intro:"Soft ivory upholstery framed by dark oak and brushed gold. A wide wing headboard and an illuminated oval mirror give the master bedroom a calm, hotel-like presence.",
+  pal:[["#ece6dc","#2a211b","Ivory upholstery"],["#b08d57","#1d150f","Brushed gold"],["#3b2b22","#f3ece2","Dark oak"],["#e9e2d8","#2a211b","Marble-effect stone"]],
+  items:[
+   {tag:"Bed",name:"Upholstered King Bed with Wing Headboard",
+    text:"A low platform bed with a tall channel-tufted headboard, framed by wide ivory wing panels. Brushed-gold strips run between the panels and around the plinth, and dark oak columns finish each side.",
+    gal:[["king-bed-styled-front","King bed from the front with channel-tufted headboard and wing panels"],["king-bed-platform-base","Upholstered platform base with brushed-gold plinth"],["headboard-post-detail","Dark oak column with brushed-gold cap beside the headboard"],["king-bed-styled-angle","King bed styled in the room, seen at an angle"]],
+    spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Ivory, vertical channel tufting"],["Accents","Brushed-gold trim and plinth, dark oak columns"]]},
+   {tag:"Bedside",name:"Two-Drawer Bedside Table",
+    text:"A rounded bedside table that sits against the headboard wings. Two ivory drawers with brushed-gold pulls are wrapped by a dark oak side, under a light stone-effect top.",
+    gal:[["bedside-table-styled","Bedside table with lamp beside the bed"],["bedside-table-front","Bedside table from the front, set against the headboard wing"],["bedroom-suite-complete-set","Pair of bedside tables shown with the complete suite"]],
+    spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Ivory fronts, dark oak side, stone-effect top"],["Hardware","Brushed-gold oval pulls"]]},
+   {tag:"Storage",name:"Six-Drawer Dresser with Stone Top",
+    text:"A wide dresser with softly curved ends in dark oak, six deep ivory drawers and a marble-effect stone top with a fine gold edge. Generous storage that also works as a vanity.",
+    gal:[["dresser-with-oval-mirror","Six-drawer dresser with oval mirror above"],["dresser-stone-top-detail","Marble-effect stone top with gold edge"],["dresser-drawer-detail","Open drawer showing the lined interior"]],
+    spec:[["Quantity","1"],["Drawers","6"],["Top","Marble-effect stone with gold edging"],["Body","Ivory drawers, curved dark oak ends"]]},
+   {tag:"Mirror",name:"Illuminated Oval Wall Mirror",
+    text:"A large oval mirror in a slim ivory and gold frame, with built-in halo lighting that gives the room a soft evening glow. Mounted above the dresser.",
+    gal:[["dresser-mirror-illuminated","Oval mirror lit at night above the dresser"],["dresser-with-oval-mirror","Oval mirror in daylight"],["dresser-stone-top-detail","Mirror frame detail above the stone top"]],
+    spec:[["Quantity","1"],["Shape","Oval"],["Frame","Ivory and brushed gold"],["Lighting","Built-in halo light"]]}
+  ]},
+ {id:"bedroom-2",label:"Bedroom 2",room:"King bedroom",name:"Cream Bouclé King Suite",
+  dir:"bedroom-2",hero:"king-bed-styled-angle",
+  intro:"A soft, sculptural suite in light cream. A rounded bouclé bed with hidden lift-up storage, paired with clean cream lacquer pieces and a large round mirror, for a relaxed and airy room.",
+  pal:[["#e7e0d5","#2a211b","Cream bouclé"],["#ddd5ca","#2a211b","Cream lacquer"],["#4a4744","#f3ece2","Graphite pulls"],["#b9ada0","#1d150f","Warm taupe"]],
+  items:[
+   {tag:"Bed",name:"Bouclé King Bed with Lift-Up Storage",
+    text:"A rounded, cushioned bed upholstered in soft cream bouclé, with a padded two-panel headboard and a sculpted footboard. The mattress base lifts on hydraulic supports to reveal a large storage compartment underneath.",
+    gal:[["king-bed-styled-front","Bouclé king bed from the front with padded headboard"],["king-bed-lift-up-storage","Hydraulic base lifted to show the storage compartment"],["king-bed-styled-angle","Bouclé king bed styled in the room"],["bedroom-suite-complete-set","Bouclé king bed shown with the complete suite"]],
+    spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Light cream bouclé"],["Storage","Hydraulic lift-up base with full-size compartment"]]},
+   {tag:"Bedside",name:"Two-Drawer Bedside Table",
+    text:"A clean, low bedside table in cream lacquer with two full-width drawers and slim rectangular pulls. Simple lines that let the bouclé bed take centre stage.",
+    gal:[["bedside-table","Cream two-drawer bedside table beside the bed"],["bedside-table-drawers-open","Bedside table with both drawers open"]],
+    spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Cream lacquer"],["Hardware","Rectangular graphite pulls"]]},
+   {tag:"Storage",name:"Six-Drawer Dresser",
+    text:"A wide cream dresser with softly rounded corners, six drawers on smooth runners and a recessed plinth that makes it appear to float.",
+    gal:[["dresser-with-round-mirror","Six-drawer cream dresser with round mirror above"],["dresser-drawers-open","Dresser with drawers open on smooth runners"]],
+    spec:[["Quantity","1"],["Drawers","6"],["Finish","Cream lacquer, rounded corners"],["Hardware","Rectangular graphite pulls"]]},
+   {tag:"Mirror",name:"Round Wall Mirror",
+    text:"A large round mirror with a slim dark frame, mounted above the dresser to bounce daylight around the room.",
+    gal:[["dresser-with-round-mirror","Round mirror above the dresser"],["dresser-drawers-open","Round mirror seen at an angle"]],
+    spec:[["Quantity","1"],["Shape","Round"],["Frame","Slim dark metal edge"],["Placement","Wall-mounted above the dresser"]]}
+  ]}
+];
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const src=(r,f)=>`images/${r.dir}/${f}.jpg`;
+const pieces=rooms.reduce((n,r)=>n+r.items.reduce((m,i)=>m+parseInt(i.spec[0][1]),0),0);
+
+document.getElementById('navlinks').innerHTML=
+ [["overview","Overview"],...rooms.map(r=>[r.id,r.label]),["scope","Scope of work"],["terms","Terms and approval"]]
+ .map(([h,t])=>`<a href="#${h}">${t}</a>`).join('');
+
+document.getElementById('figs').innerHTML=[
+ [TOTAL,"bedrooms in the villa"],[rooms.length,`bedroom suite${rooms.length>1?'s':''} selected so far`],[pieces,"pieces selected so far"]
+].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+
+let cards=rooms.map(r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`);
+for(let n=rooms.length+1;n<=TOTAL;n++)cards.push(`<div class="room todo"><div><b>Bedroom ${n}</b><span>Selection to follow</span></div></div>`);
+document.getElementById('rooms').innerHTML=cards.join('');
+
+document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
+<section class="band${ri%2?'':' dark'}" id="${r.id}"><div class="wrap rhead">
+  <div>
+    <div class="num">${r.label} · ${r.room}</div>
+    <h2>${r.name}</h2>
+    <p class="lead">${r.intro}</p>
+    <div class="pal">${r.pal.map(([b,c,n])=>`<div class="sw" style="background:${b};color:${c}">${n}</div>`).join('')}</div>
+  </div>
+  <img src="${src(r,r.hero)}" alt="${esc(r.label+': '+r.name)}">
+</div></section>
+<section class="band items"><div class="wrap">
+${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
+  <div class="gal${i.gal.length==2?' two':''}" style="grid-template-columns:repeat(${Math.max(1,i.gal.length-1)},minmax(0,1fr))">${i.gal.map(([f,a])=>`<img src="${src(r,f)}" alt="${esc(a)}">`).join('')}</div>
+  <div class="info">
+    <div class="tag">${r.label} · ${i.tag}</div>
+    <h3>${i.name}</h3>
+    <p>${i.text}</p>
+    <dl>${i.spec.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+  </div>
+</article>`).join('')}
+</div></section>`).join('');
+
+const steps=[
+ ["Approval","You sign off the selection in this proposal."],
+ ["Site check","We confirm measurements and access for each room."],
+ ["Order","We place and track every order with the suppliers."],
+ ["Delivery","Delivered on dates agreed with you."],
+ ["Installation","Assembly, mirror mounting and final placement."]
+];
+document.getElementById('steps').innerHTML=steps.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
+const incl=["Sourcing and ordering of every piece in each bedroom suite","Coordination of deliveries to the villa","Full assembly of beds, bedside tables and dressers","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every bedroom and handover"];
+document.getElementById('incl').innerHTML=incl.map(t=>`<li>${t}</li>`).join('');
+}
+</script>
+</body>
+</html>
