@@ -83,6 +83,18 @@ a.room:hover b,a.room:focus-visible b{color:var(--goldi)}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 22px;margin:24px 0 0;padding-top:20px;border-top:1px solid var(--line);font-size:15.5px}
 dt{color:var(--soft)}dd{margin:0}
 
+/* complete set */
+.whole{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:clamp(36px,5vw,64px);padding-top:clamp(36px,5vw,64px);border-top:1px solid var(--line)}
+.whole img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff}
+.whole .tag{color:var(--goldi);font-size:15px;margin-bottom:10px}
+.whole h3{margin-bottom:18px}
+.pieces{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.pieces li{display:flex;gap:18px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
+.pieces b{font:400 24px/1 Marcellus,serif;color:var(--goldi);min-width:1.4em}
+.total{display:flex;gap:14px;align-items:baseline;margin-top:22px}
+.total b{font:400 clamp(40px,4.4vw,56px)/1 Marcellus,serif;color:var(--goldi)}
+.total span{color:var(--soft)}
+
 /* scope */
 .steps{list-style:none;padding:0;margin:34px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 .steps li{padding:22px 20px 0 0;border-top:2px solid var(--gold);position:relative}
@@ -109,7 +121,7 @@ footer a{color:var(--ivory)}
 
 @media(max-width:900px){
   .cover{grid-template-columns:1fr;min-height:0}.cover .pic{order:-1;grid-template-rows:none;grid-template-columns:3fr 2fr;aspect-ratio:16/9}
-  .cols,.item,.item.flip,.rhead{grid-template-columns:1fr}.item.flip .gal{order:0}
+  .cols,.item,.item.flip,.rhead,.whole{grid-template-columns:1fr}.item.flip .gal{order:0}
   .rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
   .steps{grid-template-columns:1fr}.steps li{border-top:0;border-left:2px solid var(--gold);padding:0 0 22px 24px}.steps li::before{left:-7px;top:4px}
   footer .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -130,6 +142,7 @@ footer a{color:var(--ivory)}
   .item{break-before:page;min-height:210mm;align-content:center;border-top:0;padding-block:28px}
   .item:first-child{break-before:auto;padding-top:28px}
   .gal.two img,.gal.two img:first-child{aspect-ratio:4/5;max-height:150mm}
+  .whole{break-before:page;min-height:210mm;margin:0;padding-block:28px;border-top:0}
   .gal img:first-child{aspect-ratio:16/9}.gal img{aspect-ratio:4/3}
   #terms{min-height:150mm}
   footer{break-inside:avoid}
@@ -210,6 +223,7 @@ const TOTAL=6;
 const rooms=[
  {id:"bedroom-1",label:"Bedroom 1",room:"Master bedroom",name:"Ivory and Gold King Suite",
   dir:"bedroom-1",hero:"king-bed-styled-angle",
+  set:[[1,"Upholstered King Bed with Wing Headboard"],[2,"Two-Drawer Bedside Table"],[1,"Six-Drawer Dresser with Stone Top"],[1,"Illuminated Oval Wall Mirror"]],
   intro:"Soft ivory upholstery framed by dark oak and brushed gold. A wide wing headboard and an illuminated oval mirror give the master bedroom a calm, hotel-like presence.",
   pal:[["#ece6dc","#2a211b","Ivory upholstery"],["#b08d57","#1d150f","Brushed gold"],["#3b2b22","#f3ece2","Dark oak"],["#e9e2d8","#2a211b","Marble-effect stone"]],
   items:[
@@ -227,7 +241,8 @@ const rooms=[
     spec:[["Quantity","1 dresser, 1 mirror"],["Drawers","6"],["Top","Marble-effect stone with gold edging"],["Body","Ivory drawers, curved dark oak ends"],["Mirror","Oval, ivory and gold frame, built-in halo light"]]}
   ]},
  {id:"bedroom-2",label:"Bedroom 2",room:"King bedroom",name:"Cream Bouclé King Suite",
-  dir:"bedroom-2",hero:"king-bed-styled-angle",head:"bedroom-suite-complete-set",
+  dir:"bedroom-2",hero:"king-bed-styled-angle",
+  set:[[1,"Bouclé King Bed with Lift-Up Storage"],[2,"Two-Drawer Bedside Table"],[1,"Six-Drawer Dresser"],[1,"Round Wall Mirror"]],
   intro:"A soft, sculptural suite in light cream. A rounded bouclé bed with hidden lift-up storage, paired with clean cream lacquer pieces and a large round mirror, for a relaxed and airy room.",
   pal:[["#e7e0d5","#2a211b","Cream bouclé"],["#ddd5ca","#2a211b","Cream lacquer"],["#9a958e","#1d150f","Brushed metal pulls"],["#b9ada0","#1d150f","Warm taupe"]],
   items:[
@@ -246,6 +261,7 @@ const rooms=[
   ]},
  {id:"bedroom-3",label:"Bedroom 3",room:"King bedroom",name:"Walnut and Linen King Suite",
   dir:"bedroom-3",hero:"king-bed-styled-angle",
+  set:[[1,"Walnut King Bed with Linen Headboard"],[2,"Bedside Table with Open Shelf"],[1,"Six-Drawer Walnut Dresser"],[1,"Walnut-Framed Rectangular Mirror"],[1,"Upholstered Cube Stool"]],
   intro:"Warm walnut paired with soft oatmeal linen. A low timber bed frame on sculpted block feet, mirror-fronted drawers and a matching upholstered stool give this room a relaxed, mid-century feel.",
   pal:[["#6e4329","#f3ece2","Walnut"],["#e6ddd0","#2a211b","Oatmeal linen"],["#c9c4bb","#2a211b","Mirrored glass"],["#3a2a20","#f3ece2","Dark bronze pulls"]],
   items:[
@@ -300,6 +316,15 @@ ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
     <dl>${i.spec.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
   </div>
 </article>`).join('')}
+<article class="whole">
+  <img src="${src(r,'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set on a white background')}">
+  <div>
+    <div class="tag">${r.label} · Complete set</div>
+    <h3>Everything you will receive for ${r.label}</h3>
+    <ul class="pieces">${r.set.map(([q,n])=>`<li><b>${q}</b><span>${n}</span></li>`).join('')}</ul>
+    <div class="total"><b>${r.set.reduce((a,[q])=>a+q,0)}</b><span>pieces in total, delivered and installed</span></div>
+  </div>
+</article>
 </div></section>`).join('');
 
 const steps=[
