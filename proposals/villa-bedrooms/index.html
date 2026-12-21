@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Villa furnishing proposal</title>
-<meta name="claude:search" content="A client furnishing proposal for the bedrooms of a six-bedroom villa from Luxe Signature for Property Care Co. Each bedroom has its own king suite with photos, materials, finishes and quantities, followed by scope of work, terms and a sign-off. Styled like a luxury interior design proposal or furniture schedule in espresso, ivory and brushed gold.">
+<meta name="claude:search" content="A client furnishing proposal for a six-bedroom villa from Luxe Signature for Property Care Co, covering the bedrooms, dining room, living areas and outdoor terraces. Each room has photos, materials, finishes and quantities, followed by scope of work, terms and a sign-off. Styled like a luxury interior design proposal or furniture schedule in espresso, ivory and brushed gold.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
@@ -163,7 +163,7 @@ footer a{color:var(--ivory)}
     <div class="brand"><div class="mono">LS</div><div>Luxe Signature<br>for Property Care Co</div></div>
     <div>
       <h1>Villa furnishing proposal</h1>
-      <p class="sub">Coordinated bedroom suites and dining for a six-bedroom villa, each room with its own character, all supplied, delivered and installed by one team.</p>
+      <p class="sub">Coordinated furniture for the whole villa, from the bedrooms and dining room to the living areas and outdoor terraces. Each room has its own character, and everything is supplied, delivered and installed by one team.</p>
     </div>
     <div class="meta">
       <div><span>Prepared for</span>Our valued client</div>
@@ -181,7 +181,7 @@ footer a{color:var(--ivory)}
 
 <section class="band" id="overview"><div class="wrap">
   <h2>Every room furnished as a complete set</h2>
-  <p class="lead">Every bedroom receives a matching set, from the bed to bedside tables, dressers and mirrors, so each room feels finished and considered. The dining room, living areas and outdoor spaces follow the same approach. Each room has its own look, while all share the same quality and calm, neutral palette.</p>
+  <p class="lead">Every space in the villa is furnished as a complete, coordinated set: the bedrooms, the dining room, the living areas and the outdoor terraces. Each piece is chosen to work with the others in its room, so every space feels finished and considered from the day you move in. Each room has its own character, while all share the same quality and a calm, natural palette.</p>
   <div class="figs" id="figs"></div>
   <div class="rooms" id="rooms"></div>
 </div></section>
@@ -421,6 +421,21 @@ const rooms=[
     text:"A low square table with a slatted wood-look top on a slim white frame. One side has a hinged, half-round drop leaf that folds down when not needed, or lifts to give a longer top. It can stand in front of the sofa as a coffee table or slide in beside it as a side table. Decor is shown for styling.",
     gal:[["coffee-table-styled-front","Outdoor coffee table with slatted top, from the front"],["table-drop-leaf-detail","Half-round drop leaf folded down"],["set-leaf-folded-angle","Table with the leaf folded, in front of the corner sofa"],["set-table-as-side-table","Table placed beside the sofa as a side table"]],
     spec:[["Quantity","1"],["Top","Slatted wood-look finish"],["Frame","White powder-coated frame"],["Feature","Half-round folding drop leaf"]]}
+  ]},
+ {id:"balcony",kind:"outdoor",label:"Balcony",room:"Outdoor seating",name:"Forest Green Balcony Set",forName:"the balcony",
+  dir:"balcony",hero:"balcony-set-styled",whole:["folding-chair-styled","side-table-styled"],wholeCols:"minmax(0,1fr) minmax(0,1fr)",wholePhoto:true,
+  set:[[2,"Padded Folding Armchair"],[1,"Glass-Top Side Table"]],
+  intro:"A compact, practical set for the balcony. Two padded armchairs in deep forest green on slim black frames sit either side of a small smoked-glass table, making a comfortable spot to enjoy the view. The chairs fold flat, so the space can be cleared whenever needed.",
+  pal:[["#2f5a34","#f3ece2","Forest green"],["#1f1f1f","#f3ece2","Matte black"],["#3c4044","#f3ece2","Smoked glass"]],
+  items:[
+   {tag:"Armchairs",name:"Padded Folding Armchair",n:2,
+    text:"A high-back armchair with a thick, button-tufted cushion in deep forest green that runs from the seat up to the top of the back. The slim black steel frame has wide, moulded armrests and folds flat for easy storage, with sturdy cross bars and capped feet that protect the floor.",
+    gal:[["folding-chair-styled","Padded folding armchair in forest green, seen at an angle"],["balcony-set-styled","Pair of folding armchairs with the side table"],["chair-armrest-detail","Moulded armrest, folding hinge and tufted cushion"]],
+    spec:[["Quantity","2"],["Cushion","Tufted, forest green, full height"],["Frame","Black steel, folds flat"],["Arms","Wide moulded armrests"]]},
+   {tag:"Side table",name:"Glass-Top Side Table",
+    text:"A small square side table with softly rounded corners. A smoked-glass top is set into a matte black steel rim, carried on four bent tubular legs. Just the right size for drinks, a book or a plant between the two chairs. Decor is shown for styling.",
+    gal:[["side-table-styled","Glass-top side table between the two chairs"],["side-table-glass-detail","Smoked-glass top in a matte black rim"],["balcony-set-styled","Side table with the pair of folding armchairs"]],
+    spec:[["Quantity","1"],["Top","Smoked glass, rounded square"],["Frame","Matte black steel"]]}
   ]}
 ];
 
@@ -434,14 +449,13 @@ document.getElementById('navlinks').innerHTML=
  .map(([h,t])=>`<a href="#${h}">${t}</a>`).join('');
 
 document.getElementById('figs').innerHTML=[
- [TOTAL,"bedrooms in the villa"],[beds.length,`bedroom suite${beds.length>1?'s':''} selected so far`],[pieces,"pieces selected so far"]
+ [rooms.length,"rooms and spaces furnished"],[pieces,"pieces in total"],[1,"team from order to installation"]
 ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
 
 const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`;
-let cards=beds.map(card);
-if(beds.length<TOTAL){const f=beds.length+1;cards.push(`<div class="room todo"><div><b>Bedroom${f<TOTAL?`s ${f}–${TOTAL}`:` ${f}`}</b><span>Selection to follow</span></div></div>`);}
+let cards=[card({id:beds[0].id,dir:beds[0].dir,hero:beds[0].hero,label:"Bedrooms",name:"Coordinated bedroom sets"})];
 cards.push(...rooms.filter(r=>r.kind).map(card));
-const roomsEl=document.getElementById('rooms');roomsEl.innerHTML=cards.join('');roomsEl.style.setProperty('--n',cards.length);
+const roomsEl=document.getElementById('rooms');roomsEl.innerHTML=cards.join('');roomsEl.style.setProperty('--n',cards.length>8?Math.ceil(cards.length/2):cards.length);
 
 document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
 <section class="band${ri%2?'':' dark'}" id="${r.id}"><div class="wrap rhead">
