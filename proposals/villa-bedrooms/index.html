@@ -66,7 +66,7 @@ a.room:hover b,a.room:focus-visible b{color:var(--goldi)}
 .rhead{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:center}
 .rhead .num{color:var(--gold);font-size:15px;margin-bottom:10px}
 .rhead img{width:100%;aspect-ratio:4/3;object-fit:cover}
-.pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:26px}
+.pal{display:grid;grid-template-columns:repeat(var(--k,4),minmax(0,1fr));gap:10px;margin-top:26px}
 .sw{aspect-ratio:1;display:flex;align-items:flex-end;padding:10px;font-size:13px;line-height:1.3}
 
 /* items */
@@ -86,6 +86,8 @@ dt{color:var(--soft)}dd{margin:0}
 /* complete set */
 .whole{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:clamp(36px,5vw,64px);padding-top:clamp(36px,5vw,64px);border-top:1px solid var(--line)}
 .whole img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff}
+.whole.wide{grid-template-columns:1fr;align-content:center}.whole.wide img{aspect-ratio:auto}
+.whole.wide .pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
 .whole .tag{color:var(--goldi);font-size:15px;margin-bottom:10px}
 .whole h3{margin-bottom:18px}
 .pieces{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
@@ -280,15 +282,19 @@ const rooms=[
     spec:[["Quantity","1 dresser, 1 mirror, 1 stool"],["Drawers","6 (top 2 with mirrored panels)"],["Finish","Walnut, slim dark bronze pulls"],["Mirror","Rectangular, slim walnut frame"],["Stool","Oatmeal linen, cross-shaped walnut base"]]}
   ]},
  {id:"dining-room",kind:"dining",label:"Dining room",room:"Eight-seater dining",name:"Marble and Copper Dining Set",forName:"the dining room",
-  dir:"dining-room",hero:"dining-table-styled-angle",whole:"dining-set-complete",
-  set:[[1,"Eight-Seater Marble Dining Table"]],
-  intro:"A generous eight-seater centred on a richly veined marble top. Two drum pedestals in warm brown wood, collared and based in brushed copper, give the table a sculptural, hotel-dining presence.",
-  pal:[["#e4d9cc","#2a211b","Veined marble"],["#5a3424","#f3ece2","Rich brown wood"],["#b8794f","#1d150f","Brushed copper"],["#8a7563","#f3ece2","Warm taupe"]],
+  dir:"dining-room",hero:"dining-table-styled-angle",whole:"dining-set-complete-with-chairs",wide:true,
+  set:[[1,"Eight-Seater Marble Dining Table"],[8,"Upholstered Dining Chair"]],
+  intro:"A generous eight-seater centred on a richly veined marble top. Two drum pedestals in warm brown wood, collared and based in brushed copper, give the table a sculptural, hotel-dining presence. Eight high-backed chairs in taupe and cream, on black legs tipped in gold, complete the set.",
+  pal:[["#e4d9cc","#2a211b","Veined marble"],["#5a3424","#f3ece2","Rich brown wood"],["#b8794f","#1d150f","Brushed copper"],["#8a7563","#f3ece2","Taupe leather"],["#1e1b19","#e9d8a6","Black and gold"]],
   items:[
    {tag:"Table",name:"Eight-Seater Marble Dining Table",
     text:"A long rectangular dining table with softly rounded corners and a polished marble top in cream, taupe and deep brown veining. It stands on two wide drum pedestals finished in rich brown wood, each with a brushed copper collar beneath the top and a matching copper plinth at the floor.",
     gal:[["dining-table-styled-front","Eight-seater marble dining table from the front"],["dining-table-styled-angle","Dining table styled in the room, seen at an angle"],["pedestal-base-detail","Drum pedestal in brown wood with brushed copper collar and plinth"],["marble-top-detail","Close-up of the veined marble top and rounded corner"]],
-    spec:[["Quantity","1"],["Seating","8 people"],["Top","Polished marble, rounded corners"],["Base","Two drum pedestals, brown wood with brushed copper"]]}
+    spec:[["Quantity","1"],["Seating","8 people"],["Top","Polished marble, rounded corners"],["Base","Two drum pedestals, brown wood with brushed copper"]]},
+   {tag:"Chairs",name:"Upholstered Dining Chair",n:8,
+    text:"A high, gently curved back that wraps into the seat for support at long dinners. The front and seat are upholstered in smooth taupe faux leather with contrast topstitching, while the outer back is finished in a textured cream weave. It stands on slim tapered black legs tipped in brushed gold.",
+    gal:[["dining-chair-styled-angle","Upholstered dining chair styled beside the table"],["dining-chair-front","Dining chair from the front on a white background"],["dining-chair-back","Dining chair from the back showing the textured cream weave"],["chair-stitching-detail","Close-up of the taupe faux leather and contrast topstitching"],["chair-leg-detail","Tapered black leg with brushed gold tip"]],
+    spec:[["Quantity","8"],["Seat and front","Taupe faux leather, contrast stitching"],["Outer back","Textured cream weave"],["Legs","Tapered black metal, brushed gold tips"]]}
   ]}
 ];
 
@@ -317,7 +323,7 @@ document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
     <div class="num">${r.label} · ${r.room}</div>
     <h2>${r.name}</h2>
     <p class="lead">${r.intro}</p>
-    <div class="pal">${r.pal.map(([b,c,n])=>`<div class="sw" style="background:${b};color:${c}">${n}</div>`).join('')}</div>
+    <div class="pal" style="--k:${r.pal.length}">${r.pal.map(([b,c,n])=>`<div class="sw" style="background:${b};color:${c}">${n}</div>`).join('')}</div>
   </div>
   <img src="${src(r,r.head||r.hero)}" alt="${esc(r.label+': '+r.name)}"${r.head?' style="background:#fff;object-fit:contain"':''}>
 </div></section>
@@ -331,7 +337,7 @@ ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
     <dl>${i.spec.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
   </div>
 </article>`).join('')}
-<article class="whole">
+<article class="whole${r.wide?' wide':''}">
   <img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set on a white background')}">
   <div>
     <div class="tag">${r.label} · Complete set</div>
