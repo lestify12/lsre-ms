@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Villa furnishing proposal</title>
-<meta name="claude:search" content="A client furnishing proposal for a six-bedroom villa from Luxe Signature for Property Care Co, covering the bedrooms, dining room, living areas and outdoor terraces. Each room has photos, materials, finishes and quantities, followed by scope of work, terms and a sign-off. Styled like a luxury interior design proposal or furniture schedule in espresso, ivory and brushed gold.">
+<meta name="claude:search" content="A client furnishing proposal for a six-bedroom villa from Luxe Signature for Property Care Co. L.L.C, covering the bedrooms, dining room, living areas and outdoor terraces. Each room has photos, materials, finishes and quantities, followed by scope of work, terms and a sign-off. Styled like a luxury interior design proposal or furniture schedule in espresso, ivory and brushed gold.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
@@ -38,7 +38,7 @@ strong{font-weight:500}
 .cover .sub{color:#cbbfae;font-size:clamp(17px,1.6vw,19px);margin-top:20px}
 .meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;border-top:1px solid #4a3c31;padding-top:22px;font-size:15px}
 .meta span{display:block;color:#9d8f7e;font-size:13px}
-.cover .pic{display:grid;grid-template-rows:minmax(0,3fr) minmax(0,2fr);gap:4px;overflow:hidden;min-height:0}
+.cover .pic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:4px;overflow:hidden;min-height:0}
 @media(min-width:901px){.cover{height:min(92vh,860px)}}
 .cover .pic img{width:100%;height:100%;object-fit:cover}
 
@@ -125,7 +125,7 @@ footer span{display:block;color:#9d8f7e;font-size:13px}
 footer a{color:var(--ivory)}
 
 @media(max-width:900px){
-  .cover{grid-template-columns:1fr;min-height:0}.cover .pic{order:-1;grid-template-rows:none;grid-template-columns:3fr 2fr;aspect-ratio:16/9}
+  .cover{grid-template-columns:1fr;min-height:0}.cover .pic{order:-1;aspect-ratio:4/3}
   .cols,.item,.item.flip,.rhead,.whole{grid-template-columns:1fr}.item.flip .gal{order:0}
   .rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
   .steps{grid-template-columns:1fr}.steps li{border-top:0;border-left:2px solid var(--gold);padding:0 0 22px 24px}.steps li::before{left:-7px;top:4px}
@@ -160,28 +160,30 @@ footer a{color:var(--ivory)}
 
 <header class="cover">
   <div class="txt">
-    <div class="brand"><div class="mono">LS</div><div>Luxe Signature<br>for Property Care Co</div></div>
+    <div class="brand"><div class="mono">LS</div><div>Luxe Signature<br>for Property Care Co. L.L.C</div></div>
     <div>
       <h1>Villa furnishing proposal</h1>
-      <p class="sub">Coordinated furniture for the whole villa, from the bedrooms and dining room to the living areas and outdoor terraces. Each room has its own character, and everything is supplied, delivered and installed by one team.</p>
+      <p class="sub">Every room of the villa, furnished as one considered whole. Bedrooms, dining, living and outdoor spaces, each with a character of its own, sourced, delivered and installed by a single team.</p>
     </div>
     <div class="meta">
       <div><span>Prepared for</span>Our valued client</div>
-      <div><span>Prepared by</span>Luxe Signature for Property Care Co</div>
+      <div><span>Prepared by</span>Luxe Signature for Property Care Co. L.L.C</div>
       <div><span>Date</span>21 December 2026</div>
     </div>
   </div>
   <div class="pic">
-    <img src="images/bedroom-1/king-bed-styled-angle.jpg" alt="Bedroom 1: ivory and gold king suite">
-    <img src="images/bedroom-2/king-bed-styled-angle.jpg" alt="Bedroom 2: cream bouclé king suite" style="object-position:center 60%">
+    <img src="images/bedroom-1/king-bed-styled-angle.jpg" alt="Bedroom with ivory and gold king suite">
+    <img src="images/living-room/sectional-with-ottoman-styled-room.jpg" alt="Living room with ivory modular lounge">
+    <img src="images/dining-room/dining-table-styled-angle.jpg" alt="Dining room with marble table">
+    <img src="images/pool-terrace/outdoor-set-styled-front.jpg" alt="Pool terrace with natural rattan seating">
   </div>
 </header>
 
 <nav aria-label="Sections"><div class="scroll" id="navlinks"></div></nav>
 
 <section class="band" id="overview"><div class="wrap">
-  <h2>Every room furnished as a complete set</h2>
-  <p class="lead">Every space in the villa is furnished as a complete, coordinated set: the bedrooms, the dining room, the living areas and the outdoor terraces. Each piece is chosen to work with the others in its room, so every space feels finished and considered from the day you move in. Each room has its own character, while all share the same quality and a calm, natural palette.</p>
+  <h2>A villa furnished room by room, ready to live in</h2>
+  <p class="lead">From the master suite to the poolside, every space arrives complete and ready to enjoy. Each piece has been selected to sit beautifully with the others in its room, in materials chosen for comfort, durability and a warm, natural palette that runs through the whole home. Every room has its own personality, and every room meets the same standard.</p>
   <div class="figs" id="figs"></div>
   <div class="rooms" id="rooms"></div>
 </div></section>
@@ -189,8 +191,8 @@ footer a{color:var(--ivory)}
 <div id="bedrooms"></div>
 
 <section class="band dark" id="scope"><div class="wrap">
-  <h2>From approval to finished rooms</h2>
-  <p class="lead">One team manages every step for every room, so you deal with a single point of contact from order to handover.</p>
+  <h2>From signature to finished home</h2>
+  <p class="lead">One team takes ownership from the day you approve to the day the last room is handed over. A single point of contact, and every step accounted for.</p>
   <ol class="steps" id="steps"></ol>
   <ul class="incl" id="incl"></ul>
 </div></section>
@@ -208,19 +210,19 @@ footer a{color:var(--ivory)}
   </div>
   <div>
     <h2>Approval</h2>
-    <p>By signing below, the client approves the furniture selection in this proposal and authorises Luxe Signature for Property Care Co to proceed with the order.</p>
+    <p>By signing below, the client approves the furniture selection in this proposal and authorises Luxe Signature for Property Care Co. L.L.C to proceed with the order.</p>
     <div class="sign">
       <div><b>Client</b>Name, signature and date</div>
-      <div><b>Luxe Signature for Property Care Co</b>Name, signature and date</div>
+      <div><b>Luxe Signature for Property Care Co. L.L.C</b>Name, signature and date</div>
     </div>
   </div>
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <div><b>Luxe Signature for Property Care Co</b>Thank you for the opportunity to furnish your home.</div>
+  <div><b>Luxe Signature for Property Care Co. L.L.C</b>Thank you for trusting us with your home.</div>
   <div><span>Office</span>Golden Mile 8, Palm Jumeirah Road, Nakhlat Jumeira, Dubai</div>
   <div><span>Phone</span><a href="tel:+97145850981">+971 4 585 0981</a></div>
-  <div><span>Email</span><a href="mailto:info@luxesignaturerealestate.com">info@luxesignaturerealestate.com</a></div>
+  <div><span>Email</span><a href="mailto:operations@forpropertycareco.ae">operations@forpropertycareco.ae</a></div>
 </div></footer>
 
 <script>
@@ -230,223 +232,223 @@ const rooms=[
  {id:"bedroom-1",label:"Bedroom 1",room:"Master bedroom",name:"Ivory and Gold King Suite",
   dir:"bedroom-1",hero:"king-bed-styled-angle",
   set:[[1,"Upholstered King Bed with Wing Headboard"],[2,"Two-Drawer Bedside Table"],[1,"Six-Drawer Dresser with Stone Top"],[1,"Illuminated Oval Wall Mirror"]],
-  intro:"Soft ivory upholstery framed by dark oak and brushed gold. A wide wing headboard and an illuminated oval mirror give the master bedroom a calm, hotel-like presence.",
+  intro:"The master suite, finished to the standard of a five-star hotel. Ivory upholstery, dark oak and brushed gold set the tone, with a statement wing headboard and a softly lit oval mirror that turns every evening into an occasion.",
   pal:[["#ece6dc","#2a211b","Ivory upholstery"],["#b08d57","#1d150f","Brushed gold"],["#3b2b22","#f3ece2","Dark oak"],["#e9e2d8","#2a211b","Marble-effect stone"]],
   items:[
    {tag:"Bed",name:"Upholstered King Bed with Wing Headboard",
-    text:"A low platform bed with a tall channel-tufted headboard, framed by wide ivory wing panels. Brushed-gold columns stand between the panels over dark oak bases, and a brushed-gold plinth runs around the foot of the bed.",
-    gal:[["king-bed-styled-front","King bed from the front with channel-tufted headboard and wing panels"],["king-bed-styled-angle","King bed styled in the room, seen at an angle"]],
+    text:"The centrepiece of the master suite. A tall channel-tufted headboard rises between wide ivory wings, divided by brushed-gold columns on dark oak bases. A brushed-gold plinth traces the foot of the bed, so the whole frame catches the light.",
+    gal:[["king-bed-styled-front","King bed from the front with channel-tufted headboard and wing panels"]],
     spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Ivory, vertical channel tufting"],["Accents","Brushed-gold columns and plinth, dark oak bases"]]},
    {tag:"Bedside",name:"Two-Drawer Bedside Table",
-    text:"A rounded bedside table that sits against the headboard wings. Two ivory drawers with brushed-gold pulls are wrapped by dark oak sides, under a white marble-effect top with a fine gold edge.",
+    text:"Shaped to sit neatly against the headboard wings. Rounded dark oak sides wrap two ivory drawers with brushed-gold pulls, finished with a marble-effect top and a fine gold edge.",
     gal:[["bedside-table","Bedside table with marble-effect top, ivory drawers and dark oak sides beside the bed"]],
     spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Ivory fronts, dark oak sides, marble-effect top"],["Hardware","Brushed-gold oval pulls"]]},
    {tag:"Dresser and mirror",name:"Six-Drawer Dresser with Illuminated Oval Mirror",n:2,
-    text:"A wide dresser with softly curved dark oak ends, six ivory drawers with brushed-gold pulls and a marble-effect stone top with a fine gold edge. Above it, a large oval mirror in an ivory and brushed-gold frame has built-in halo lighting for a soft evening glow.",
+    text:"A dressing area worthy of the suite. Six ivory drawers with brushed-gold pulls sit between softly curved dark oak ends under a marble-effect top. Above, a large oval mirror in ivory and brushed gold glows with built-in halo lighting, perfect for getting ready in the evening.",
     gal:[["dresser-with-oval-mirror","Six-drawer dresser with oval mirror above, in daylight"],["dresser-mirror-illuminated","Oval mirror lit at night above the dresser"],["dresser-stone-top-detail","Marble-effect stone top with gold edge and brushed-gold pulls"]],
     spec:[["Quantity","1 dresser, 1 mirror"],["Drawers","6"],["Top","Marble-effect stone with gold edging"],["Body","Ivory drawers, curved dark oak ends"],["Mirror","Oval, ivory and gold frame, built-in halo light"]]}
   ]},
  {id:"bedroom-2",label:"Bedroom 2",room:"King bedroom",name:"Cream Bouclé King Suite",
   dir:"bedroom-2",hero:"king-bed-styled-angle",
   set:[[1,"Bouclé King Bed with Lift-Up Storage"],[2,"Two-Drawer Bedside Table"],[1,"Six-Drawer Dresser"],[1,"Round Wall Mirror"]],
-  intro:"A soft, sculptural suite in light cream. A rounded bouclé bed with hidden lift-up storage, paired with clean cream lacquer pieces and a large round mirror, for a relaxed and airy room.",
+  intro:"Soft, sculptural and full of light. A rounded cream bouclé bed with hidden storage sets a relaxed tone, while clean cream lacquer pieces and a large round mirror keep the room calm, open and effortlessly elegant.",
   pal:[["#e7e0d5","#2a211b","Cream bouclé"],["#ddd5ca","#2a211b","Cream lacquer"],["#9a958e","#1d150f","Brushed metal pulls"],["#b9ada0","#1d150f","Warm taupe"]],
   items:[
    {tag:"Bed",name:"Bouclé King Bed with Lift-Up Storage",
-    text:"A rounded, cushioned bed upholstered in soft cream bouclé, with a padded two-panel headboard and a sculpted three-part footboard. The mattress base lifts on hydraulic supports to reveal a large two-section storage compartment underneath.",
-    gal:[["king-bed-styled-angle","Bouclé king bed styled in the room"],["king-bed-styled-front","Bouclé king bed from the front with padded headboard"],["king-bed-lift-up-storage","Hydraulic base lifted to show the storage compartment"]],
+    text:"Rounded, cushioned and inviting. The frame is wrapped in cream bouclé, with a padded two-panel headboard and a sculpted three-part footboard. Lift the base on its hydraulic supports and a generous two-section storage compartment appears beneath.",
+    gal:[["king-bed-styled-front","Bouclé king bed from the front with padded headboard"],["king-bed-lift-up-storage","Hydraulic base lifted to show the storage compartment"]],
     spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Light cream bouclé"],["Storage","Hydraulic lift-up base, two-section compartment"]]},
    {tag:"Bedside",name:"Two-Drawer Bedside Table",
-    text:"A clean, low bedside table in cream lacquer with two full-width drawers, slim rectangular metal pulls and a recessed plinth. Simple lines that let the bouclé bed take centre stage.",
+    text:"Clean, low and quietly elegant. Two full-width drawers in cream lacquer with slim metal pulls sit on a recessed plinth, leaving the bouclé bed to take the spotlight.",
     gal:[["bedside-table","Cream two-drawer bedside table beside the bouclé bed"],["bedside-table-drawers-open","Bedside table with both drawers open"]],
     spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Cream lacquer, recessed plinth"],["Hardware","Rectangular metal pulls"]]},
    {tag:"Dresser and mirror",name:"Six-Drawer Dresser with Round Mirror",n:2,
-    text:"A wide cream lacquer dresser with softly rounded corners, six drawers on smooth metal runners and a recessed plinth that makes it appear to float. Above it, a large round mirror with a slim metal frame bounces daylight around the room.",
+    text:"Six smooth-running drawers in cream lacquer, with softly rounded corners and a recessed plinth that lets the dresser appear to float. Above it, a large round mirror in a slim metal frame carries daylight deep into the room.",
     gal:[["dresser-with-round-mirror","Six-drawer cream dresser with round mirror above"],["dresser-drawers-open","Dresser drawers open on smooth metal runners"]],
     spec:[["Quantity","1 dresser, 1 mirror"],["Drawers","6"],["Finish","Cream lacquer, rounded corners"],["Hardware","Brushed metal rectangular pulls"],["Mirror","Round, slim metal frame"]]}
   ]},
  {id:"bedroom-3",label:"Bedroom 3",room:"King bedroom",name:"Walnut and Linen King Suite",
   dir:"bedroom-3",hero:"king-bed-styled-angle",
   set:[[1,"Walnut King Bed with Linen Headboard"],[2,"Bedside Table with Open Shelf"],[1,"Six-Drawer Walnut Dresser"],[1,"Walnut-Framed Rectangular Mirror"],[1,"Upholstered Cube Stool"]],
-  intro:"Warm walnut paired with soft oatmeal linen. A low timber bed frame on sculpted block feet, mirror-fronted drawers and a matching upholstered stool give this room a relaxed, mid-century feel.",
+  intro:"Warm walnut meets soft oatmeal linen in a suite with a confident mid-century spirit. A low timber bed on sculpted block feet, mirror-fronted drawers and an upholstered stool give the room depth, texture and real character.",
   pal:[["#6e4329","#f3ece2","Walnut"],["#e6ddd0","#2a211b","Oatmeal linen"],["#c9c4bb","#2a211b","Mirrored glass"],["#3a2a20","#f3ece2","Dark bronze pulls"]],
   items:[
    {tag:"Bed",name:"Walnut King Bed with Linen Headboard",
-    text:"A low walnut platform bed resting on sculpted block feet, with a channel-stitched headboard in oatmeal linen set into a slim walnut frame. Solid, grounded and calm.",
-    gal:[["king-bed-styled-front","Walnut king bed from the front with linen headboard"],["king-bed-styled-angle","Walnut king bed styled in the room"],["headboard-detail","Channel-stitched linen headboard set in a walnut frame"]],
+    text:"Low, solid and grounded. A walnut platform frame rests on sculpted block feet, with a channel-stitched oatmeal linen headboard set into a slim walnut surround. Understated, and built to last.",
+    gal:[["king-bed-styled-front","Walnut king bed from the front with linen headboard"],["headboard-detail","Channel-stitched linen headboard set in a walnut frame"]],
     spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Frame","Walnut finish on block feet"],["Headboard","Oatmeal linen, vertical channel stitching"]]},
    {tag:"Bedside",name:"Bedside Table with Open Shelf",
-    text:"A walnut bedside table with an open shelf above a single drawer. The drawer front has a mirrored glass panel framed in walnut and a slim bronze pull, and the table stands on the same block feet as the bed.",
+    text:"An open shelf above a single drawer, faced in mirrored glass framed in walnut with a slim bronze pull. It stands on the same block feet as the bed, so the set reads as one.",
     gal:[["bedside-table","Walnut bedside table with open shelf and mirror-fronted drawer"],["bedside-table-drawer-open","Bedside table with the drawer open on metal runners"]],
     spec:[["Quantity","2 (one each side)"],["Storage","1 open shelf, 1 drawer"],["Finish","Walnut, mirrored drawer panel"],["Hardware","Slim dark bronze pull"]]},
    {tag:"Dresser, mirror and stool",name:"Six-Drawer Walnut Dresser with Mirror and Stool",n:3,
-    text:"A six-drawer walnut dresser on block feet. The top two drawers have mirrored glass panels and the lower four are full walnut fronts with slim bronze pulls. Above it sits a large rectangular mirror in a slim walnut frame, and a cube stool upholstered in channel-stitched oatmeal linen on a cross-shaped walnut base completes the dressing area.",
+    text:"A complete dressing area. Six walnut drawers on block feet, the top two faced in mirrored glass and the rest finished with slim bronze pulls. A large walnut-framed mirror hangs above, and a cube stool in channel-stitched oatmeal linen on a cross-shaped walnut base completes the look.",
     gal:[["dresser-with-mirror","Six-drawer walnut dresser with rectangular mirror above"],["dresser-drawers-open","Mirror-fronted top drawers open on metal runners"],["upholstered-stool","Linen cube stool on a cross-shaped walnut base"]],
     spec:[["Quantity","1 dresser, 1 mirror, 1 stool"],["Drawers","6 (top 2 with mirrored panels)"],["Finish","Walnut, slim dark bronze pulls"],["Mirror","Rectangular, slim walnut frame"],["Stool","Oatmeal linen, cross-shaped walnut base"]]}
   ]},
  {id:"bedroom-4",label:"Bedroom 4",room:"Kids bedroom",name:"Natural Wood Kids Room",
   dir:"bedroom-4",hero:"single-bed-styled-front",
   set:[[1,"Single Bed with Bookcase Headboard"],[1,"Bedside Table with Shelves and Drawer"],[1,"Gold Leaner Floor Mirror"]],whole:[["bedroom-set-with-bedside","contain"],"floor-mirror-styled"],wholeCols:"minmax(0,2fr) minmax(0,1fr)",
-  intro:"A warm, practical room for a child. A single bed in a natural wood-grain finish with a built-in bookcase headboard and a matching bedside table keep books, a lamp and favourite things within reach, in a simple, sturdy design that grows with them. A tall gold-framed leaner mirror adds a touch of polish.",
+  intro:"A warm, practical room designed to grow with a child. A natural wood-grain single bed with a built-in bookcase headboard and a matching bedside table keep books, a lamp and favourite things within easy reach. A tall gold-framed leaner mirror adds a grown-up finishing touch.",
   pal:[["#c99a62","#1d150f","Natural wood grain"],["#efe8dc","#2a211b","Soft linen"],["#8f9aa8","#1d150f","Calm grey-blue"]],
   items:[
    {tag:"Bed",name:"Single Bed with Bookcase Headboard",
-    text:"A 90 by 200 cm single bed in a warm natural wood-grain finish. The tall headboard has two open shelves under a moulded top ledge, ideal for books, a clock or a night light. The footboard has softly rounded top corners, and a full panel base supports the mattress evenly.",
-    gal:[["single-bed-styled-angle","Single bed with bookcase headboard styled in a kids bedroom"],["single-bed-styled-front","Single bed from the front"],["headboard-shelves-detail","Two open shelves under the moulded headboard ledge"],["footboard-detail","Footboard with softly rounded corner"],["bed-base-detail","Full panel base that supports the mattress"]],
+    text:"A 90 by 200 cm single bed in a warm natural wood-grain finish. The tall headboard doubles as a bookcase, with two open shelves under a moulded ledge for stories, a clock or a night light. Softly rounded footboard corners and a full panel base make it gentle and sturdy.",
+    gal:[["single-bed-styled-angle","Single bed with bookcase headboard styled in a kids bedroom"],["headboard-shelves-detail","Two open shelves under the moulded headboard ledge"],["footboard-detail","Footboard with softly rounded corner"],["bed-base-detail","Full panel base that supports the mattress"]],
     spec:[["Quantity","1"],["Size","Single, 90 x 200 cm"],["Headboard","Bookcase, 2 open shelves"],["Finish","Natural wood grain"]]},
    {tag:"Bedside table",name:"Bedside Table with Shelves and Drawer",
-    text:"A matching bedside table in the same natural wood-grain finish, with a moulded top edge that echoes the headboard. Two open shelves hold books and a lamp, and a deep drawer on smooth metal runners with a black bar handle keeps small things tidy.",
+    text:"Made to match. The same natural wood-grain finish and moulded top edge as the headboard, with two open shelves for books and a lamp, and a deep drawer on smooth metal runners with a black bar handle.",
     gal:[["bedside-table-styled","Bedside table with shelves and drawer, styled beside the bed","center 60%","1"],["bedside-table-drawer-open","Drawer open on smooth metal runners"],["bedside-table-top-detail","Wood-grain top with moulded edge"]],
     spec:[["Quantity","1"],["Storage","2 open shelves, 1 drawer"],["Handle","Black metal bar"],["Finish","Natural wood grain"]]},
    {tag:"Mirror",name:"Gold Leaner Floor Mirror",
-    text:"A large 200 by 100 cm mirror built from three layered panels: two tall rectangles with softly rounded corners and a long oval at the centre, each edged in a slim brushed-gold frame. It can lean against the wall as a full-length dressing mirror, or be hung upright or sideways with the hooks on the back.",
+    text:"A statement piece at 200 by 100 cm. Three layered panels, two tall rounded rectangles and a long oval at the centre, each edged in slim brushed gold. Lean it against the wall as a full-length mirror, or hang it upright or sideways using the hooks on the back.",
     gal:[["floor-mirror-styled","Gold leaner floor mirror resting against the wall","center 50%","1"],["floor-mirror-hung-landscape","The same mirror hung sideways above a cabinet"],["floor-mirror-frame-detail","Slim brushed-gold frames on the layered panels"],["floor-mirror-back-hooks","Hanging hooks on the back of the frame"]],
     spec:[["Quantity","1"],["Size","200 x 100 cm"],["Frame","Slim brushed gold"],["Use","Lean on the floor or hang upright or sideways"]]}
   ]},
  {id:"dining-room",kind:"dining",label:"Dining room",room:"Eight-seater dining",name:"Marble and Copper Dining Set",forName:"the dining room",
   dir:"dining-room",hero:"dining-table-styled-angle",whole:"dining-set-complete-with-chairs",wide:true,
   set:[[1,"Eight-Seater Marble Dining Table"],[8,"Upholstered Dining Chair"]],
-  intro:"A generous eight-seater centred on a richly veined marble top. Two drum pedestals in warm brown wood, collared and based in brushed copper, give the table a sculptural, hotel-dining presence. Eight high-backed chairs in taupe and cream, on black legs tipped in gold, complete the set.",
+  intro:"A dining room made for long dinners and full tables. A richly veined marble top rests on two sculptural drum pedestals in warm wood and brushed copper, surrounded by eight high-backed chairs in taupe and cream on gold-tipped legs. Seating for eight, with the presence of a fine hotel dining room.",
   pal:[["#e4d9cc","#2a211b","Veined marble"],["#5a3424","#f3ece2","Rich brown wood"],["#b8794f","#1d150f","Brushed copper"],["#8a7563","#f3ece2","Taupe leather"],["#1e1b19","#e9d8a6","Black and gold"]],
   items:[
    {tag:"Table",name:"Eight-Seater Marble Dining Table",
-    text:"A long rectangular dining table with softly rounded corners and a polished marble top in cream, taupe and deep brown veining. It stands on two wide drum pedestals finished in rich brown wood, each with a brushed copper collar beneath the top and a matching copper plinth at the floor.",
-    gal:[["dining-table-styled-front","Eight-seater marble dining table from the front"],["dining-table-styled-angle","Dining table styled in the room, seen at an angle"],["pedestal-base-detail","Drum pedestal in brown wood with brushed copper collar and plinth"],["marble-top-detail","Close-up of the veined marble top and rounded corner"]],
+    text:"A true centrepiece. A long table with softly rounded corners and a polished marble top, veined in cream, taupe and deep brown. Two wide drum pedestals in rich brown wood carry it, each with a brushed copper collar below the top and a matching copper plinth at the floor.",
+    gal:[["dining-table-styled-front","Eight-seater marble dining table from the front"],["pedestal-base-detail","Drum pedestal in brown wood with brushed copper collar and plinth"],["marble-top-detail","Close-up of the veined marble top and rounded corner"]],
     spec:[["Quantity","1"],["Seating","8 people"],["Top","Polished marble, rounded corners"],["Base","Two drum pedestals, brown wood with brushed copper"]]},
    {tag:"Chairs",name:"Upholstered Dining Chair",n:8,
-    text:"A high, gently curved back that wraps into the seat for support at long dinners. The front and seat are upholstered in smooth taupe faux leather with contrast topstitching, while the outer back is finished in a textured cream weave. It stands on slim tapered black legs tipped in brushed gold.",
+    text:"Built for long evenings at the table. A high, gently curved back wraps into the seat for proper support. The front is upholstered in smooth taupe faux leather with contrast topstitching, the outer back in a textured cream weave, all on slim tapered black legs tipped in brushed gold.",
     gal:[["dining-chair-styled-angle","Upholstered dining chair styled beside the table"],["dining-chair-styled-front","Dining chair from the front, styled beside the table"],["dining-chair-styled-back","Dining chair from the back showing the textured cream weave"],["chair-stitching-detail","Close-up of the taupe faux leather and contrast topstitching"],["chair-leg-detail","Tapered black leg with brushed gold tip"]],
     spec:[["Quantity","8"],["Seat and front","Taupe faux leather, contrast stitching"],["Outer back","Textured cream weave"],["Legs","Tapered black metal, brushed gold tips"]]}
   ]},
  {id:"living-room",kind:"living",label:"Living room",room:"Modular lounge",name:"Ivory Modular Lounge",forName:"the living room",
   dir:"living-room",hero:"sectional-with-ottoman-styled-room",heroes:[["sectional-with-ottoman-styled-room","Layout 1: ottoman in front as a coffee table"],["modular-sofa-styled-room","Layout 2: ottoman between modules as a side table"]],whole:["right-arm-sofa-styled-front","corner-sofa-styled-front","armless-sofa-styled-front","left-arm-sofa-styled-front","ottoman-styled-front","coffee-table-styled-front","tv-unit-styled-front","console-with-mirror-styled-front"],wholePhoto:true,wide:true,
   set:[[1,"Right-Arm Sofa Module"],[1,"Corner Sofa Module"],[1,"Armless Sofa Module"],[1,"Left-Arm Sofa Module"],[1,"Upholstered Ottoman with Wooden Tray Top"],[1,"Oval Stone Coffee Table"],[1,"Fluted TV Unit with Stone Top"],[1,"Stone Console Table"],[1,"Round Wall Mirror"]],
-  intro:"A deep, low modular sofa in a soft ivory weave, built from separate units that lock together, so the layout can follow the room. Generous cushions and dark block feet give it a relaxed, grounded look against warm timber. A matching ottoman with a wooden tray top works two ways: in front of the sofa as a coffee table, or between modules as a side table. An oval stone coffee table on fluted pedestals anchors the seating area, while a fluted TV unit and a matching console with a round mirror complete the room.",
+  intro:"The heart of the villa. A deep, low modular sofa in soft ivory weave, built from units that lock together so the layout follows the room. A matching ottoman serves as a coffee table or a side table, an oval stone coffee table on fluted pedestals anchors the seating, and a fluted TV unit and matching consoles with round mirrors carry the same warm stone and bronze details across the space.",
   pal:[["#ece5d9","#2a211b","Ivory weave"],["#f1ebe2","#2a211b","Sintered stone"],["#cdbfa9","#2a211b","Fluted beige"],["#7a4a2b","#f3ece2","Walnut tray top"],["#2b2019","#efe6d8","Espresso feet"]],
   items:[
    {tag:"Sofa module",name:"Right-Arm Sofa Module",
-    text:"A deep-seated sofa unit with a single square arm on the right, a plump back cushion and a loose bolster cushion in the corner. It is upholstered in a textured ivory weave and stands on dark wooden block feet. Metal connector brackets on the open side lock it securely to the neighbouring module, and the seat cushion is held in place with a hook-and-loop strip so it never slides.",
+    text:"Closes the lounge on the right with a single square arm. A deep seat, plump back cushion and loose corner bolster in textured ivory weave, on dark wooden block feet. Metal brackets lock it firmly to the next module, and a hook-and-loop strip keeps the seat cushion exactly in place.",
     gal:[["right-arm-sofa-styled-angle","Right-arm sofa module styled in the room, seen at an angle"],["right-arm-sofa-styled-front","Right-arm sofa module from the front"],["seat-base-detail","Seat base with hook-and-loop strip that holds the cushion in place"],["cushion-zip-detail","Back cushion with zipped, removable cover"]],
     spec:[["Quantity","1"],["Arm","Right side"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark wooden block feet, connector brackets"]]},
    {tag:"Sofa module",name:"Corner Sofa Module",
-    text:"The corner unit that turns the lounge into an L shape. It matches the right-arm module: a deep seat, a full back cushion and a loose bolster in the corner, all in the same textured ivory weave with zipped, removable covers. Metal connector brackets on both open sides hook it to the modules on either side, and the seat cushion is held in place with a hook-and-loop strip.",
+    text:"The piece that turns the lounge into a generous L. A deep seat, full back cushion and corner bolster in the same textured ivory weave, with zipped, removable covers. Brackets on both open sides lock it to its neighbours, and a hook-and-loop strip keeps the seat cushion in place.",
     gal:[["corner-sofa-styled-front","Corner sofa module styled in the room","center 62%"],["connector-bracket-detail","Metal connector brackets that join the modules"],["corner-cushion-zip-detail","Back cushion with zipped, removable cover"],["corner-seat-base-detail","Seat base with hook-and-loop strip that holds the cushion in place"]],
     spec:[["Quantity","1"],["Position","Corner, joins two modules"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark feet, connector brackets on both sides"]]},
    {tag:"Sofa module",name:"Armless Sofa Module",
-    text:"A single armless seat that slots between the other modules to lengthen the lounge. It has the same deep seat, full back cushion and textured ivory weave with zipped, removable covers. It sits on dark wooden block feet, connector brackets on each side lock it to its neighbours, and a hook-and-loop strip keeps the seat cushion in place.",
+    text:"Adds length without breaking the line. A single armless seat with the same deep cushion, full back and textured ivory weave, with zipped, removable covers. Brackets on each side lock it to its neighbours, on the same dark block feet as the rest of the lounge.",
     gal:[["armless-sofa-styled-front","Armless sofa module from the front, styled in the room"],["armless-foot-bracket-detail","Dark wooden block foot and metal connector bracket"],["armless-cushion-zip-detail","Back cushion with zipped, removable cover"],["armless-seat-base-detail","Seat base with hook-and-loop strip that holds the cushion in place"]],
     spec:[["Quantity","1"],["Arms","None, joins modules on both sides"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark wooden block feet, connector brackets"]]},
    {tag:"Sofa module",name:"Left-Arm Sofa Module",
-    text:"The mirror of the right-arm module, closing the lounge on the left. A square arm on the left side, a deep seat, a full back cushion and a loose bolster in the corner, all in the same textured ivory weave with zipped, removable covers. It stands on dark wooden block feet, connector brackets on the open side lock it to the next module, and a hook-and-loop strip keeps the seat cushion in place.",
+    text:"The mirror of the right-arm module, closing the lounge on the left. A square arm, deep seat, full back cushion and loose corner bolster in textured ivory weave with zipped, removable covers, on dark wooden block feet. Brackets lock it to the next module and a hook-and-loop strip holds the seat cushion in place.",
     gal:[["left-arm-sofa-styled-front","Left-arm sofa module from the front, styled in the room","center 62%"],["left-arm-sofa-styled-angle","Left-arm sofa module seen at an angle with a scatter cushion"],["left-arm-cushion-zip-detail","Back cushion with zipped, removable cover"],["left-arm-seat-base-detail","Seat base with hook-and-loop strip that holds the cushion in place"]],
     spec:[["Quantity","1"],["Arm","Left side"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark wooden block feet, connector brackets"]]},
    {tag:"Ottoman",name:"Upholstered Ottoman with Wooden Tray Top",
-    text:"A low, generous ottoman upholstered in the same textured ivory weave as the sofa modules, with an inset walnut-finish top that works as a coffee table for books, trays and drinks. It stands on dark wooden block feet and can sit in front of the lounge or be pulled up as extra seating.",
+    text:"One piece, two roles. Upholstered in the same ivory weave as the lounge, with an inset walnut-finish tray top for books, trays and drinks. Place it in front of the sofa as a coffee table, or between modules as a side table and extra seat.",
     gal:[["ottoman-styled-angle","Upholstered ottoman with wooden tray top, seen at an angle"],["ottoman-styled-front","Ottoman from the front beside the sofa"],["ottoman-wood-top-detail","Close-up of the inset walnut-finish top"]],
     spec:[["Quantity","1"],["Top","Inset walnut-finish tray"],["Upholstery","Textured ivory weave"],["Base","Dark wooden block feet"]]},
    {tag:"Coffee table",name:"Oval Stone Coffee Table with Fluted Pedestals",
-    text:"A long oval coffee table with a polished sintered stone top in warm ivory, veined softly in taupe and caramel. It rests on two drum pedestals wrapped in fine vertical fluting in a soft beige, each set on a walnut-tone collar and plinth. Sintered stone resists heat, stains and scratches, so it is easy to live with every day.",
+    text:"A long oval top in polished sintered stone, warm ivory with soft veins of taupe and caramel, on two drum pedestals wrapped in fine vertical fluting with walnut-tone collars and plinths. Sintered stone resists heat, stains and scratches, so it stays beautiful with everyday use.",
     gal:[["coffee-table-styled-angle","Oval stone coffee table styled in a living room"],["coffee-table-styled-front","Coffee table from the front"],["coffee-table-stone-top-detail","Close-up of the veined sintered stone top"],["coffee-table-fluted-base-detail","Fluted drum pedestal with walnut-tone collar and plinth"]],
     spec:[["Quantity","1"],["Top","Sintered stone, oval, ivory with soft veining"],["Base","Two fluted drum pedestals in beige"],["Accents","Walnut-tone collars and plinths"]]},
    {tag:"TV unit",name:"Fluted TV Unit with Stone Top",
-    text:"A long, low media unit with softly rounded ends, made for screens up to 80 inches. Fluted doors and drawers in warm ivory wrap around the body, framed by a brushed bronze-gold band and a matching recessed plinth. The top is a polished sintered stone slab with soft grey veining. Two side cabinets with shelves and two central drawers on smooth runners keep media and everyday items out of sight. The television shown is for styling only.",
+    text:"A long, low media unit in warm ivory, sized for screens up to 80 inches. Fluted doors and drawers wrap around softly rounded ends, framed by a brushed bronze-gold band and recessed plinth, under a polished sintered stone top with soft grey veining. Two side cabinets and two central drawers keep everything out of sight. Television shown for styling.",
     gal:[["tv-unit-styled-front","Fluted TV unit with stone top from the front","center 70%"],["tv-unit-styled-angle","TV unit styled in the room, seen at an angle"],["tv-unit-stone-top-detail","Rounded sintered stone top over a brushed bronze-gold band"],["tv-unit-drawers-open","Fluted drawers open on smooth runners"],["tv-unit-plinth-detail","Fluted door and brushed bronze-gold plinth"]],
     spec:[["Quantity","1"],["Screen size","Up to 80 inches"],["Storage","2 cabinets with shelves, 2 drawers"],["Finish","Ivory fluted fronts, sintered stone top, brushed bronze-gold trim"]]},
    {tag:"Console and mirror",name:"Stone Console Table with Round Mirror",n:2,
-    text:"A slim console table with a long, round-ended sintered stone top in warm ivory. It stands on two tall fluted pedestals in soft beige, each crowned with a brushed bronze-gold collar and set on a matching plinth, echoing the coffee table and TV unit. Above it hangs a large round mirror in a slim champagne-toned frame, ideal for an entrance or a feature wall.",
+    text:"A slim console with a long, round-ended sintered stone top on two tall fluted pedestals, each crowned with a brushed bronze-gold collar to echo the coffee table and TV unit. A large round mirror in a slim champagne-toned frame hangs above. Made for the entrance or a feature wall.",
     gal:[["console-with-mirror-styled-front","Stone console table with round mirror from the front","center 45%","1"],["console-with-mirror-styled-angle","Console table and mirror seen at an angle"],["console-stone-top-detail","Rounded sintered stone top over a brushed bronze-gold collar"],["console-pedestal-detail","Fluted pedestal with brushed bronze-gold collar and plinth"]],
     spec:[["Quantity","1 console, 1 mirror"],["Top","Sintered stone, round-ended"],["Base","Two fluted pedestals, brushed bronze-gold trim"],["Mirror","Large round, slim champagne-toned frame"]]}
   ]},
  {id:"family-lounge",kind:"living",label:"Family lounge",room:"Sitting area",name:"Soft Curve Family Lounge",forName:"the family lounge",
   dir:"family-lounge",hero:"sofa-with-armchairs-styled-room",whole:["three-seater-sofa-styled-front","armchair-styled-front","coffee-table-styled-front","tv-unit-styled-front"],wholePhoto:true,wide:true,
   set:[[1,"Curved Three-Seater Sofa"],[2,"Curved Lounge Armchair"],[1,"Travertine Coffee Table with Walnut Pedestal"],[1,"White and Oak TV Unit"]],
-  intro:"A relaxed second sitting area built around soft, rounded shapes. A deep three-seater in an oatmeal textured weave, with curved arms that wrap the seat, and a pair of matching curved armchairs, gathered around a soft-cornered travertine coffee table and facing a low white and oak TV unit, bring a calm, organic feel that sits easily beside warm wood and natural light.",
+  intro:"A softer, more relaxed room for everyday family life. A deep curved three-seater and two matching armchairs in oatmeal weave gather around a soft-cornered travertine coffee table, facing a crisp white and oak TV unit. Rounded shapes, natural materials and comfort at every seat.",
   pal:[["#e7dfd2","#2a211b","Oatmeal weave"],["#6b4426","#f3ece2","Cocoa accent"],["#d8cebf","#2a211b","Travertine"],["#5a3826","#f3ece2","Walnut"],["#c99a62","#2a211b","Natural oak"]],
   items:[
    {tag:"Sofa",name:"Curved Three-Seater Sofa",
-    text:"A low, generous three-seater with rounded arms that curve down into a softly domed base. Two deep seat cushions and a continuous back are upholstered in a flecked oatmeal weave with fine piping along the arms. It sits on discreet dark feet, so the sofa appears to float just above the floor. Scatter cushions are shown for styling.",
+    text:"Low, generous and easy to sink into. Rounded arms curve down into a softly domed base, with two deep seat cushions and a continuous back in flecked oatmeal weave, finished with fine piping. Discreet dark feet let the sofa appear to float just above the floor. Scatter cushions shown for styling.",
     gal:[["three-seater-sofa-styled-angle","Curved three-seater sofa styled in the room, seen at an angle"],["three-seater-sofa-styled-front","Curved three-seater sofa from the front"],["sofa-fabric-detail","Flecked oatmeal weave and piped, rounded arm"]],
     spec:[["Quantity","1"],["Seats","3"],["Upholstery","Flecked oatmeal textured weave"],["Base","Rounded plinth on discreet dark feet"]]},
    {tag:"Armchairs",name:"Curved Lounge Armchair",
-    text:"A deep, enveloping armchair from the same family as the sofa. A rounded back curves forward into the arms and wraps a plump, domed seat, all upholstered in the same flecked oatmeal weave with fine piping on the edges. It rests on small dark feet and comes with a matching scatter cushion. A pair faces the sofa to complete the conversation area.",
+    text:"The sofa's natural companion. A rounded back curves forward into the arms and wraps a plump, domed seat, upholstered in the same flecked oatmeal weave with fine piping, and finished with a matching scatter cushion. A pair faces the sofa to complete the conversation.",
     gal:[["armchair-styled-angle","Curved lounge armchair seen at an angle"],["armchair-styled-front","Curved lounge armchair from the front"]],
     spec:[["Quantity","2"],["Upholstery","Flecked oatmeal textured weave"],["Cushion","1 matching scatter cushion each"],["Base","Discreet dark feet"]]},
    {tag:"Coffee table",name:"Travertine Coffee Table with Walnut Pedestal",
-    text:"A low coffee table with a soft-cornered square top in honed travertine, its gentle veining running across the surface. The top rests on a single wide drum pedestal wrapped in dark walnut veneer, set back from the edges so the stone appears to hover. Its rounded shapes echo the curves of the sofa and armchairs. Decor is shown for styling.",
+    text:"Honed travertine with gentle natural veining, shaped into a soft-cornered square. It rests on a single wide drum pedestal in dark walnut veneer, set back from the edges so the stone seems to hover. Its curves echo the sofa and armchairs. Decor shown for styling.",
     gal:[["coffee-table-styled-angle","Travertine coffee table in front of the sofa, seen at an angle"],["coffee-table-styled-front","Travertine coffee table from the front"],["coffee-table-top-detail","Honed travertine top with soft rounded corner"],["coffee-table-pedestal-detail","Walnut veneer drum pedestal"]],
     spec:[["Quantity","1"],["Top","Honed travertine, soft-cornered square"],["Base","Walnut veneer drum pedestal"],["Profile","Low lounge height"]]},
    {tag:"TV unit",name:"White and Oak TV Unit",
-    text:"A long, low media unit with a natural oak top and a matching oak band near the base, framing smooth matte white fronts. Two handle-free side compartments and a centre compartment open on soft flap-down doors with gas stays, and an open oak shelf above the centre gives space for media devices, with a cable outlet at the back. It sits on a recessed plinth and suits screens up to 70 inches. Television and decor are shown for styling.",
+    text:"Crisp matte white fronts framed by a natural oak top and base band. Three handle-free compartments open on soft flap-down doors with gas stays, and an open oak shelf with a rear cable outlet keeps devices tidy. On a recessed plinth, sized for screens up to 70 inches. Television and decor shown for styling.",
     gal:[["tv-unit-styled-angle","White and oak TV unit styled in the room, seen at an angle"],["tv-unit-styled-front","White and oak TV unit from the front"],["tv-unit-flaps-open","Flap-down doors open to show the storage compartments"],["tv-unit-oak-detail","Oak top, matte white fronts and oak base band"]],
     spec:[["Quantity","1"],["Screen size","Up to 70 inches"],["Finish","Matte white fronts, natural oak top and base band"],["Storage","3 flap-down compartments, 1 open shelf"]]}
   ]},
  {id:"pool-terrace",kind:"outdoor",label:"Pool terrace",room:"Outdoor seating",name:"Natural Rattan Pool Terrace",forName:"the pool terrace",
   dir:"pool-terrace",hero:"outdoor-set-styled-front",whole:["outdoor-sofa-styled-front","outdoor-armchair-styled-front","outdoor-coffee-table-styled","bistro-chair-styled-front","bistro-table-styled","lounger-styled-front"],wholePhoto:true,wide:true,
   set:[[1,"Rattan Two-Seater Sofa"],[2,"Rattan Lounge Armchair"],[1,"Rattan Coffee Table with Glass Top"],[2,"Rattan Bistro Chair"],[1,"Rattan Bistro Side Table"],[2,"Adjustable Sun Lounger with Wheels"]],
-  intro:"A light, relaxed seating corner beside the pool. Hand-bound natural rattan frames with open, airy backs and crisp off-white cushions give the terrace a calm resort feel that sits beautifully against pale stone, greenery and water. A matching bistro corner for two adds a quiet spot for morning coffee in the shade, and a pair of sun loungers sits at the water's edge.",
+  intro:"Resort living, at home. Hand-bound natural rattan with open, airy backs and crisp off-white cushions brings an easy holiday feel to the poolside. A bistro corner for two catches morning coffee in the shade, and a pair of sun loungers waits at the water's edge.",
   pal:[["#c8955a","#2a211b","Natural rattan"],["#f2efe8","#2a211b","Off-white cushion"],["#e3d8c8","#2a211b","Pale stone"]],
   items:[
    {tag:"Sofa",name:"Rattan Two-Seater Sofa",
-    text:"A two-seater with a gently rounded back of slim vertical rattan spindles, held by two rows of cross-bound bands. Rolled arms curve down into wrapped legs, and a matching spindle apron runs below the seat. A tufted off-white cushion makes it comfortable for long afternoons outdoors.",
-    gal:[["outdoor-sofa-styled-front","Rattan two-seater sofa by the pool, from the front"],["outdoor-sofa-front-detail","Spindle back, cross-bound bands and arched base"],["outdoor-set-styled-angle","Two-seater sofa with the matching armchairs and coffee table"]],
+    text:"Slim rattan spindles rise into a gently rounded back, held by two rows of hand-bound bands. Rolled arms flow into wrapped legs, and a tufted off-white cushion makes it the place to spend a long afternoon by the water.",
+    gal:[["outdoor-sofa-styled-front","Rattan two-seater sofa by the pool, from the front"],["outdoor-set-styled-angle","Two-seater sofa with the matching armchairs and coffee table"]],
     spec:[["Quantity","1"],["Seats","2"],["Frame","Natural rattan with hand-bound joints"],["Cushion","Tufted off-white seat cushion"]]},
    {tag:"Armchairs",name:"Rattan Lounge Armchair",
-    text:"A single lounge chair from the same family as the sofa, with a rounded spindle back, rolled arms and wrapped legs. A plump off-white seat cushion softens the open rattan frame. A pair sits on either side of the sofa to complete the conversation area.",
-    gal:[["outdoor-armchair-styled-front","Rattan lounge armchair from the front"],["outdoor-set-styled-angle","Pair of armchairs either side of the sofa, seen at an angle"]],
+    text:"From the same family as the sofa: a rounded spindle back, rolled arms and wrapped legs, softened by a plump off-white cushion. A pair either side of the sofa completes the conversation area.",
+    gal:[["outdoor-armchair-styled-front","Rattan lounge armchair from the front"]],
     spec:[["Quantity","2"],["Frame","Natural rattan with hand-bound joints"],["Cushion","Off-white seat cushion each"]]},
    {tag:"Coffee table",name:"Rattan Coffee Table with Glass Top",
-    text:"An oval coffee table with a clear glass top set into a rattan rim. Arched rattan supports and a slatted lower shelf give useful space for books or trays while keeping the look light and open. Decor is shown for styling.",
-    gal:[["outdoor-coffee-table-styled","Rattan coffee table with oval glass top"],["outdoor-set-styled-front","Coffee table in front of the sofa and armchairs"]],
+    text:"An oval glass top set into a rattan rim, on arched rattan supports with a slatted lower shelf for books and trays. Practical, light and open. Decor shown for styling.",
+    gal:[["outdoor-coffee-table-styled","Rattan coffee table with oval glass top"]],
     spec:[["Quantity","1"],["Top","Clear glass, oval"],["Frame","Natural rattan with arched supports"],["Storage","Slatted lower shelf"]]},
    {tag:"Bistro chairs",name:"Rattan Bistro Chair",n:2,
-    text:"A compact chair with a rounded hoop back and fanned rattan spindles that sweep around into the arms. Cross-bound bands steady the back, the seat is woven from closely set rattan rods, and the legs are joined by a curved stretcher. Light enough to move around the terrace with ease.",
+    text:"A rounded hoop back of fanned rattan spindles sweeps around into the arms, steadied by hand-bound bands, over a seat of closely set rattan rods. Light enough to follow the shade around the terrace.",
     gal:[["bistro-chair-styled-front","Rattan bistro chair with rounded hoop back, from the front"],["bistro-set-styled","Pair of bistro chairs with the side table"],["bistro-weave-detail","Hand-bound joints and woven rattan seat"]],
     spec:[["Quantity","2"],["Frame","Natural rattan with hand-bound joints"],["Back","Rounded hoop with fanned spindles"],["Seat","Woven rattan rods"]]},
    {tag:"Side table",name:"Rattan Bistro Side Table",
-    text:"A small round table that sits between the two bistro chairs. Its top and lower shelf are made of coiled rattan in a sunburst pattern, framed by bent rattan legs with bound joints and curved braces. Just right for coffee cups, a book or a small plant. Decor is shown for styling.",
-    gal:[["bistro-table-styled","Round rattan bistro side table"],["bistro-weave-detail","Coiled sunburst rattan top"],["bistro-set-styled","Side table between the two bistro chairs"]],
+    text:"A small round table with a top and lower shelf in coiled rattan, laid in a sunburst pattern on bent rattan legs. Just right for two cups, a book or a small plant. Decor shown for styling.",
+    gal:[["bistro-table-styled","Round rattan bistro side table"]],
     spec:[["Quantity","1"],["Top","Coiled rattan, round"],["Frame","Natural rattan with bound joints"],["Storage","Round lower shelf"]]},
    {tag:"Sun loungers",name:"Adjustable Sun Lounger with Wheels",n:2,
-    text:"A slim, modern lounger with a light ivory aluminium frame and a taut grey woven sling that dries quickly after a swim. The backrest adjusts to several positions, from upright for reading to flat for sunbathing. Two wheels at the head end make it easy to follow the sun or move it into the shade.",
+    text:"Clean lines for long days by the pool. A light ivory aluminium frame holds a taut grey sling that dries quickly after a swim. The backrest adjusts from upright for reading to flat for sunbathing, and two wheels make it easy to follow the sun.",
     gal:[["lounger-styled-angle","Sun lounger beside the pool, seen at an angle"],["lounger-styled-front","Sun lounger from the foot end"],["lounger-frame-detail","Woven sling seat on the aluminium frame"],["lounger-wheel-detail","Wheel and adjustable backrest notches"]],
     spec:[["Quantity","2"],["Frame","Ivory aluminium"],["Seat","Grey quick-dry woven sling"],["Backrest","Adjustable, several positions"],["Mobility","2 wheels at the head end"]]}
   ]},
  {id:"garden-lounge",kind:"outdoor",label:"Garden lounge",room:"Outdoor seating",name:"Grey and Teak Garden Lounge",forName:"the garden lounge",
-  dir:"garden-lounge",hero:"corner-sofa-with-table-styled",whole:["corner-sofa-with-table-styled","coffee-table-styled-front"],wholeCols:"minmax(0,1.6fr) minmax(0,1fr)",wholePhoto:true,
+  dir:"garden-lounge",hero:"set-leaf-folded-angle",whole:["corner-sofa-with-table-styled","coffee-table-styled-front"],wholeCols:"minmax(0,1.6fr) minmax(0,1fr)",wholePhoto:true,
   set:[[1,"Modular Outdoor Corner Sofa"],[1,"Outdoor Coffee Table with Drop Leaf"]],
-  intro:"A clean, modern lounge for the garden. A low corner sofa on slim white frames, dressed in soft grey cushions and finished with warm wood-look slats, pairs with a matching table to create a shaded spot for coffee, reading or evening gatherings.",
+  intro:"A modern outdoor living room under the trees. A low corner sofa on slim white frames, with deep grey cushions and warm wood-look slatted shelves, pairs with a matching table for coffee in the morning and long conversations into the evening.",
   pal:[["#b9bcbd","#2a211b","Soft grey"],["#f1efea","#2a211b","White frame"],["#b77a3f","#f3ece2","Teak-look slats"]],
   items:[
    {tag:"Corner sofa",name:"Modular Outdoor Corner Sofa",
-    text:"A generous L-shaped sofa made of separate modules, so it can be set up as a corner or split into straight runs. Each module sits on a slim white sled-style frame with deep grey seat and back cushions. Both ends finish in a rounded, slatted side shelf in a warm wood-look finish, handy for a drink or a book.",
+    text:"A generous L-shaped sofa built from separate modules, so it can wrap a corner or run in straight lines. Slim white sled frames carry deep grey seat and back cushions, and both ends finish in a rounded slatted shelf in a warm wood-look finish, perfect for a drink or a book.",
     gal:[["corner-sofa-with-table-styled","Modular corner sofa with the coffee table, from the front"],["sofa-corner-detail","Corner modules with deep grey cushions on white sled frames"],["sofa-side-shelf-detail","Rounded slatted side shelf at the end of the sofa"]],
     spec:[["Quantity","1"],["Layout","L-shaped, modular"],["Frame","White powder-coated frame on sled legs"],["Cushions","Soft grey seat and back cushions"],["Details","Rounded wood-look side shelf at each end"]]},
    {tag:"Coffee table",name:"Outdoor Coffee Table with Drop Leaf",
-    text:"A low square table with a slatted wood-look top on a slim white frame. One side has a hinged, half-round drop leaf that folds down when not needed, or lifts to give a longer top. It can stand in front of the sofa as a coffee table or slide in beside it as a side table. Decor is shown for styling.",
-    gal:[["coffee-table-styled-front","Outdoor coffee table with slatted top, from the front"],["table-drop-leaf-detail","Half-round drop leaf folded down"],["set-leaf-folded-angle","Table with the leaf folded, in front of the corner sofa"],["set-table-as-side-table","Table placed beside the sofa as a side table"]],
+    text:"A low square table with a slatted wood-look top on a slim white frame. A half-round drop leaf folds down when not needed and lifts for extra surface, so it works as a coffee table in front of the sofa or a side table beside it. Decor shown for styling.",
+    gal:[["coffee-table-styled-front","Outdoor coffee table with slatted top, from the front"],["table-drop-leaf-detail","Half-round drop leaf folded down"],["set-table-as-side-table","Table placed beside the sofa as a side table"]],
     spec:[["Quantity","1"],["Top","Slatted wood-look finish"],["Frame","White powder-coated frame"],["Feature","Half-round folding drop leaf"]]}
   ]},
  {id:"balcony",kind:"outdoor",label:"Balcony",room:"Outdoor seating",name:"Balcony Bistro Sets",forName:"the balcony",
   dir:"balcony",hero:"balcony-set-styled",whole:["folding-chair-styled","side-table-styled","wicker-set-styled"],wholePhoto:true,wide:true,
   set:[[2,"Padded Folding Armchair"],[1,"Glass-Top Side Table"],[2,"Woven Wicker Bistro Chair"],[1,"Woven Wicker Bistro Table"]],
-  intro:"A compact, practical set for the balcony. Two padded armchairs in deep forest green on slim black frames sit either side of a small smoked-glass table, making a comfortable spot to enjoy the view. The chairs fold flat, so the space can be cleared whenever needed. A second set in black woven wicker with soft beige cushions offers another spot for two.",
+  intro:"Two easy places to enjoy the view. Padded forest-green armchairs on slim black frames sit either side of a smoked-glass table and fold flat whenever the space is needed. A second set in black woven wicker with soft beige cushions adds another spot for two.",
   pal:[["#2f5a34","#f3ece2","Forest green"],["#1f1f1f","#f3ece2","Matte black"],["#3c4044","#f3ece2","Smoked glass"],["#e9e1d3","#2a211b","Beige cushion"]],
   items:[
    {tag:"Armchairs",name:"Padded Folding Armchair",n:2,
-    text:"A high-back armchair with a thick, button-tufted cushion in deep forest green that runs from the seat up to the top of the back. The slim black steel frame has wide, moulded armrests and folds flat for easy storage, with sturdy cross bars and capped feet that protect the floor.",
-    gal:[["folding-chair-styled","Padded folding armchair in forest green, seen at an angle"],["balcony-set-styled","Pair of folding armchairs with the side table"],["chair-armrest-detail","Moulded armrest, folding hinge and tufted cushion"]],
+    text:"High-backed and genuinely comfortable. A thick, button-tufted forest-green cushion runs from seat to headrest on a slim black steel frame with wide moulded armrests. Folds flat for storage, with sturdy cross bars and capped feet that protect the floor.",
+    gal:[["folding-chair-styled","Padded folding armchair in forest green, seen at an angle"],["chair-armrest-detail","Moulded armrest, folding hinge and tufted cushion"]],
     spec:[["Quantity","2"],["Cushion","Tufted, forest green, full height"],["Frame","Black steel, folds flat"],["Arms","Wide moulded armrests"]]},
    {tag:"Side table",name:"Glass-Top Side Table",
-    text:"A small square side table with softly rounded corners. A smoked-glass top is set into a matte black steel rim, carried on four bent tubular legs. Just the right size for drinks, a book or a plant between the two chairs. Decor is shown for styling.",
-    gal:[["side-table-styled","Glass-top side table between the two chairs"],["side-table-glass-detail","Smoked-glass top in a matte black rim"],["balcony-set-styled","Side table with the pair of folding armchairs"]],
+    text:"A compact square table with softly rounded corners: smoked glass in a matte black steel rim on four bent tubular legs. The right size for drinks, a book or a plant. Decor shown for styling.",
+    gal:[["side-table-styled","Glass-top side table between the two chairs"],["side-table-glass-detail","Smoked-glass top in a matte black rim"]],
     spec:[["Quantity","1"],["Top","Smoked glass, rounded square"],["Frame","Matte black steel"]]},
    {tag:"Wicker chairs",name:"Woven Wicker Bistro Chair",n:2,
-    text:"A compact tub chair with a rounded back that curves forward into the arms, hand-woven in black all-weather wicker over a sturdy frame. A thick round cushion in soft beige sits on the seat, and slim woven legs are braced with a cross bar underneath.",
+    text:"A snug tub chair with a rounded back that curves into the arms, hand-woven in black all-weather wicker. A thick round beige cushion softens the seat, and slim woven legs are braced underneath for stability.",
     gal:[["wicker-chair-arm-detail","Curved woven arm and round beige seat cushion"],["wicker-set-styled","Pair of wicker bistro chairs with the matching table"]],
     spec:[["Quantity","2"],["Weave","Black all-weather wicker"],["Cushion","Round beige seat cushion"],["Back","Rounded tub shape"]]},
    {tag:"Wicker table",name:"Woven Wicker Bistro Table",
-    text:"A round bistro table with a clear glass top set into a woven black wicker rim. The top rests on curved supports above a flared woven base, finished with four slim legs. Sized for two cups and a small plant between the chairs. Decor is shown for styling.",
-    gal:[["wicker-table-top-detail","Clear glass top in a woven wicker rim"],["wicker-set-styled","Wicker bistro table between the two chairs"]],
+    text:"A clear glass top set into a woven black wicker rim, on curved supports above a flared woven base and four slim legs. Sized for two cups and a small plant. Decor shown for styling.",
+    gal:[["wicker-table-top-detail","Clear glass top in a woven wicker rim"]],
     spec:[["Quantity","1"],["Top","Clear glass, round"],["Base","Flared woven wicker on four legs"]]}
   ]}
 ];
@@ -493,22 +495,22 @@ ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
   ${Array.isArray(r.whole)?`<div class="duo${r.wholeCols?' fit':''}" style="grid-template-columns:${r.wholeCols||`repeat(${r.whole.length},minmax(0,1fr))`}">${r.whole.map(e=>{const [f,fit]=Array.isArray(e)?e:[e];return `<img src="${src(r,f)}" alt="${esc(r.label+': '+f.replace(/-/g,' '))}"${fit?` style="object-fit:${fit};background:#fff"`:''}>`}).join('')}</div>`:`<img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set'+(r.wholePhoto?'':' on a white background'))}">`}
   <div>
     <div class="tag">${r.label} · Complete set</div>
-    <h3>Everything you will receive for ${r.forName||r.label}</h3>
+    <h3>Your complete set for ${r.forName||r.label}</h3>
     <ul class="pieces">${r.set.map(([q,n])=>`<li><b>${q}</b><span>${n}</span></li>`).join('')}</ul>
-    <div class="total"><b>${r.set.reduce((a,[q])=>a+q,0)}</b><span>${r.set.reduce((a,[q])=>a+q,0)>1?'pieces':'piece'} in total, delivered and installed</span></div>
+    <div class="total"><b>${r.set.reduce((a,[q])=>a+q,0)}</b><span>${r.set.reduce((a,[q])=>a+q,0)>1?'pieces':'piece'}, delivered and installed</span></div>
   </div>
 </article>
 </div></section>`).join('');
 
 const steps=[
- ["Approval","You sign off the selection in this proposal."],
- ["Site check","We confirm measurements and access for each room."],
- ["Order","We place and track every order with the suppliers."],
- ["Delivery","Delivered on dates agreed with you."],
- ["Installation","Assembly, mirror mounting and final placement."]
+ ["Approval","You confirm the selection in this proposal."],
+ ["Site survey","We measure every room and check access before ordering."],
+ ["Ordering","Every piece is ordered and tracked through to dispatch."],
+ ["Delivery","Scheduled around dates that suit you."],
+ ["Installation","Assembled, mounted and placed exactly where it belongs."]
 ];
 document.getElementById('steps').innerHTML=steps.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
-const incl=["Sourcing and ordering of every piece in each room","Coordination of deliveries to the villa","Full assembly of beds, bedside tables, dressers, stools, dining and living room furniture","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every room and handover"];
+const incl=["Sourcing and ordering of every piece, in every room","Coordinated deliveries to the villa","Full assembly of all furniture, indoors and out","Wall mounting of mirrors, including connection of lit mirrors","Removal of all packaging from the property","A final walkthrough of every room before handover"];
 document.getElementById('incl').innerHTML=incl.map(t=>`<li>${t}</li>`).join('');
 }
 </script>
