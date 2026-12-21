@@ -162,7 +162,7 @@ footer a{color:var(--ivory)}
 
 <section class="band" id="overview"><div class="wrap">
   <h2>Six bedrooms, each furnished as a complete suite</h2>
-  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser and a mirror — so each room feels finished and considered. Each suite has its own look, while all share the same quality and calm, neutral palette.</p>
+  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser, a mirror and, where the design calls for it, a stool — so each room feels finished and considered. Each suite has its own look, while all share the same quality and calm, neutral palette.</p>
   <div class="figs" id="figs"></div>
   <div class="rooms" id="rooms"></div>
 </div></section>
@@ -251,6 +251,32 @@ const rooms=[
     text:"A large round mirror with a slim dark frame, mounted above the dresser to bounce daylight around the room.",
     gal:[["dresser-with-round-mirror","Round mirror above the dresser"],["dresser-drawers-open","Round mirror seen at an angle"]],
     spec:[["Quantity","1"],["Shape","Round"],["Frame","Slim dark metal edge"],["Placement","Wall-mounted above the dresser"]]}
+  ]},
+ {id:"bedroom-3",label:"Bedroom 3",room:"King bedroom",name:"Walnut and Linen King Suite",
+  dir:"bedroom-3",hero:"king-bed-styled-angle",
+  intro:"Warm walnut paired with soft oatmeal linen. A low, solid-timber bed frame on sculpted block feet, glass-fronted drawers and a matching upholstered stool give this room a relaxed, mid-century feel.",
+  pal:[["#6e4329","#f3ece2","Walnut"],["#e6ddd0","#2a211b","Oatmeal linen"],["#c9c4bb","#2a211b","Frosted glass"],["#3a2a20","#f3ece2","Dark bronze pulls"]],
+  items:[
+   {tag:"Bed",name:"Walnut King Bed with Linen Headboard",
+    text:"A low walnut platform bed resting on sculpted block feet, with a channel-stitched headboard in oatmeal linen set into a slim walnut frame. Solid, grounded and calm.",
+    gal:[["king-bed-styled-front","Walnut king bed from the front with linen headboard"],["headboard-detail","Channel-stitched linen headboard set in a walnut frame"],["king-bed-styled-angle","Walnut king bed styled in the room"],["bedroom-suite-complete-set","Walnut king bed shown with the complete suite"]],
+    spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Frame","Walnut finish on block feet"],["Headboard","Oatmeal linen, vertical channel stitching"]]},
+   {tag:"Bedside",name:"Bedside Table with Open Shelf",
+    text:"A walnut bedside table with an open shelf above a single drawer. The drawer front has a glass panel framed in walnut and a slim bronze pull, and the table stands on the same block feet as the bed.",
+    gal:[["bedside-table","Walnut bedside table with open shelf and glass-fronted drawer"],["bedside-table-drawer-open","Bedside table with the drawer open"]],
+    spec:[["Quantity","2 (one each side)"],["Storage","1 open shelf, 1 drawer"],["Finish","Walnut, glass drawer panel"],["Hardware","Slim dark bronze pull"]]},
+   {tag:"Storage",name:"Six-Drawer Walnut Dresser",
+    text:"A six-drawer walnut dresser. The top two drawers have frosted glass panels for a lighter look, and the lower four are full walnut fronts with recessed pulls.",
+    gal:[["dresser-with-mirror","Six-drawer walnut dresser with mirror above"],["dresser-drawers-open","Top glass-panel drawers open on metal runners"]],
+    spec:[["Quantity","1"],["Drawers","6 (top 2 glass-panelled)"],["Finish","Walnut"],["Hardware","Slim dark bronze pulls"]]},
+   {tag:"Mirror",name:"Walnut-Framed Rectangular Mirror",
+    text:"A tall rectangular mirror in a slim walnut frame, mounted above the dresser so the two read as one dressing unit.",
+    gal:[["dresser-with-mirror","Rectangular walnut-framed mirror above the dresser"],["bedroom-suite-complete-set","Mirror shown with the complete suite"]],
+    spec:[["Quantity","1"],["Shape","Rectangular, portrait"],["Frame","Slim walnut"],["Placement","Above the dresser"]]},
+   {tag:"Seating",name:"Upholstered Cube Stool",
+    text:"A compact stool upholstered in oatmeal linen with vertical channel stitching to match the headboard, raised on a cross-shaped walnut base. Sits neatly at the dresser.",
+    gal:[["upholstered-stool","Linen cube stool on a cross-shaped walnut base"],["bedroom-suite-complete-set","Stool shown with the dresser and complete suite"]],
+    spec:[["Quantity","1"],["Upholstery","Oatmeal linen, channel stitching"],["Base","Cross-shaped walnut"],["Use","Dresser or vanity seat"]]}
   ]}
 ];
 
@@ -300,7 +326,7 @@ const steps=[
  ["Installation","Assembly, mirror mounting and final placement."]
 ];
 document.getElementById('steps').innerHTML=steps.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
-const incl=["Sourcing and ordering of every piece in each bedroom suite","Coordination of deliveries to the villa","Full assembly of beds, bedside tables and dressers","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every bedroom and handover"];
+const incl=["Sourcing and ordering of every piece in each bedroom suite","Coordination of deliveries to the villa","Full assembly of beds, bedside tables, dressers and stools","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every bedroom and handover"];
 document.getElementById('incl').innerHTML=incl.map(t=>`<li>${t}</li>`).join('');
 }
 </script>
