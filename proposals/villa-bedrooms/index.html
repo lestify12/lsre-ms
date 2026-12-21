@@ -66,6 +66,7 @@ a.room:hover b,a.room:focus-visible b{color:var(--goldi)}
 .rhead{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:center}
 .rhead .num{color:var(--gold);font-size:15px;margin-bottom:10px}
 .rhead img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.hpair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hpair figure{margin:0}.hpair img{aspect-ratio:1}.hpair figcaption{font-size:13px;opacity:.75;margin-top:8px}
 .pal{display:grid;grid-template-columns:repeat(var(--k,4),minmax(0,1fr));gap:10px;margin-top:26px}
 .sw{aspect-ratio:1;display:flex;align-items:flex-end;padding:10px;font-size:13px;line-height:1.3}
 
@@ -299,9 +300,9 @@ const rooms=[
     spec:[["Quantity","8"],["Seat and front","Taupe faux leather, contrast stitching"],["Outer back","Textured cream weave"],["Legs","Tapered black metal, brushed gold tips"]]}
   ]},
  {id:"living-room",kind:"living",label:"Living room",room:"Modular lounge",name:"Ivory Modular Lounge",forName:"the living room",
-  dir:"living-room",hero:"sectional-with-ottoman-styled-room",whole:["right-arm-sofa-styled-front","corner-sofa-styled-front","armless-sofa-styled-front","left-arm-sofa-styled-front","ottoman-styled-front"],wholePhoto:true,wide:true,
+  dir:"living-room",hero:"sectional-with-ottoman-styled-room",heroes:[["sectional-with-ottoman-styled-room","Layout 1: ottoman in front as a coffee table"],["modular-sofa-styled-room","Layout 2: ottoman between modules as a side table"]],whole:["right-arm-sofa-styled-front","corner-sofa-styled-front","armless-sofa-styled-front","left-arm-sofa-styled-front","ottoman-styled-front"],wholePhoto:true,wide:true,
   set:[[1,"Right-Arm Sofa Module"],[1,"Corner Sofa Module"],[1,"Armless Sofa Module"],[1,"Left-Arm Sofa Module"],[1,"Upholstered Ottoman with Wooden Tray Top"]],
-  intro:"A deep, low modular sofa in a soft ivory weave, built from separate units that lock together, so the layout can follow the room. Generous cushions and dark block feet give it a relaxed, grounded look against warm timber, and a matching ottoman with a wooden tray top completes the set.",
+  intro:"A deep, low modular sofa in a soft ivory weave, built from separate units that lock together, so the layout can follow the room. Generous cushions and dark block feet give it a relaxed, grounded look against warm timber. A matching ottoman with a wooden tray top works two ways: in front of the sofa as a coffee table, or between modules as a side table.",
   pal:[["#ece5d9","#2a211b","Ivory weave"],["#d9cfc0","#2a211b","Warm oatmeal"],["#7a4a2b","#f3ece2","Walnut tray top"],["#2b2019","#efe6d8","Espresso feet"]],
   items:[
    {tag:"Sofa module",name:"Right-Arm Sofa Module",
@@ -354,7 +355,7 @@ document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
     <p class="lead">${r.intro}</p>
     <div class="pal" style="--k:${r.pal.length}">${r.pal.map(([b,c,n])=>`<div class="sw" style="background:${b};color:${c}">${n}</div>`).join('')}</div>
   </div>
-  <img src="${src(r,r.head||r.hero)}" alt="${esc(r.label+': '+r.name)}"${r.head?' style="background:#fff;object-fit:contain"':''}>
+  ${r.heroes?`<div class="hpair">${r.heroes.map(([f,a])=>`<figure><img src="${src(r,f)}" alt="${esc(a)}"><figcaption>${a}</figcaption></figure>`).join('')}</div>`:`<img src="${src(r,r.head||r.hero)}" alt="${esc(r.label+': '+r.name)}"${r.head?' style="background:#fff;object-fit:contain"':''}>`}
 </div></section>
 <section class="band items"><div class="wrap">
 ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
