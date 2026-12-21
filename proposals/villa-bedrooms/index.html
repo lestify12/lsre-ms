@@ -358,15 +358,19 @@ const rooms=[
     spec:[["Quantity","1 console, 1 mirror"],["Top","Sintered stone, round-ended"],["Base","Two fluted pedestals, brushed bronze-gold trim"],["Mirror","Large round, slim champagne-toned frame"]]}
   ]},
  {id:"family-lounge",kind:"living",label:"Family lounge",room:"Sitting area",name:"Soft Curve Family Lounge",forName:"the family lounge",
-  dir:"family-lounge",hero:"three-seater-sofa-styled-front",whole:"three-seater-sofa-styled-front",wholePhoto:true,
-  set:[[1,"Curved Three-Seater Sofa"]],
-  intro:"A relaxed second sitting area built around soft, rounded shapes. A deep three-seater in an oatmeal textured weave, with curved arms that wrap the seat, brings a calm, organic feel that sits easily beside warm wood and natural light.",
+  dir:"family-lounge",hero:"sofa-with-armchairs-styled-room",whole:["three-seater-sofa-styled-front","armchair-styled-front"],wholeCols:"minmax(0,1.6fr) minmax(0,1fr)",wholePhoto:true,
+  set:[[1,"Curved Three-Seater Sofa"],[2,"Curved Lounge Armchair"]],
+  intro:"A relaxed second sitting area built around soft, rounded shapes. A deep three-seater in an oatmeal textured weave, with curved arms that wrap the seat, and a pair of matching curved armchairs bring a calm, organic feel that sits easily beside warm wood and natural light.",
   pal:[["#e7dfd2","#2a211b","Oatmeal weave"],["#6b4426","#f3ece2","Cocoa accent"],["#3b2b21","#efe6d8","Dark wood"]],
   items:[
    {tag:"Sofa",name:"Curved Three-Seater Sofa",
     text:"A low, generous three-seater with rounded arms that curve down into a softly domed base. Two deep seat cushions and a continuous back are upholstered in a flecked oatmeal weave with fine piping along the arms. It sits on discreet dark feet, so the sofa appears to float just above the floor. Scatter cushions are shown for styling.",
     gal:[["three-seater-sofa-styled-angle","Curved three-seater sofa styled in the room, seen at an angle"],["three-seater-sofa-styled-front","Curved three-seater sofa from the front"],["sofa-fabric-detail","Flecked oatmeal weave and piped, rounded arm"]],
-    spec:[["Quantity","1"],["Seats","3"],["Upholstery","Flecked oatmeal textured weave"],["Base","Rounded plinth on discreet dark feet"]]}
+    spec:[["Quantity","1"],["Seats","3"],["Upholstery","Flecked oatmeal textured weave"],["Base","Rounded plinth on discreet dark feet"]]},
+   {tag:"Armchairs",name:"Curved Lounge Armchair",
+    text:"A deep, enveloping armchair from the same family as the sofa. A rounded back curves forward into the arms and wraps a plump, domed seat, all upholstered in the same flecked oatmeal weave with fine piping on the edges. It rests on small dark feet and comes with a matching scatter cushion. A pair faces the sofa to complete the conversation area.",
+    gal:[["armchair-styled-angle","Curved lounge armchair seen at an angle"],["armchair-styled-front","Curved lounge armchair from the front"]],
+    spec:[["Quantity","2"],["Upholstery","Flecked oatmeal textured weave"],["Cushion","1 matching scatter cushion each"],["Base","Discreet dark feet"]]}
   ]}
 ];
 
