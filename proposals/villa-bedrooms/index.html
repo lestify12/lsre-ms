@@ -49,7 +49,7 @@ nav a{color:var(--soft);text-decoration:none;font-size:15px}
 nav a:hover,nav a:focus-visible{color:var(--goldi)}
 
 /* overview */
-.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0 40px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin:28px 0 40px}
 .figs div{background:var(--bg);padding:20px 18px}
 .figs b{display:block;font:400 clamp(32px,3.6vw,44px)/1 Marcellus,serif;color:var(--goldi);margin-bottom:8px}
 .figs span{font-size:14px;color:var(--soft)}
@@ -484,7 +484,7 @@ document.getElementById('navlinks').innerHTML=
  .map(([h,t])=>`<a href="#${h}">${t}</a>`).join('');
 
 document.getElementById('figs').innerHTML=[
- [rooms.length,"rooms and spaces furnished"],[pieces,"pieces in total"],[1,"team from order to installation"]
+ [rooms.length,"rooms and spaces furnished"],[pieces,"pieces in total"]
 ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
 
 const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`;
