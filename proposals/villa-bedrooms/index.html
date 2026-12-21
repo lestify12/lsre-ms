@@ -53,7 +53,7 @@ nav a:hover,nav a:focus-visible{color:var(--goldi)}
 .figs div{background:var(--bg);padding:20px 18px}
 .figs b{display:block;font:400 clamp(32px,3.6vw,44px)/1 Marcellus,serif;color:var(--goldi);margin-bottom:8px}
 .figs span{font-size:14px;color:var(--soft)}
-.rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.rooms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
 .room{display:block;color:inherit;text-decoration:none;border:1px solid var(--line);background:light-dark(#fffdfa,#1f1914)}
 .room img{width:100%;aspect-ratio:4/3;object-fit:cover}
 .room div{padding:14px 16px 16px}
@@ -136,8 +136,9 @@ footer a{color:var(--ivory)}
   section{break-before:page;min-height:210mm;display:flex;flex-direction:column;justify-content:center}
   section>.wrap{width:100%}
   #overview{break-before:auto}
-  .rooms{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .room div{padding:8px 10px}.room b{font-size:16px}.room span{font-size:12px}
+  .rooms{grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:12px}
+  .room div{padding:8px 10px}.room b{font-size:15px}.room span{font-size:11.5px;line-height:1.4}
+  .room.todo{padding:12px}
   section.items{display:block;min-height:0;padding-block:0;break-before:page}
   .item{break-before:page;min-height:210mm;align-content:center;border-top:0;padding-block:28px}
   .item:first-child{break-before:auto;padding-top:28px}
@@ -174,7 +175,7 @@ footer a{color:var(--ivory)}
 <nav aria-label="Sections"><div class="scroll" id="navlinks"></div></nav>
 
 <section class="band" id="overview"><div class="wrap">
-  <h2>Every room furnished as a complete, coordinated set</h2>
+  <h2>Every room furnished as a complete set</h2>
   <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser, a mirror and, where the design calls for it, a stool — so each room feels finished and considered. The dining room follows the same approach. Each room has its own look, while all share the same quality and calm, neutral palette.</p>
   <div class="figs" id="figs"></div>
   <div class="rooms" id="rooms"></div>
@@ -308,7 +309,7 @@ const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="
 let cards=beds.map(card);
 for(let n=beds.length+1;n<=TOTAL;n++)cards.push(`<div class="room todo"><div><b>Bedroom ${n}</b><span>Selection to follow</span></div></div>`);
 cards.push(...rooms.filter(r=>r.kind==="dining").map(card));
-document.getElementById('rooms').innerHTML=cards.join('');
+const roomsEl=document.getElementById('rooms');roomsEl.innerHTML=cards.join('');roomsEl.style.setProperty('--n',cards.length);
 
 document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
 <section class="band${ri%2?'':' dark'}" id="${r.id}"><div class="wrap rhead">
