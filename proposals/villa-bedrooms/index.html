@@ -86,6 +86,7 @@ dt{color:var(--soft)}dd{margin:0}
 /* complete set */
 .whole{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:clamp(36px,5vw,64px);padding-top:clamp(36px,5vw,64px);border-top:1px solid var(--line)}
 .whole img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff}
+.whole.photo img{object-fit:cover;background:none}
 .whole.wide{grid-template-columns:1fr;align-content:center}.whole.wide img{aspect-ratio:auto}
 .whole.wide .pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
 .whole .tag{color:var(--goldi);font-size:15px;margin-bottom:10px}
@@ -178,7 +179,7 @@ footer a{color:var(--ivory)}
 
 <section class="band" id="overview"><div class="wrap">
   <h2>Every room furnished as a complete set</h2>
-  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser, a mirror and, where the design calls for it, a stool — so each room feels finished and considered. The dining room follows the same approach. Each room has its own look, while all share the same quality and calm, neutral palette.</p>
+  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser, a mirror and, where the design calls for it, a stool — so each room feels finished and considered. The dining and living rooms follow the same approach. Each room has its own look, while all share the same quality and calm, neutral palette.</p>
   <div class="figs" id="figs"></div>
   <div class="rooms" id="rooms"></div>
 </div></section>
@@ -295,12 +296,23 @@ const rooms=[
     text:"A high, gently curved back that wraps into the seat for support at long dinners. The front and seat are upholstered in smooth taupe faux leather with contrast topstitching, while the outer back is finished in a textured cream weave. It stands on slim tapered black legs tipped in brushed gold.",
     gal:[["dining-chair-styled-angle","Upholstered dining chair styled beside the table"],["dining-chair-styled-front","Dining chair from the front, styled beside the table"],["dining-chair-styled-back","Dining chair from the back showing the textured cream weave"],["chair-stitching-detail","Close-up of the taupe faux leather and contrast topstitching"],["chair-leg-detail","Tapered black leg with brushed gold tip"]],
     spec:[["Quantity","8"],["Seat and front","Taupe faux leather, contrast stitching"],["Outer back","Textured cream weave"],["Legs","Tapered black metal, brushed gold tips"]]}
+  ]},
+ {id:"living-room",kind:"living",label:"Living room",room:"Modular lounge",name:"Ivory Modular Lounge",forName:"the living room",
+  dir:"living-room",hero:"modular-sofa-styled-room",whole:"right-arm-sofa-styled-front",wholePhoto:true,
+  set:[[1,"Right-Arm Sofa Module"]],
+  intro:"A deep, low modular sofa in a soft ivory weave, built from separate units that lock together, so the layout can follow the room. Generous cushions and dark block feet give it a relaxed, grounded look against warm timber.",
+  pal:[["#ece5d9","#2a211b","Ivory weave"],["#d9cfc0","#2a211b","Warm oatmeal"],["#2b2019","#efe6d8","Espresso feet"]],
+  items:[
+   {tag:"Sofa module",name:"Right-Arm Sofa Module",
+    text:"A deep-seated sofa unit with a single square arm on the right, a plump back cushion and a loose bolster cushion in the corner. It is upholstered in a textured ivory weave and stands on dark wooden block feet. Metal connector brackets on the open side lock it securely to the neighbouring module, and the seat cushion is held in place with a hook-and-loop strip so it never slides.",
+    gal:[["right-arm-sofa-styled-angle","Right-arm sofa module styled in the room, seen at an angle"],["right-arm-sofa-styled-front","Right-arm sofa module from the front"],["seat-base-detail","Seat base with hook-and-loop strip that holds the cushion in place"],["cushion-zip-detail","Back cushion with zipped, removable cover"]],
+    spec:[["Quantity","1"],["Arm","Right side"],["Upholstery","Textured ivory weave, zipped removable covers"],["Base","Dark wooden block feet, connector brackets"]]}
   ]}
 ];
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const src=(r,f)=>`images/${r.dir}/${f}.jpg`;
-const beds=rooms.filter(r=>r.kind!=="dining");
+const beds=rooms.filter(r=>!r.kind);
 const pieces=rooms.reduce((n,r)=>n+r.items.reduce((m,i)=>m+(i.n??parseInt(i.spec[0][1])),0),0);
 
 document.getElementById('navlinks').innerHTML=
@@ -313,8 +325,8 @@ document.getElementById('figs').innerHTML=[
 
 const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`;
 let cards=beds.map(card);
-for(let n=beds.length+1;n<=TOTAL;n++)cards.push(`<div class="room todo"><div><b>Bedroom ${n}</b><span>Selection to follow</span></div></div>`);
-cards.push(...rooms.filter(r=>r.kind==="dining").map(card));
+if(beds.length<TOTAL){const f=beds.length+1;cards.push(`<div class="room todo"><div><b>Bedroom${f<TOTAL?`s ${f}–${TOTAL}`:` ${f}`}</b><span>Selection to follow</span></div></div>`);}
+cards.push(...rooms.filter(r=>r.kind).map(card));
 const roomsEl=document.getElementById('rooms');roomsEl.innerHTML=cards.join('');roomsEl.style.setProperty('--n',cards.length);
 
 document.getElementById('bedrooms').innerHTML=rooms.map((r,ri)=>`
@@ -337,8 +349,8 @@ ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
     <dl>${i.spec.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
   </div>
 </article>`).join('')}
-<article class="whole${r.wide?' wide':''}">
-  <img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set on a white background')}">
+<article class="whole${r.wide?' wide':''}${r.wholePhoto?' photo':''}">
+  <img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set'+(r.wholePhoto?'':' on a white background'))}">
   <div>
     <div class="tag">${r.label} · Complete set</div>
     <h3>Everything you will receive for ${r.forName||r.label}</h3>
@@ -356,7 +368,7 @@ const steps=[
  ["Installation","Assembly, mirror mounting and final placement."]
 ];
 document.getElementById('steps').innerHTML=steps.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
-const incl=["Sourcing and ordering of every piece in each room","Coordination of deliveries to the villa","Full assembly of beds, bedside tables, dressers, stools and dining furniture","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every room and handover"];
+const incl=["Sourcing and ordering of every piece in each room","Coordination of deliveries to the villa","Full assembly of beds, bedside tables, dressers, stools, dining and living room furniture","Wall mounting of mirrors, including connection of lit mirrors","Removal of packaging from the property","Final walkthrough of every room and handover"];
 document.getElementById('incl').innerHTML=incl.map(t=>`<li>${t}</li>`).join('');
 }
 </script>
