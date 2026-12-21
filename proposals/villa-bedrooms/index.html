@@ -88,7 +88,7 @@ dt{color:var(--soft)}dd{margin:0}
 .whole{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:clamp(36px,5vw,64px);padding-top:clamp(36px,5vw,64px);border-top:1px solid var(--line)}
 .whole img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff}
 .whole.photo img{object-fit:cover;background:none}
-.whole .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whole .duo img{aspect-ratio:3/4}
+.whole .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.whole .duo img{aspect-ratio:3/4}.whole .duo.fit img{aspect-ratio:auto;height:min(60vh,105mm);object-fit:cover}
 .whole.wide{grid-template-columns:1fr;align-content:center}.whole.wide img{aspect-ratio:auto}
 .whole.wide .pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
 .whole .tag{color:var(--goldi);font-size:15px;margin-bottom:10px}
@@ -286,8 +286,8 @@ const rooms=[
   ]},
  {id:"bedroom-4",label:"Bedroom 4",room:"Kids bedroom",name:"Natural Wood Kids Room",
   dir:"bedroom-4",hero:"single-bed-styled-front",
-  set:[[1,"Single Bed with Bookcase Headboard"],[1,"Bedside Table with Shelves and Drawer"]],whole:"bedroom-set-with-bedside",
-  intro:"A warm, practical room for a child. A single bed in a natural wood-grain finish with a built-in bookcase headboard and a matching bedside table keep books, a lamp and favourite things within reach, in a simple, sturdy design that grows with them.",
+  set:[[1,"Single Bed with Bookcase Headboard"],[1,"Bedside Table with Shelves and Drawer"],[1,"Gold Leaner Floor Mirror"]],whole:[["bedroom-set-with-bedside","contain"],"floor-mirror-styled"],wholeCols:"minmax(0,2fr) minmax(0,1fr)",
+  intro:"A warm, practical room for a child. A single bed in a natural wood-grain finish with a built-in bookcase headboard and a matching bedside table keep books, a lamp and favourite things within reach, in a simple, sturdy design that grows with them. A tall gold-framed leaner mirror adds a touch of polish.",
   pal:[["#c99a62","#1d150f","Natural wood grain"],["#efe8dc","#2a211b","Soft linen"],["#8f9aa8","#1d150f","Calm grey-blue"]],
   items:[
    {tag:"Bed",name:"Single Bed with Bookcase Headboard",
@@ -297,7 +297,11 @@ const rooms=[
    {tag:"Bedside table",name:"Bedside Table with Shelves and Drawer",
     text:"A matching bedside table in the same natural wood-grain finish, with a moulded top edge that echoes the headboard. Two open shelves hold books and a lamp, and a deep drawer on smooth metal runners with a black bar handle keeps small things tidy.",
     gal:[["bedside-table-styled","Bedside table with shelves and drawer, styled beside the bed","center 60%","1"],["bedside-table-drawer-open","Drawer open on smooth metal runners"],["bedside-table-top-detail","Wood-grain top with moulded edge"]],
-    spec:[["Quantity","1"],["Storage","2 open shelves, 1 drawer"],["Handle","Black metal bar"],["Finish","Natural wood grain"]]}
+    spec:[["Quantity","1"],["Storage","2 open shelves, 1 drawer"],["Handle","Black metal bar"],["Finish","Natural wood grain"]]},
+   {tag:"Mirror",name:"Gold Leaner Floor Mirror",
+    text:"A large 200 by 100 cm mirror built from three layered panels: two tall rectangles with softly rounded corners and a long oval at the centre, each edged in a slim brushed-gold frame. It can lean against the wall as a full-length dressing mirror, or be hung upright or sideways with the hooks on the back.",
+    gal:[["floor-mirror-styled","Gold leaner floor mirror resting against the wall","center 50%","1"],["floor-mirror-hung-landscape","The same mirror hung sideways above a cabinet"],["floor-mirror-frame-detail","Slim brushed-gold frames on the layered panels"],["floor-mirror-back-hooks","Hanging hooks on the back of the frame"]],
+    spec:[["Quantity","1"],["Size","200 x 100 cm"],["Frame","Slim brushed gold"],["Use","Lean on the floor or hang upright or sideways"]]}
   ]},
  {id:"dining-room",kind:"dining",label:"Dining room",room:"Eight-seater dining",name:"Marble and Copper Dining Set",forName:"the dining room",
   dir:"dining-room",hero:"dining-table-styled-angle",whole:"dining-set-complete-with-chairs",wide:true,
@@ -395,7 +399,7 @@ ${r.items.map((i,k)=>`<article class="item${k%2?' flip':''}">
   </div>
 </article>`).join('')}
 <article class="whole${r.wide?' wide':''}${r.wholePhoto?' photo':''}">
-  ${Array.isArray(r.whole)?`<div class="duo" style="grid-template-columns:repeat(${r.whole.length},minmax(0,1fr))">${r.whole.map(f=>`<img src="${src(r,f)}" alt="${esc(r.label+': '+f.replace(/-/g,' '))}">`).join('')}</div>`:`<img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set'+(r.wholePhoto?'':' on a white background'))}">`}
+  ${Array.isArray(r.whole)?`<div class="duo${r.wholeCols?' fit':''}" style="grid-template-columns:${r.wholeCols||`repeat(${r.whole.length},minmax(0,1fr))`}">${r.whole.map(e=>{const [f,fit]=Array.isArray(e)?e:[e];return `<img src="${src(r,f)}" alt="${esc(r.label+': '+f.replace(/-/g,' '))}"${fit?` style="object-fit:${fit};background:#fff"`:''}>`}).join('')}</div>`:`<img src="${src(r,r.whole||'bedroom-suite-complete-set')}" alt="${esc('Complete '+r.label+' set'+(r.wholePhoto?'':' on a white background'))}">`}
   <div>
     <div class="tag">${r.label} · Complete set</div>
     <h3>Everything you will receive for ${r.forName||r.label}</h3>
