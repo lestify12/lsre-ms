@@ -214,21 +214,17 @@ const rooms=[
   pal:[["#ece6dc","#2a211b","Ivory upholstery"],["#b08d57","#1d150f","Brushed gold"],["#3b2b22","#f3ece2","Dark oak"],["#e9e2d8","#2a211b","Marble-effect stone"]],
   items:[
    {tag:"Bed",name:"Upholstered King Bed with Wing Headboard",
-    text:"A low platform bed with a tall channel-tufted headboard, framed by wide ivory wing panels. Brushed-gold strips run between the panels and around the plinth, and dark oak columns finish each side.",
-    gal:[["king-bed-styled-front","King bed from the front with channel-tufted headboard and wing panels"],["king-bed-platform-base","Upholstered platform base with brushed-gold plinth"],["headboard-post-detail","Dark oak column with brushed-gold cap beside the headboard"],["king-bed-styled-angle","King bed styled in the room, seen at an angle"]],
-    spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Ivory, vertical channel tufting"],["Accents","Brushed-gold trim and plinth, dark oak columns"]]},
+    text:"A low platform bed with a tall channel-tufted headboard, framed by wide ivory wing panels. Brushed-gold columns stand between the panels over dark oak bases, and a brushed-gold plinth runs around the foot of the bed.",
+    gal:[["king-bed-styled-front","King bed from the front with channel-tufted headboard and wing panels"],["king-bed-styled-angle","King bed styled in the room, seen at an angle"]],
+    spec:[["Quantity","1"],["Mattress size","180 × 200 cm (king)"],["Upholstery","Ivory, vertical channel tufting"],["Accents","Brushed-gold columns and plinth, dark oak bases"]]},
    {tag:"Bedside",name:"Two-Drawer Bedside Table",
-    text:"A rounded bedside table that sits against the headboard wings. Two ivory drawers with brushed-gold pulls are wrapped by a dark oak side, under a light stone-effect top.",
-    gal:[["bedside-table-styled","Bedside table with lamp beside the bed"],["bedside-table-front","Bedside table from the front, set against the headboard wing"],["bedroom-suite-complete-set","Pair of bedside tables shown with the complete suite"]],
-    spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Ivory fronts, dark oak side, stone-effect top"],["Hardware","Brushed-gold oval pulls"]]},
-   {tag:"Storage",name:"Six-Drawer Dresser with Stone Top",
-    text:"A wide dresser with softly curved ends in dark oak, six deep ivory drawers and a marble-effect stone top with a fine gold edge. Generous storage that also works as a vanity.",
-    gal:[["dresser-with-oval-mirror","Six-drawer dresser with oval mirror above"],["dresser-stone-top-detail","Marble-effect stone top with gold edge"],["dresser-drawer-detail","Open drawer showing the lined interior"]],
-    spec:[["Quantity","1"],["Drawers","6"],["Top","Marble-effect stone with gold edging"],["Body","Ivory drawers, curved dark oak ends"]]},
-   {tag:"Mirror",name:"Illuminated Oval Wall Mirror",
-    text:"A large oval mirror in a slim ivory and gold frame, with built-in halo lighting that gives the room a soft evening glow. Mounted above the dresser.",
-    gal:[["dresser-mirror-illuminated","Oval mirror lit at night above the dresser"],["dresser-with-oval-mirror","Oval mirror in daylight"],["dresser-stone-top-detail","Mirror frame detail above the stone top"]],
-    spec:[["Quantity","1"],["Shape","Oval"],["Frame","Ivory and brushed gold"],["Lighting","Built-in halo light"]]}
+    text:"A rounded bedside table that sits against the headboard wings. Two ivory drawers with brushed-gold pulls are wrapped by dark oak sides, under a white marble-effect top with a fine gold edge.",
+    gal:[["bedside-table","Bedside table with marble-effect top, ivory drawers and dark oak sides beside the bed"]],
+    spec:[["Quantity","2 (one each side)"],["Drawers","2 per table"],["Finish","Ivory fronts, dark oak sides, marble-effect top"],["Hardware","Brushed-gold oval pulls"]]},
+   {tag:"Dresser and mirror",name:"Six-Drawer Dresser with Illuminated Oval Mirror",n:2,
+    text:"A wide dresser with softly curved dark oak ends, six ivory drawers with brushed-gold pulls and a marble-effect stone top with a fine gold edge. Above it, a large oval mirror in an ivory and brushed-gold frame has built-in halo lighting for a soft evening glow.",
+    gal:[["dresser-with-oval-mirror","Six-drawer dresser with oval mirror above, in daylight"],["dresser-mirror-illuminated","Oval mirror lit at night above the dresser"],["dresser-stone-top-detail","Marble-effect stone top with gold edge and brushed-gold pulls"]],
+    spec:[["Quantity","1 dresser, 1 mirror"],["Drawers","6"],["Top","Marble-effect stone with gold edging"],["Body","Ivory drawers, curved dark oak ends"],["Mirror","Oval, ivory and gold frame, built-in halo light"]]}
   ]},
  {id:"bedroom-2",label:"Bedroom 2",room:"King bedroom",name:"Cream Bouclé King Suite",
   dir:"bedroom-2",hero:"king-bed-styled-angle",
@@ -282,7 +278,7 @@ const rooms=[
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const src=(r,f)=>`images/${r.dir}/${f}.jpg`;
-const pieces=rooms.reduce((n,r)=>n+r.items.reduce((m,i)=>m+parseInt(i.spec[0][1]),0),0);
+const pieces=rooms.reduce((n,r)=>n+r.items.reduce((m,i)=>m+(i.n??parseInt(i.spec[0][1])),0),0);
 
 document.getElementById('navlinks').innerHTML=
  [["overview","Overview"],...rooms.map(r=>[r.id,r.label]),["scope","Scope of work"],["terms","Terms and approval"]]
