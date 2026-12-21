@@ -143,7 +143,7 @@ footer a{color:var(--ivory)}
   #overview{break-before:auto}
   .rooms{grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:12px}
   .room div{padding:8px 10px}.room b{font-size:15px}.room span{font-size:11.5px;line-height:1.4}
-  .room.todo{padding:12px}
+  .room.todo{padding:12px}.room.todo b{white-space:nowrap;font-size:14px}
   section.items{display:block;min-height:0;padding-block:0;break-before:page}
   .item{break-before:page;min-height:210mm;align-content:center;border-top:0;padding-block:28px}
   .item:first-child{break-before:auto;padding-top:28px}
@@ -181,7 +181,7 @@ footer a{color:var(--ivory)}
 
 <section class="band" id="overview"><div class="wrap">
   <h2>Every room furnished as a complete set</h2>
-  <p class="lead">Every bedroom receives a matching set — king bed, a pair of bedside tables, a dresser, a mirror and, where the design calls for it, a stool — so each room feels finished and considered. The dining and living rooms follow the same approach. Each room has its own look, while all share the same quality and calm, neutral palette.</p>
+  <p class="lead">Every bedroom receives a matching set, from the bed to bedside tables, dressers and mirrors, so each room feels finished and considered. The dining and living rooms follow the same approach. Each room has its own look, while all share the same quality and calm, neutral palette.</p>
   <div class="figs" id="figs"></div>
   <div class="rooms" id="rooms"></div>
 </div></section>
@@ -283,6 +283,17 @@ const rooms=[
     text:"A six-drawer walnut dresser on block feet. The top two drawers have mirrored glass panels and the lower four are full walnut fronts with slim bronze pulls. Above it sits a large rectangular mirror in a slim walnut frame, and a cube stool upholstered in channel-stitched oatmeal linen on a cross-shaped walnut base completes the dressing area.",
     gal:[["dresser-with-mirror","Six-drawer walnut dresser with rectangular mirror above"],["dresser-drawers-open","Mirror-fronted top drawers open on metal runners"],["upholstered-stool","Linen cube stool on a cross-shaped walnut base"]],
     spec:[["Quantity","1 dresser, 1 mirror, 1 stool"],["Drawers","6 (top 2 with mirrored panels)"],["Finish","Walnut, slim dark bronze pulls"],["Mirror","Rectangular, slim walnut frame"],["Stool","Oatmeal linen, cross-shaped walnut base"]]}
+  ]},
+ {id:"bedroom-4",label:"Bedroom 4",room:"Kids bedroom",name:"Natural Wood Kids Room",
+  dir:"bedroom-4",hero:"single-bed-styled-front",
+  set:[[1,"Single Bed with Bookcase Headboard"]],
+  intro:"A warm, practical room for a child. A single bed in a natural wood-grain finish with a built-in bookcase headboard keeps books, a lamp and favourite things within reach, in a simple, sturdy design that grows with them.",
+  pal:[["#c99a62","#1d150f","Natural wood grain"],["#efe8dc","#2a211b","Soft linen"],["#8f9aa8","#1d150f","Calm grey-blue"]],
+  items:[
+   {tag:"Bed",name:"Single Bed with Bookcase Headboard",
+    text:"A 90 by 200 cm single bed in a warm natural wood-grain finish. The tall headboard has two open shelves under a moulded top ledge, ideal for books, a clock or a night light. The footboard has softly rounded top corners, and a full panel base supports the mattress evenly.",
+    gal:[["single-bed-styled-angle","Single bed with bookcase headboard styled in a kids bedroom"],["single-bed-styled-front","Single bed from the front"],["headboard-shelves-detail","Two open shelves under the moulded headboard ledge"],["footboard-detail","Footboard with softly rounded corner"],["bed-base-detail","Full panel base that supports the mattress"]],
+    spec:[["Quantity","1"],["Size","Single, 90 x 200 cm"],["Headboard","Bookcase, 2 open shelves"],["Finish","Natural wood grain"]]}
   ]},
  {id:"dining-room",kind:"dining",label:"Dining room",room:"Eight-seater dining",name:"Marble and Copper Dining Set",forName:"the dining room",
   dir:"dining-room",hero:"dining-table-styled-angle",whole:"dining-set-complete-with-chairs",wide:true,
