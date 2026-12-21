@@ -308,8 +308,8 @@ const rooms=[
   ]},
  {id:"bedroom-4",kind:"maid",label:"Maid's room",room:"Staff bedroom",name:"Natural Wood Maid's Room",forName:"the maid's room",
   dir:"bedroom-4",hero:"single-bed-styled-front",
-  set:[[1,"Single Bed with Bookcase Headboard"],[1,"Bedside Table with Shelves and Drawer"],[1,"Gold Leaner Floor Mirror"]],whole:[["bedroom-set-with-bedside","contain"],"floor-mirror-styled"],wholeCols:"minmax(0,2fr) minmax(0,1fr)",
-  intro:"A comfortable, private room for live-in staff, furnished to the same standard as the rest of the villa. A natural wood-grain single bed with a built-in bookcase headboard and a matching bedside table keep books, a lamp and personal things within easy reach, and a tall gold-framed leaner mirror adds a polished finishing touch.",
+  set:[[1,"Single Bed with Bookcase Headboard"],[1,"Bedside Table with Shelves and Drawer"]],whole:"bedroom-set-with-bedside",
+  intro:"A comfortable, private room for live-in staff, furnished to the same standard as the rest of the villa. A natural wood-grain single bed with a built-in bookcase headboard and a matching bedside table keep books, a lamp and personal things within easy reach.",
   pal:[["#c99a62","#1d150f","Natural wood grain"],["#efe8dc","#2a211b","Soft linen"],["#8f9aa8","#1d150f","Calm grey-blue"]],
   items:[
    {tag:"Bed",name:"Single Bed with Bookcase Headboard",
@@ -319,11 +319,7 @@ const rooms=[
    {tag:"Bedside table",name:"Bedside Table with Shelves and Drawer",
     text:"Made to match. The same natural wood-grain finish and moulded top edge as the headboard, with two open shelves for books and a lamp, and a deep drawer on smooth metal runners with a black bar handle.",
     gal:[["bedside-table-styled","Bedside table with shelves and drawer, styled beside the bed","center 60%","1"],["bedside-table-drawer-open","Drawer open on smooth metal runners"],["bedside-table-top-detail","Wood-grain top with moulded edge"]],
-    spec:[["Quantity","1"],["Storage","2 open shelves, 1 drawer"],["Handle","Black metal bar"],["Finish","Natural wood grain"]]},
-   {tag:"Mirror",name:"Gold Leaner Floor Mirror",
-    text:"A statement piece at 200 by 100 cm. Three layered panels, two tall rounded rectangles and a long oval at the centre, each edged in slim brushed gold. Lean it against the wall as a full-length mirror, or hang it upright or sideways using the hooks on the back.",
-    gal:[["floor-mirror-styled","Gold leaner floor mirror resting against the wall","center 50%","1"],["floor-mirror-hung-landscape","The same mirror hung sideways above a cabinet"],["floor-mirror-frame-detail","Slim brushed-gold frames on the layered panels"],["floor-mirror-back-hooks","Hanging hooks on the back of the frame"]],
-    spec:[["Quantity","1"],["Size","200 x 100 cm"],["Frame","Slim brushed gold"],["Use","Lean on the floor or hang upright or sideways"]]}
+    spec:[["Quantity","1"],["Storage","2 open shelves, 1 drawer"],["Handle","Black metal bar"],["Finish","Natural wood grain"]]}
   ]},
  {id:"dining-room",kind:"dining",label:"Dining room",room:"Eight-seater dining",name:"Marble and Copper Dining Set",forName:"the dining room",
   dir:"dining-room",hero:"dining-table-styled-angle",whole:"dining-set-complete-with-chairs",wide:true,
@@ -380,9 +376,9 @@ const rooms=[
     spec:[["Quantity","1 console, 1 mirror"],["Top","Sintered stone, round-ended"],["Base","Two fluted pedestals, brushed bronze-gold trim"],["Mirror","Large round, slim champagne-toned frame"]]}
   ]},
  {id:"family-lounge",kind:"living",label:"1st Floor - Living Room",room:"Sitting area",name:"Soft Curve Lounge",forName:"the first floor living room",
-  dir:"family-lounge",hero:"sofa-with-armchairs-styled-room",whole:["three-seater-sofa-styled-front","armchair-styled-front","coffee-table-styled-front","tv-unit-styled-front"],wholePhoto:true,wide:true,
-  set:[[1,"Curved Three-Seater Sofa"],[2,"Curved Lounge Armchair"],[1,"Travertine Coffee Table with Walnut Pedestal"],[1,"White and Oak TV Unit"]],
-  intro:"A softer, more relaxed living room on the first floor, made for everyday family life. A deep curved three-seater and two matching armchairs in oatmeal weave gather around a soft-cornered travertine coffee table, facing a crisp white and oak TV unit. Rounded shapes, natural materials and comfort at every seat.",
+  dir:"family-lounge",hero:"sofa-with-armchairs-styled-room",whole:["three-seater-sofa-styled-front","armchair-styled-front","coffee-table-styled-front","tv-unit-styled-front","floor-mirror-styled"],wholePhoto:true,wide:true,
+  set:[[1,"Curved Three-Seater Sofa"],[2,"Curved Lounge Armchair"],[1,"Travertine Coffee Table with Walnut Pedestal"],[1,"White and Oak TV Unit"],[1,"Gold Leaner Floor Mirror"]],
+  intro:"A softer, more relaxed living room on the first floor, made for everyday family life. A deep curved three-seater and two matching armchairs in oatmeal weave gather around a soft-cornered travertine coffee table, facing a crisp white and oak TV unit, while a tall gold-framed leaner mirror opens up the room and bounces the light. Rounded shapes, natural materials and comfort at every seat.",
   pal:[["#e7dfd2","#2a211b","Oatmeal weave"],["#6b4426","#f3ece2","Cocoa accent"],["#d8cebf","#2a211b","Travertine"],["#5a3826","#f3ece2","Walnut"],["#c99a62","#2a211b","Natural oak"]],
   items:[
    {tag:"Sofa",name:"Curved Three-Seater Sofa",
@@ -400,7 +396,11 @@ const rooms=[
    {tag:"TV unit",name:"White and Oak TV Unit",
     text:"Crisp matte white fronts framed by a natural oak top and base band. Three handle-free compartments open on soft flap-down doors with gas stays, and an open oak shelf with a rear cable outlet keeps devices tidy. On a recessed plinth, sized for screens up to 70 inches. Television and decor shown for styling.",
     gal:[["tv-unit-styled-angle","White and oak TV unit styled in the room, seen at an angle"],["tv-unit-styled-front","White and oak TV unit from the front"],["tv-unit-flaps-open","Flap-down doors open to show the storage compartments"],["tv-unit-oak-detail","Oak top, matte white fronts and oak base band"]],
-    spec:[["Quantity","1"],["Screen size","Up to 70 inches"],["Finish","Matte white fronts, natural oak top and base band"],["Storage","3 flap-down compartments, 1 open shelf"]]}
+    spec:[["Quantity","1"],["Screen size","Up to 70 inches"],["Finish","Matte white fronts, natural oak top and base band"],["Storage","3 flap-down compartments, 1 open shelf"]]},
+   {tag:"Mirror",name:"Gold Leaner Floor Mirror",
+    text:"A statement piece at 200 by 100 cm. Three layered panels, two tall rounded rectangles and a long oval at the centre, each edged in slim brushed gold. Lean it against the wall as a full-length mirror, or hang it upright or sideways using the hooks on the back.",
+    gal:[["floor-mirror-styled","Gold leaner floor mirror resting against the wall","center 50%","1"],["floor-mirror-hung-landscape","The same mirror hung sideways above a cabinet"],["floor-mirror-frame-detail","Slim brushed-gold frames on the layered panels"],["floor-mirror-back-hooks","Hanging hooks on the back of the frame"]],
+    spec:[["Quantity","1"],["Size","200 x 100 cm"],["Frame","Slim brushed gold"],["Use","Lean on the floor or hang upright or sideways"]]}
   ]},
  {id:"pool-terrace",kind:"outdoor",label:"Pool terrace",room:"Outdoor seating",name:"Natural Rattan Pool Terrace",forName:"the pool terrace",
   dir:"pool-terrace",hero:"outdoor-set-styled-front",whole:["outdoor-sofa-styled-front","outdoor-armchair-styled-front","outdoor-coffee-table-styled","bistro-chair-styled-front","bistro-table-styled","lounger-styled-front"],wholePhoto:true,wide:true,
