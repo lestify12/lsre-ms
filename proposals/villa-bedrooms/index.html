@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Villa furnishing proposal</title>
-<meta name="claude:search" content="A client furnishing proposal for a six-bedroom villa from Luxe Signature for Property Care Co. L.L.C, covering the bedrooms, dining room, living areas and outdoor terraces. Each room has photos, materials, finishes and quantities, followed by scope of work, terms and a sign-off. Styled like a luxury interior design proposal or furniture schedule in espresso, ivory and brushed gold.">
+<meta name="claude:search" content="A client furnishing proposal for a six-bedroom villa from LS for Property Care Co. L.L.C, covering the bedrooms, dining room, living areas and outdoor terraces. Each room has photos, materials, finishes and quantities, followed by scope of work, terms and a sign-off. Styled like a luxury interior design proposal or furniture schedule in espresso, ivory and brushed gold.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
@@ -168,14 +168,13 @@ footer a{color:var(--ivory)}
 
 <header class="cover">
   <div class="txt">
-    <div class="brand"><div>Luxe Signature<br>for Property Care Co. L.L.C</div></div>
+    <div class="brand"><div>LS for Property Care Co. L.L.C</div></div>
     <div>
       <h1>Villa furnishing proposal</h1>
       <p class="sub">Every room of the villa, furnished as one considered whole. Bedrooms, dining, living and outdoor spaces, each with a character of its own, sourced, delivered and installed by a single team.</p>
     </div>
     <div class="meta">
-      <div><span>Prepared for</span>Our valued client</div>
-      <div><span>Prepared by</span>Luxe Signature for Property Care Co. L.L.C</div>
+      <div><span>Prepared by</span>LS for Property Care Co. L.L.C</div>
       <div><span>Date</span>21 December 2026</div>
     </div>
   </div>
@@ -231,16 +230,16 @@ footer a{color:var(--ivory)}
   </div>
   <div>
     <h2>Approval</h2>
-    <p>By signing below, the client approves the furniture selection in this proposal and authorises Luxe Signature for Property Care Co. L.L.C to proceed with the order.</p>
+    <p>By signing below, the client approves the furniture selection in this proposal and authorises LS for Property Care Co. L.L.C to proceed with the order.</p>
     <div class="sign">
       <div><b>Client</b>Name, signature and date</div>
-      <div><b>Luxe Signature for Property Care Co. L.L.C</b>Name, signature and date</div>
+      <div><b>LS for Property Care Co. L.L.C</b>Name, signature and date</div>
     </div>
   </div>
 </div></section>
 
 <footer class="band"><div class="wrap">
-  <div><b>Luxe Signature for Property Care Co. L.L.C</b>Thank you for trusting us with your home.</div>
+  <div><b>LS for Property Care Co. L.L.C</b>Thank you for trusting us with your home.</div>
   <div><span>Office</span>Golden Mile 8, Palm Jumeirah Road, Nakhlat Jumeira, Dubai</div>
   <div><span>Phone</span><a href="tel:+97145850981">+971 4 585 0981</a></div>
   <div><span>Email</span><a href="mailto:operations@forpropertycareco.ae">operations@forpropertycareco.ae</a></div>
@@ -471,6 +470,17 @@ const rooms=[
     text:"A clear glass top set into a woven black wicker rim, on curved supports above a flared woven base and four slim legs. Sized for two cups and a small plant. Decor shown for styling.",
     gal:[["wicker-table-top-detail","Clear glass top in a woven wicker rim"]],
     spec:[["Quantity","1"],["Top","Clear glass, round"],["Base","Flared woven wicker on four legs"]]}
+  ]},
+ {id:"curtains",kind:"villa",label:"Whole villa",room:"Window dressing",name:"Blackout Curtains",forName:"the whole villa",
+  dir:"curtains",hero:"blackout-curtains-styled",whole:"blackout-curtains-styled",wholePhoto:true,
+  set:[[15,"Blackout Curtain"]],
+  intro:"The finishing layer for every room. Full-length blackout curtains in a soft light grey hang in deep, even folds from ceiling to floor, blocking out the morning sun for restful sleep and bringing warmth, privacy and quiet to the whole villa.",
+  pal:[["#c9c9c7","#2a211b","Soft light grey"],["#ece6dc","#2a211b","Warm neutral walls"]],
+  items:[
+   {tag:"Curtains",name:"Blackout Curtain",n:15,
+    text:"A full-length curtain in a soft, matte light grey with a velvety hand and a fully blackout weave. A back-tab heading gathers the fabric into deep, even pleats along the rod, and the generous length lets each panel pool gently on the floor for a tailored finish. Supplied for windows throughout the villa. Rod and decor shown for styling.",
+    gal:[["curtains-pair-with-rod","Pair of blackout curtains framing a window"],["curtain-heading-detail","Back-tab heading with deep, even pleats"],["curtain-hem-detail","Soft folds pooling at the floor"]],
+    spec:[["Quantity","15"],["Fabric","Soft light grey, blackout"],["Heading","Back tab, even pleats"],["Length","Full length, floor to ceiling"],["Coverage","Windows throughout the villa"]]}
   ]}
 ];
 
@@ -484,7 +494,7 @@ document.getElementById('navlinks').innerHTML=
  .map(([h,t])=>`<a href="#${h}">${t}</a>`).join('');
 
 document.getElementById('figs').innerHTML=[
- [rooms.length,"rooms and spaces furnished"],[pieces,"pieces in total"]
+ [rooms.filter(r=>r.kind!=="villa").length,"rooms and spaces furnished"],[pieces,"pieces in total"]
 ].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
 
 const card=r=>`<a class="room" href="#${r.id}"><img src="${src(r,r.hero)}" alt="${esc(r.name)}"><div><b>${r.label}</b><span>${r.name}</span></div></a>`;
