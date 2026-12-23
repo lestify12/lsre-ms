@@ -3,13 +3,21 @@ package com.luxesignature.lsrecalls
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.telephony.PhoneStateListener
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
+import android.view.Gravity
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.widget.TextView
 import java.io.File
 
 /**
@@ -17,6 +25,9 @@ import java.io.File
  * (Google's Phone app, UAE Samsungs). Android lets an app record during a call only while it has an accessibility
  * service switched on, so the recording happens here. It reads nothing on screen.
  *
+ * Android silences an app's recording during a call unless the app's recording started after the call's own, or the
+ * app shows something on top. So recording starts a moment after the call connects, a small "● Recording" label
+ * shows during the call, and if Android still silences it the recording restarts with the next sound source.
  * How much of the other person is heard depends on the phone: the sound source can be changed in Admin settings.
  * Each recording is saved as rec_<start>_<end>.m4a in the app's own storage; SyncWorker matches it to the call in the
  * call log, uploads it and deletes it.
@@ -26,6 +37,10 @@ class CallRecorderService : AccessibilityService() {
     private var file: File? = null
     private var startedAt = 0L
     private var telephonyCallback: Any? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var overlay: TextView? = null
+    private var inCall = false
+    private var sourceQueue: MutableList<Int> = mutableListOf()
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -52,19 +67,72 @@ class CallRecorderService : AccessibilityService() {
 
     private fun onCallState(state: Int) {
         when (state) {
-            TelephonyManager.CALL_STATE_OFFHOOK -> start()
-            TelephonyManager.CALL_STATE_IDLE -> stop()
+            TelephonyManager.CALL_STATE_OFFHOOK -> {
+                if (inCall) return
+                val prefs = Prefs(this)
+                if (!prefs.paired || !prefs.recordCalls) return
+                inCall = true
+                showOverlay()
+                sourceQueue = sources(prefs.audioSource).toMutableList()
+                // Start after the call's own audio, so Android lets this recording hear it.
+                main.postDelayed({ if (inCall) start() }, START_DELAY_MS)
+            }
+            TelephonyManager.CALL_STATE_IDLE -> {
+                inCall = false
+                main.removeCallbacksAndMessages(null)
+                stop()
+                hideOverlay()
+            }
         }
     }
 
+    /** A small label on top during the call: Android only lets an accessibility service record while it shows one. */
+    private fun showOverlay() {
+        if (overlay != null) return
+        runCatching {
+            val wm = getSystemService(WindowManager::class.java)
+            val v = TextView(this).apply {
+                text = "● Recording"
+                textSize = 11f
+                setTextColor(Color.WHITE)
+                val pad = (6 * resources.displayMetrics.density).toInt()
+                setPadding(pad * 2, pad, pad * 2, pad)
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#CCB91C1C"))
+                    cornerRadius = 40f
+                }
+            }
+            val lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT,
+            ).apply {
+                gravity = Gravity.TOP or Gravity.END
+                y = (40 * resources.displayMetrics.density).toInt()
+                x = (12 * resources.displayMetrics.density).toInt()
+            }
+            wm.addView(v, lp)
+            overlay = v
+        }
+    }
+
+    private fun hideOverlay() {
+        val v = overlay ?: return
+        overlay = null
+        runCatching { getSystemService(WindowManager::class.java).removeView(v) }
+    }
+
+    @android.annotation.SuppressLint("WrongConstant") // sources() only returns MediaRecorder.AudioSource values
     private fun start() {
         if (recorder != null) return
         val prefs = Prefs(this)
-        if (!prefs.paired || !prefs.recordCalls) return
         val dir = recordingsDir(this)
         val begin = System.currentTimeMillis()
         val out = File(dir, "rec_${begin}.part")
-        for (source in sources(prefs.audioSource)) {
+        while (sourceQueue.isNotEmpty()) {
+            val source = sourceQueue.removeAt(0)
             val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else @Suppress("DEPRECATION") MediaRecorder()
             try {
                 r.setAudioSource(source)
@@ -80,6 +148,7 @@ class CallRecorderService : AccessibilityService() {
                 file = out
                 startedAt = begin
                 prefs.lastRecorderError = null
+                main.postDelayed({ checkSilenced() }, SILENCE_CHECK_MS)
                 return
             } catch (e: Exception) {
                 r.release()
@@ -87,6 +156,23 @@ class CallRecorderService : AccessibilityService() {
                 prefs.lastRecorderError = "Could not record (${e.javaClass.simpleName})"
             }
         }
+    }
+
+    /** If Android is silencing this recording, drop it and start again with the next sound source. */
+    private fun checkSilenced() {
+        val r = recorder ?: return
+        if (Build.VERSION.SDK_INT < 29) return
+        val silenced = runCatching { r.activeRecordingConfiguration?.isClientSilenced == true }.getOrDefault(false)
+        if (!silenced) return
+        Prefs(this).lastRecorderError = "Android silenced the recording"
+        if (sourceQueue.isEmpty()) return // keep what we have: nothing else to try
+        recorder = null
+        val out = file
+        file = null
+        runCatching { r.stop() }
+        r.release()
+        out?.delete()
+        if (inCall) start()
     }
 
     private fun stop() {
@@ -111,7 +197,9 @@ class CallRecorderService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
         stop()
+        hideOverlay()
         val tm = getSystemService(TelephonyManager::class.java)
         runCatching {
             val cb = telephonyCallback
@@ -123,6 +211,9 @@ class CallRecorderService : AccessibilityService() {
     }
 
     companion object {
+        private const val START_DELAY_MS = 1_500L
+        private const val SILENCE_CHECK_MS = 3_000L
+
         /** The sound sources an admin can pick; "auto" tries them in this order. */
         val SOURCES = linkedMapOf(
             "auto" to "Automatic",
