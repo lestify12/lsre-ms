@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { assignLeadAction, changeLeadStatusAction, takeLeadAction, updateLeadRequirementsAction } from "@/actions/leads";
+import { assignLeadAction, changeLeadStatusAction, deleteLeadAction, takeLeadAction, updateLeadRequirementsAction } from "@/actions/leads";
 import { FormDrawer } from "@/components/drawer";
 import { ActionForm, SelectField, TextField } from "@/components/form";
 import { ActivityCard } from "@/components/records/activity-card";
@@ -63,6 +63,12 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
             ) : null}
             {isOpen && canEdit && can(user, "manageDeals") ? (
               <LinkButton href={`/${locale}/deals/new?type=${dealType}&leadId=${lead.id}`}>{m.leads.convert}</LinkButton>
+            ) : null}
+            {can(user, "manageSettings") ? (
+              <ActionForm action={deleteLeadAction} inline submitLabel={m.leads.deleteLead} submitVariant="ghost" confirm={m.leads.deleteLeadConfirm}>
+                <input type="hidden" name="leadId" value={lead.id} />
+                <input type="hidden" name="locale" value={locale} />
+              </ActionForm>
             ) : null}
           </>
         }

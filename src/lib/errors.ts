@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   "expired_id",
   "commission_required",
   "unit_has_live_deal",
+  "lead_has_deal",
   "unit_not_available",
   "listing_needs_form_a_and_permit",
   "form_a_expired",

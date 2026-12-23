@@ -298,6 +298,40 @@ export async function changeLeadStatus(user: CurrentUser, leadId: string, status
 }
 
 /**
+ * Admins delete a junk lead (spam, wrong number, not a sales enquiry). Refused once the lead has a deal. Its tasks and
+ * assignment history go with it; linked chats and form records stay, unlinked. The client's contact is deleted too
+ * when nothing else uses it (another lead, a deal, documents, a listing).
+ */
+export async function deleteLead(user: CurrentUser, leadId: string) {
+  if (!can(user, "manageSettings")) throw new DomainError("forbidden");
+  await withActor(user, async (trx) => {
+    const lead = await trx.selectFrom("leads").select(["id", "contactId", "status", "source"]).where("id", "=", leadId).executeTakeFirst();
+    if (!lead) throw new DomainError("not_found");
+    const deal = await trx.selectFrom("deals").select("id").where("leadId", "=", leadId).limit(1).executeTakeFirst();
+    if (deal) throw new DomainError("lead_has_deal");
+    await trx.deleteFrom("activities").where("leadId", "=", leadId).execute();
+    await trx.deleteFrom("leadAssignments").where("leadId", "=", leadId).execute();
+    await trx.updateTable("marketingLeads").set({ convertedLeadId: null }).where("convertedLeadId", "=", leadId).execute();
+    await trx.deleteFrom("leads").where("id", "=", leadId).execute();
+    await audit(trx, user, "delete", "lead", leadId, { old: { status: lead.status, source: lead.source, contactId: lead.contactId } });
+
+    const docs = await trx.selectFrom("documents").select("id").where("ownerType", "=", "contact").where("ownerId", "=", lead.contactId).limit(1).executeTakeFirst();
+    if (docs) return;
+    // Any other use of the contact (another lead, a deal party, an owned property, a portal login…) is a foreign key:
+    // try the delete inside a savepoint and keep the contact if the database refuses.
+    await sql`savepoint drop_contact`.execute(trx);
+    try {
+      await trx.deleteFrom("contacts").where("id", "=", lead.contactId).execute();
+      await sql`release savepoint drop_contact`.execute(trx);
+      await audit(trx, user, "delete", "contact", lead.contactId, { old: { withLead: leadId } });
+    } catch (err) {
+      if ((err as { code?: string }).code !== "23503") throw err;
+      await sql`rollback to savepoint drop_contact`.execute(trx);
+    }
+  });
+}
+
+/**
  * Managers assign a lead to an agent, to the next agent by round-robin ("auto"), or to the pool ("pool").
  * Moving a lead to an agent of another team needs management approval unless management does it.
  */

@@ -10,6 +10,7 @@ import {
   assignLead,
   changeLeadStatus,
   createLead,
+  deleteLead,
   takeLeadFromPool,
   updateLeadRequirements,
 } from "@/lib/services/leads";
@@ -99,6 +100,14 @@ export const changeLeadStatusAction = formAction(
   },
   async (input, user) => {
     await changeLeadStatus(user, input.leadId, input.status, input.lostReason);
+  },
+);
+
+export const deleteLeadAction = formAction(
+  { permission: "manageSettings", schema: z.object({ leadId: id(), locale: optText() }) },
+  async (input, user) => {
+    await deleteLead(user, input.leadId);
+    redirect(`/${isLocale(input.locale) ? input.locale : "en"}/leads`);
   },
 );
 
