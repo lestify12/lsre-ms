@@ -38,7 +38,7 @@ export default async function CallsPage() {
           {isAdmin ? (
             <Card title={t.setupTitle}>
               <p className="whitespace-pre-line text-sm leading-6 text-zinc-600">{t.phoneHelp}</p>
-              <a href="/downloads/lsre-calls.apk" className={`${buttonClass("secondary")} mt-4 w-full`} download>
+              <a href="/api/calls/app" className={`${buttonClass("secondary")} mt-4 w-full`} download>
                 {t.download}
               </a>
               <div className="mt-4">

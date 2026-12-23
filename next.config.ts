@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   },
   // `npm run build` produces .next/standalone, which the Docker image runs without the full node_modules.
   output: "standalone",
+  // The LSRE Calls app is served to admins by /api/calls/app, not from public/.
+  outputFileTracingIncludes: { "/api/calls/app": ["./apps/lsre-calls.apk"] },
   poweredByHeader: false,
   async headers() {
     return [
