@@ -55,6 +55,9 @@ class Prefs(context: Context) {
     /** Settings are open before pairing, and afterwards only for a while after an admin unlock code. */
     val locked: Boolean get() = paired && System.currentTimeMillis() > unlockedUntil
 
+    /** An admin has the settings open (just after pairing, or with an unlock code). */
+    val setupOpen: Boolean get() = paired && System.currentTimeMillis() <= unlockedUntil
+
     val paired: Boolean get() = !token.isNullOrEmpty()
 
     fun unpair() {

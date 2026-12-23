@@ -6,8 +6,9 @@ log, finds the recording saved for each call in the folder the agent chose, and 
 
 - Admins only set phones up: CRM → Calls → Manage phones (/calls/phones) → Set up a phone → choose the agent → Get a pairing code (8 characters, 10 minutes, single
   use). The phone's calls go under that agent. The phone gets a device token; only its SHA-256 is stored.
-- The app locks once paired: changing the folder or unpairing needs an unlock code an admin makes for that phone
-  (Paired phones → Unlock code; one use, 10 minutes, settings stay open 10 minutes). Unpair in the CRM to cut a
+- The app is locked from the first launch: it only asks for an admin code (the pairing code). Pairing opens the
+  setup for 15 minutes, then it locks again. Once locked: changing the folder or unpairing needs an unlock code an admin makes for that phone
+  (Manage phones → Unlock code; one use, 10 minutes, settings stay open 15 minutes). Unpair in the CRM to cut a
   phone off at once. Admins can name each phone (e.g. "Phone 1"). Each check-in reports whether call access and the folder are still set; admins see a warning.
 - API: `POST /api/calls/pair`, `GET /api/calls/me?health=`, `POST /api/calls/unlock`, `POST /api/calls/recordings` (report a call; answers where to
   upload), `POST /api/calls/recordings/{id}/complete`. With S3 storage the phone uploads straight to the bucket

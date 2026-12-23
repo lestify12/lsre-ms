@@ -22,7 +22,7 @@ import android.widget.TextView
 import java.text.DateFormat
 import java.util.Date
 
-/** Setup in four steps: call access, the recordings folder, pairing with the CRM, running in the background. */
+/**\n * Locked from the first launch. An admin types the pairing code from the CRM, which opens the setup (call access,\n * recordings folder, background) for a while; after that the agent only sees the status, and any change needs an\n * admin unlock code.\n */
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private lateinit var root: LinearLayout
@@ -49,67 +49,84 @@ class MainActivity : Activity() {
     private fun render() {
         root.removeAllViews()
         root.addView(text("LSRE Calls", 24f, bold = true))
-        root.addView(text("Sends your client calls and their recordings to the CRM.", 14f, color = GREY).apply { setPadding(0, dp(4), 0, dp(16)) })
+        root.addView(text("Sends client calls and their recordings to the CRM.", 14f, color = GREY).apply { setPadding(0, dp(4), 0, dp(16)) })
+        when {
+            !prefs.paired && !prefs.setupOpen -> renderAdminGate()
+            prefs.setupOpen -> renderSetup()
+            else -> renderLocked()
+        }
+    }
+
+    /** A new phone: nothing works until an admin types the pairing code from the CRM. */
+    private fun renderAdminGate() {
+        root.addView(card("Admin setup", "This phone is set up by an admin. In the CRM open Calls → Manage phones → Set up a phone, choose who uses this phone and type the code here.") {
+            val code = input("Admin code", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
+            addView(code)
+            addView(button("Start setup") { pair(prefs.crmUrl, code.text.toString()) })
+        })
+    }
+
+    /** Paired and locked: what the agent sees. Status only; every change needs an admin unlock code. */
+    private fun renderLocked() {
+        val hasAccess = Permissions.granted(this)
+        val folder = prefs.folderUri
+        val last = if (prefs.lastSync > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(prefs.lastSync)) else "never"
+        val problems = buildList {
+            if (!hasAccess) add("Call access is off.")
+            if (folder == null) add("No recordings folder.")
+        }
+        val body = buildString {
+            append("Phone of ${prefs.userName ?: "—"}\n")
+            append(if (problems.isEmpty()) "✓ Working" else "⚠ " + problems.joinToString(" ") + " Ask your admin.")
+            append("\n${prefs.lastMessage ?: "Waiting for calls"}\nLast checked: $last")
+        }
+        root.addView(card("Status", body) {
+            addView(button("Send now", primary = false) {
+                Sync.soon(this@MainActivity, 0)
+                toastText("Checking for new calls…")
+            })
+        })
+        root.addView(card("Settings are locked", "Only an admin can change them.") {
+            addView(button("Admin settings", primary = false) { askUnlockCode() })
+        })
+    }
+
+    /** Open for an admin (after the pairing code or an unlock code) until the time runs out or Lock now. */
+    private fun renderSetup() {
+        val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(prefs.unlockedUntil))
+        root.addView(text("Admin settings open until $until.", 13f, color = GREY).apply { setPadding(0, 0, 0, dp(12)) })
 
         val hasAccess = Permissions.granted(this)
-        root.addView(card("1. Call access", if (hasAccess) "✓ Allowed" else "Needed to see which calls you made and received.") {
+        root.addView(card("1. Call access", if (hasAccess) "✓ Allowed" else "Needed to see which calls were made and received.") {
             if (!hasAccess) addView(button("Allow call access") { askPermissions() })
         })
 
         val folder = prefs.folderUri
-        val locked = prefs.locked
-        root.addView(card("2. Recordings folder", folder?.let { "✓ ${folderName(it)}" } ?: "Choose where your phone saves call recordings. Samsung: Recordings → Call. Xiaomi: MIUI → sound_recorder → call_rec.") {
-            if (!locked) addView(button(if (folder == null) "Choose folder" else "Change folder", primary = folder == null) { chooseFolder() })
-        })
-
-        root.addView(card("3. Pair with the CRM", if (prefs.paired) "✓ Paired as ${prefs.userName}" else "In the CRM open Calls → Get a pairing code.") {
-            if (prefs.paired && locked) {
-                addView(text("Settings are locked. Only an admin can change them.", 13f, color = GREY).apply { setPadding(0, dp(6), 0, 0) })
-                addView(button("Admin settings", primary = false) { askUnlockCode() })
-            } else if (prefs.paired) {
-                val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(prefs.unlockedUntil))
-                addView(text("Admin settings open until $until.", 13f, color = GREY).apply { setPadding(0, dp(6), 0, 0) })
-                addView(button("Unpair this phone", primary = false) {
-                    prefs.unpair()
-                    prefs.unlockedUntil = 0
-                    render()
-                })
-                addView(button("Lock now") {
-                    prefs.unlockedUntil = 0
-                    render()
-                })
-            } else {
-                val url = input("CRM address", prefs.crmUrl, InputType.TYPE_TEXT_VARIATION_URI)
-                val code = input("Pairing code", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
-                addView(url)
-                addView(code)
-                addView(button("Pair") { pair(url.text.toString(), code.text.toString()) })
-            }
+        root.addView(card("2. Recordings folder", folder?.let { "✓ ${folderName(it)}" } ?: "Where the phone saves call recordings. Samsung: Recordings → Call. Xiaomi: MIUI → sound_recorder → call_rec.") {
+            addView(button(if (folder == null) "Choose folder" else "Change folder", primary = folder == null) { chooseFolder() })
         })
 
         val pm = getSystemService(PowerManager::class.java)
         val unrestricted = pm.isIgnoringBatteryOptimizations(packageName)
-        root.addView(card("4. Run in the background", if (unrestricted) "✓ Allowed" else "So calls are sent even when the app is closed.") {
+        root.addView(card("3. Run in the background", if (unrestricted) "✓ Allowed" else "So calls are sent even when the app is closed.") {
             if (!unrestricted) addView(button("Allow") { askBattery() })
         })
 
-        if (prefs.paired) {
-            val last = if (prefs.lastSync > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(prefs.lastSync)) else "never"
-            root.addView(card("Status", "${prefs.lastMessage ?: "Waiting for calls"}\nLast checked: $last") {
-                addView(button("Send now", primary = false) {
-                    Sync.soon(this@MainActivity, 0)
-                    toastText("Checking for new calls…")
-                })
+        root.addView(card("Paired", "✓ Phone of ${prefs.userName ?: "—"}") {
+            addView(button("Unpair this phone", primary = false) {
+                prefs.unpair()
+                prefs.unlockedUntil = 0
+                render()
             })
-        }
-        root.addView(text("Tell every client at the start that the call is recorded.", 13f, color = GREY).apply {
-            setPadding(0, dp(8), 0, 0)
-            gravity = Gravity.CENTER
+        })
+        root.addView(button("Done, lock the app") {
+            prefs.unlockedUntil = 0
+            render()
         })
     }
 
     private fun pair(url: String, code: String) {
-        if (code.isBlank()) return toastText("Type the pairing code from the CRM.")
+        if (code.isBlank()) return toastText("Type the admin code from the CRM.")
         prefs.crmUrl = url.ifBlank { Prefs.DEFAULT_CRM }
         val name = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
         Thread {
@@ -120,13 +137,13 @@ class MainActivity : Activity() {
                     prefs.userName = it.optString("userName")
                     prefs.since = System.currentTimeMillis() - 60 * 60_000 // calls from the last hour too
                     prefs.lastMessage = null
-                    prefs.unlockedUntil = 0 // locked from now on
+                    prefs.unlockedUntil = System.currentTimeMillis() + SETUP_MS // open for the admin to finish, then locks
                     Sync.schedule(this)
                     Sync.soon(this, 0)
                     render()
                 }.onFailure {
                     val e = it as? CrmApi.HttpError
-                    toastText(if (e?.status == 400) "That code is wrong or expired. Get a new one in the CRM." else "Could not reach the CRM. Check the address and your connection.")
+                    toastText(if (e?.status == 400) "That code is wrong or expired. Get a new one in the CRM." else "Could not reach the CRM. Check the internet connection.")
                 }
             }
         }.start()
@@ -141,7 +158,7 @@ class MainActivity : Activity() {
         }
         android.app.AlertDialog.Builder(this)
             .setTitle("Admin settings")
-            .setMessage("In the CRM open Calls → Paired phones → Unlock code for this phone.")
+            .setMessage("In the CRM open Calls → Manage phones → Unlock code for this phone.")
             .setView(box)
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Unlock") { _, _ -> unlock(field.text.toString()) }
@@ -154,7 +171,7 @@ class MainActivity : Activity() {
             val result = runCatching { CrmApi(prefs.crmUrl, prefs.token).unlock(code.trim()) }
             runOnUiThread {
                 result.onSuccess {
-                    prefs.unlockedUntil = System.currentTimeMillis() + 10 * 60_000
+                    prefs.unlockedUntil = System.currentTimeMillis() + SETUP_MS
                     render()
                 }.onFailure {
                     val e = it as? CrmApi.HttpError
@@ -252,5 +269,6 @@ class MainActivity : Activity() {
     companion object {
         private val INK = Color.parseColor("#18181B")
         private val GREY = Color.parseColor("#52525B")
+        private const val SETUP_MS = 15 * 60_000L
     }
 }
