@@ -106,7 +106,8 @@ class MainActivity : Activity() {
         root.addView(card(
             "2. Call recording",
             if (recorderOn) "✓ On: LSRE Calls records every call itself.\nSound source: $source" +
-                (prefs.lastRecorderError?.let { "\n⚠ $it. Try another sound source." } ?: "")
+                (prefs.lastRecordingInfo?.let { "\n$it" } ?: "") +
+                (prefs.lastRecorderError?.let { "\n⚠ $it" } ?: "")
             else "Turn on LSRE Calls under Accessibility → Installed apps (or Downloaded apps). If it is greyed out, tap App info → ⋮ → Allow restricted settings, then try again.",
         ) {
             if (!recorderOn) {

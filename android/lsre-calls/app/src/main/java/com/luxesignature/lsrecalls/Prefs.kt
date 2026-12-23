@@ -43,6 +43,11 @@ class Prefs(context: Context) {
         get() = p.getString("recorderError", null)
         set(v) = p.edit().putString("recorderError", v).apply()
 
+    /** What the recorder saw on the last call (sound source, whether any sound came in): for admins testing a phone. */
+    var lastRecordingInfo: String?
+        get() = p.getString("recordingInfo", null)
+        set(v) = p.edit().putString("recordingInfo", v).apply()
+
     var lastSync: Long
         get() = p.getLong("lastSync", 0)
         set(v) = p.edit().putLong("lastSync", v).apply()

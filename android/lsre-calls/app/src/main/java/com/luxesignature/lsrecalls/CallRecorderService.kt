@@ -41,6 +41,9 @@ class CallRecorderService : AccessibilityService() {
     private var overlay: TextView? = null
     private var inCall = false
     private var sourceQueue: MutableList<Int> = mutableListOf()
+    private var currentSource = 0
+    private var peak = 0
+    private var restarts = 0
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -72,7 +75,9 @@ class CallRecorderService : AccessibilityService() {
                 val prefs = Prefs(this)
                 if (!prefs.paired || !prefs.recordCalls) return
                 inCall = true
+                restarts = 0
                 showOverlay()
+                RecordingNotice.start(this)
                 sourceQueue = sources(prefs.audioSource).toMutableList()
                 // Start after the call's own audio, so Android lets this recording hear it.
                 main.postDelayed({ if (inCall) start() }, START_DELAY_MS)
@@ -82,6 +87,7 @@ class CallRecorderService : AccessibilityService() {
                 main.removeCallbacksAndMessages(null)
                 stop()
                 hideOverlay()
+                RecordingNotice.stop(this)
             }
         }
     }
@@ -147,7 +153,10 @@ class CallRecorderService : AccessibilityService() {
                 recorder = r
                 file = out
                 startedAt = begin
+                currentSource = source
+                peak = 0
                 prefs.lastRecorderError = null
+                main.postDelayed({ measure() }, 500)
                 main.postDelayed({ checkSilenced() }, SILENCE_CHECK_MS)
                 return
             } catch (e: Exception) {
@@ -158,13 +167,19 @@ class CallRecorderService : AccessibilityService() {
         }
     }
 
-    /** If Android is silencing this recording, drop it and start again with the next sound source. */
+    /** The loudest sound so far (getMaxAmplitude reports the peak since the last call). */
+    private fun measure() {
+        val r = recorder ?: return
+        peak = maxOf(peak, runCatching { r.maxAmplitude }.getOrDefault(0))
+        main.postDelayed({ measure() }, 500)
+    }
+
+    /** If Android is silencing this recording (or no sound at all arrives), start again with the next sound source. */
     private fun checkSilenced() {
         val r = recorder ?: return
-        if (Build.VERSION.SDK_INT < 29) return
-        val silenced = runCatching { r.activeRecordingConfiguration?.isClientSilenced == true }.getOrDefault(false)
-        if (!silenced) return
-        Prefs(this).lastRecorderError = "Android silenced the recording"
+        val silenced = Build.VERSION.SDK_INT >= 29 && runCatching { r.activeRecordingConfiguration?.isClientSilenced == true }.getOrDefault(false)
+        if (!silenced && peak > 0) return
+        Prefs(this).lastRecorderError = if (silenced) "Android silenced the recording (${sourceName(currentSource)})" else "No sound arrived (${sourceName(currentSource)})"
         if (sourceQueue.isEmpty()) return // keep what we have: nothing else to try
         recorder = null
         val out = file
@@ -172,6 +187,7 @@ class CallRecorderService : AccessibilityService() {
         runCatching { r.stop() }
         r.release()
         out?.delete()
+        restarts++
         if (inCall) start()
     }
 
@@ -184,6 +200,8 @@ class CallRecorderService : AccessibilityService() {
         r.release()
         if (out == null) return
         val end = System.currentTimeMillis()
+        Prefs(this).lastRecordingInfo =
+            "Last call: ${sourceName(currentSource)}, " + (if (peak > 0) "sound heard (level $peak)" else "no sound heard") + if (restarts > 0) ", after $restarts retr${if (restarts == 1) "y" else "ies"}" else ""
         if (ok && out.length() > 0 && end - startedAt > 1_000) {
             out.renameTo(File(out.parentFile, "rec_${startedAt}_${end}.m4a"))
             Sync.soon(this, 20)
@@ -227,6 +245,13 @@ class CallRecorderService : AccessibilityService() {
             "voice_communication" -> listOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
             "mic" -> listOf(MediaRecorder.AudioSource.MIC)
             else -> listOf(MediaRecorder.AudioSource.VOICE_RECOGNITION, MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.MIC)
+        }
+
+        fun sourceName(source: Int) = when (source) {
+            MediaRecorder.AudioSource.VOICE_RECOGNITION -> "Voice recognition"
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION -> "Voice call"
+            MediaRecorder.AudioSource.MIC -> "Microphone"
+            else -> "source $source"
         }
 
         fun recordingsDir(context: Context) = File(context.filesDir, "rec").apply { mkdirs() }
