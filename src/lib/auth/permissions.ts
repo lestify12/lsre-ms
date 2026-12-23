@@ -69,6 +69,12 @@ export function decidesDirectly(user: Pick<CurrentUser, "role">): boolean {
   return user.role === "admin" || user.role === "management";
 }
 
+/**
+ * While true, only admins see and open the Marketing Center (the company isn't using it yet).
+ * Set to false to give it back to the roles listed under the marketing permissions.
+ */
+export const MARKETING_ADMIN_ONLY = true;
+
 export function can(user: Pick<CurrentUser, "role">, permission: Permission): boolean {
   return (rules[permission] as readonly UserRole[]).includes(user.role);
 }

@@ -4,7 +4,7 @@ import { MobileTabs } from "@/components/mobile-tabs";
 import { ServiceWorker } from "@/components/service-worker";
 import { SidebarNav, TopBar, type NavItem } from "@/components/sidebar-nav";
 import { directorQueueNav, unreadChats } from "@/lib/services/social-funnel";
-import { can } from "@/lib/auth/permissions";
+import { can, MARKETING_ADMIN_ONLY } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { getI18n } from "@/i18n/server";
 import { unreadCount } from "@/lib/notifications";
@@ -85,6 +85,8 @@ async function Sidebar() {
     const mk = m.marketing;
     const section = mk.section;
     const content = canViewContent(user);
+    // The Marketing Center is admin-only for now (see MARKETING_ADMIN_ONLY).
+    if (MARKETING_ADMIN_ONLY && user.role !== "admin") return [];
     return [
       { href: `${base}/marketing`, label: mk.nav.overview, icon: "megaphone", section, show: can(user, "viewMarketing") },
       { href: `${base}/marketing/inbox`, label: mk.nav.inbox, icon: "inbox", section, count: socialUnread, show: can(user, "viewMarketing") },
