@@ -12,6 +12,13 @@ import { emailCodeEnabled, verifyStaffCode } from "@/lib/services/staff-login";
  * and a deactivated user is refused at once (the session is re-checked on every request).
  */
 
+const HOUR = 60 * 60;
+const DAY = 24 * HOUR;
+/** Without "Keep me signed in". */
+const SESSION_HOURS = 12;
+/** With "Keep me signed in". */
+const REMEMBER_DAYS = 30;
+
 export const devLoginEnabled =
   process.env.NODE_ENV !== "production" && process.env.AUTH_DEV_LOGIN === "true";
 
@@ -44,10 +51,14 @@ if (emailCodeEnabled()) {
     Credentials({
       id: "email-code",
       name: "Email code",
-      credentials: { email: { label: "Email", type: "email" }, code: { label: "Code", type: "text" } },
+      credentials: {
+        email: { label: "Email", type: "email" },
+        code: { label: "Code", type: "text" },
+        remember: { label: "Keep me signed in", type: "text" },
+      },
       async authorize(credentials) {
         const user = await verifyStaffCode(String(credentials?.email ?? ""), String(credentials?.code ?? ""));
-        return user ? { id: user.id, email: user.email, name: user.fullName } : null;
+        return user ? { id: user.id, email: user.email, name: user.fullName, remember: credentials?.remember === "1" } : null;
       },
     }),
   );
@@ -87,7 +98,8 @@ async function findActiveUserByEmail(email: string) {
 
 const config: NextAuthConfig = {
   providers,
-  session: { strategy: "jwt", maxAge: 12 * 60 * 60 },
+  // The cookie may live 30 days; each session carries its own end ("until"), checked in the jwt callback.
+  session: { strategy: "jwt", maxAge: REMEMBER_DAYS * DAY },
   pages: { signIn: "/en/login", error: "/en/login" },
   callbacks: {
     async signIn({ user, account, profile }) {
@@ -115,8 +127,13 @@ const config: NextAuthConfig = {
       if (user?.email) {
         const dbUser = await findActiveUserByEmail(user.email.toLowerCase());
         if (dbUser) token.uid = dbUser.id;
+        const remember = (user as { remember?: boolean }).remember === true;
+        token.until = Date.now() + (remember ? REMEMBER_DAYS * DAY : SESSION_HOURS * HOUR) * 1000;
+        return token;
       }
-      return token;
+      // Sessions from before "until" existed end 12 hours after sign-in.
+      const until = typeof token.until === "number" ? token.until : ((token.iat as number | undefined) ?? 0) * 1000 + SESSION_HOURS * HOUR * 1000;
+      return Date.now() < until ? token : null;
     },
     session({ session, token }) {
       if (token.uid && session.user) session.user.id = String(token.uid);

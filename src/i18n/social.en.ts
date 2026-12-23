@@ -69,6 +69,7 @@ export const socialEn = {
   accessTokenKeep: "Leave empty to keep the saved token.",
   templates: "Approved templates",
   noTemplates: "No approved templates yet. Create one in WhatsApp Manager.",
+  templatesError: "Couldn't load the templates from Meta: {error}",
   // Admin: Instagram/Messenger guide additions
   igGuide:
     "For Instagram messages: in Webhooks also choose “Instagram” and turn on the field “messages”, and in the Instagram app turn on Settings → Messages and story replies → Connected tools → Allow access to messages.",

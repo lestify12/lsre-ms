@@ -156,6 +156,7 @@ export const en = {
     codeResent: "A new code is on its way. Use the newest email.",
     codeLabel: "6-digit code",
     verifyCode: "Sign in",
+    keepSignedIn: "Keep me signed in for 30 days",
     codeInvalid: "That code is wrong or has expired. Use the newest email, or send a new code.",
     sending: "Sending…",
     working: "Signing in…",

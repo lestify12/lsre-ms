@@ -53,6 +53,7 @@ export async function emailCodeSignIn(formData: FormData) {
     await signIn("email-code", {
       email,
       code: normalizeCode(String(formData.get("code") ?? "")),
+      remember: formData.get("remember") === "1" ? "1" : "",
       redirectTo: `/${locale}`,
     });
   } catch (err) {

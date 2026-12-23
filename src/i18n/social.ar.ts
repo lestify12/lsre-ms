@@ -69,6 +69,7 @@ export const socialAr: typeof socialEn = {
   accessTokenKeep: "اتركه فارغاً للإبقاء على الرمز المحفوظ.",
   templates: "القوالب المعتمدة",
   noTemplates: "لا توجد قوالب معتمدة بعد. أنشئ قالباً في WhatsApp Manager.",
+  templatesError: "تعذر تحميل القوالب من Meta: {error}",
   igGuide:
     "لرسائل إنستغرام: في Webhooks اختر أيضاً «Instagram» وفعّل الحقل «messages»، وفي تطبيق إنستغرام فعّل الإعدادات ← الرسائل والردود على القصص ← الأدوات المتصلة ← السماح بالوصول إلى الرسائل.",
   queueNav: "للإسناد",

@@ -73,6 +73,10 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
               dir="ltr"
               className={`${inputClass} text-center font-mono text-lg tracking-[0.4em]`}
             />
+            <label className="flex items-center gap-2.5 py-1 text-sm text-zinc-700">
+              <input type="checkbox" name="remember" value="1" defaultChecked className="size-4 rounded border-zinc-300 accent-zinc-900" />
+              {m.auth.keepSignedIn}
+            </label>
             <PendingButton className={`${buttonClass("primary")} w-full`} label={m.auth.verifyCode} pendingLabel={m.auth.working} />
           </form>
           <div className="flex items-center justify-between gap-2 text-sm">

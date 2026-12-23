@@ -31,7 +31,14 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
     listChats(user, { q }),
     selected && UUID.test(selected) ? getChat(user, selected).catch(() => null) : Promise.resolve(null),
   ]);
-  const templates = chat?.canWrite && chat.configured ? await waTemplates().catch(() => []) : [];
+  let templatesError: string | null = null;
+  const templates =
+    chat?.canWrite && chat.configured && !chat.windowOpen
+      ? await waTemplates().catch((e: unknown) => {
+          templatesError = e instanceof Error ? e.message : "unknown error";
+          return [];
+        })
+      : [];
   const firstName = (n: string | null | undefined) => (n ?? "").trim().split(/\s+/)[0] ?? "";
   const timeFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-AE-u-nu-latn" : "en-AE", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short", timeZone: "Asia/Dubai" });
 
@@ -146,7 +153,9 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
                 ) : (
                   <>
                     <Alert tone="blue">{s.windowClosed}</Alert>
-                    {templates.length === 0 ? (
+                    {templatesError ? (
+                      <Alert tone="red">{s.templatesError.replace("{error}", templatesError)}</Alert>
+                    ) : templates.length === 0 ? (
                       <p className="text-sm text-zinc-500">{s.noTemplates}</p>
                     ) : (
                       <TemplateForm
