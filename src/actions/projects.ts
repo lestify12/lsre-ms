@@ -20,6 +20,7 @@ import {
   type MilestoneInput,
 } from "@/lib/services/projects";
 import { DomainError } from "@/lib/errors";
+import { importDldProjects } from "@/lib/services/dld-projects";
 import { checkbox, date, id, money, oneOf, optDate, optId, optInt, optMoney, optNum, optPct, optText, pct, text } from "@/lib/validation";
 
 const propertyTypes = ["apartment", "villa", "townhouse", "penthouse", "duplex", "plot", "office", "retail", "warehouse", "other"] as const;
@@ -187,3 +188,27 @@ export const addCommissionRuleAction = formAction(
   },
 );
 
+
+/** Admins: the DLD projects register (columns trimmed in the browser) → developers and off-plan projects. */
+export const importDldProjectsAction = formAction(
+  {
+    permission: "manageSettings",
+    schema: z.object({ locale: optText(), csv: z.string().min(1, { error: "required" }).max(4_000_000), mode: oneOf(["check", "import"] as const) }),
+  },
+  async (input, user) => {
+    const report = await importDldProjects(user, input.csv, input.mode === "import");
+    const t = getMessages(input.locale && isLocale(input.locale) ? input.locale : "en").projects;
+    const lines = [
+      fmt(report.committed ? t.dldDone : t.dldPreview, {
+        rows: report.rows,
+        offPlan: report.offPlan,
+        finished: report.skippedFinished,
+        newProjects: report.newProjects,
+        updated: report.updatedProjects,
+        newDevelopers: report.newDevelopers,
+      }),
+      ...report.errors.slice(0, 10).map((e) => `Row ${e.row}: ${e.message}`),
+    ];
+    return { status: "success", message: lines.join("\n") };
+  },
+);

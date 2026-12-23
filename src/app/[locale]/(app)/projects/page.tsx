@@ -16,7 +16,19 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
 
   return (
     <>
-      <PageHeader title={m.projects.title} actions={can(user, "manageProjects") ? <LinkButton href={`${base}/new`}>{m.projects.new}</LinkButton> : null} />
+      <PageHeader
+        title={m.projects.title}
+        actions={
+          <>
+            {can(user, "manageSettings") ? (
+              <LinkButton href={`${base}/import-dld`} variant="secondary">
+                {m.projects.dldImport}
+              </LinkButton>
+            ) : null}
+            {can(user, "manageProjects") ? <LinkButton href={`${base}/new`}>{m.projects.new}</LinkButton> : null}
+          </>
+        }
+      />
       <Card>
         <form action={base} className="mb-4 flex gap-2">
           <input name="q" defaultValue={q ?? ""} placeholder={m.common.search} aria-label={m.common.search} className="h-9 w-64 rounded-md border border-zinc-300 px-3 text-sm" />
