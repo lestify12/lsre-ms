@@ -5,6 +5,7 @@ import { sealSecret } from "@/lib/push-keys";
 import { assignLead } from "@/lib/services/leads";
 import { saveMetaApp } from "@/lib/services/meta-leads";
 import {
+  deleteChatMessage,
   directorQueue,
   findPhone,
   getChat,
@@ -247,6 +248,18 @@ describe("social leads funnel", () => {
     const l = await db.selectFrom("leads").select(["status", "lastActivityAt"]).where("id", "=", lead.id).executeTakeFirstOrThrow();
     expect(l.status).toBe("contacted");
     expect(l.lastActivityAt).not.toBeNull();
+
+    // Only admins delete messages; the chat's preview falls back to the message before.
+    await handleWhatsApp({ messages: [{ from: "971501234567", id: "wamid.in3", type: "text", text: { body: "My bank account is 1234" } }] });
+    view = await getChat(alex, chat.id);
+    const lastMsg = view.messages.at(-1)!;
+    expect(lastMsg.body).toBe("My bank account is 1234");
+    expect(await errorCode(deleteChatMessage(alex, lastMsg.id))).toBe("forbidden");
+    await deleteChatMessage(await userByEmail("admin@lsre.example"), lastMsg.id);
+    view = await getChat(alex, chat.id);
+    expect(view.messages.some((x) => x.id === lastMsg.id)).toBe(false);
+    const conv = await db.selectFrom("waConversations").select("lastPreview").where("id", "=", chat.id).executeTakeFirstOrThrow();
+    expect(conv.lastPreview).toBe("Great, talk at 5.");
   });
 
   it("a stranger writing to the WhatsApp number becomes a WhatsApp lead for the director", async () => {

@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { formAction } from "@/lib/actions";
-import { removeWhatsApp, saveFunnelSettings, saveWhatsApp, sendChatTemplate, sendChatText } from "@/lib/services/social-funnel";
+import { deleteChatMessage, removeWhatsApp, saveFunnelSettings, saveWhatsApp, sendChatTemplate, sendChatText } from "@/lib/services/social-funnel";
 import { checkbox, id, optId, optText, text } from "@/lib/validation";
 
 const metaId = () => z.string().trim().regex(/^\d{5,25}$/, { error: "invalid" });
@@ -37,6 +37,13 @@ export const sendChatTextAction = formAction(
   { permission: "manageLeads", schema: z.object({ conversationId: id(), body: text() }) },
   async (input, user) => {
     await sendChatText(user, input.conversationId, input.body);
+  },
+);
+
+export const deleteChatMessageAction = formAction(
+  { permission: "manageSettings", schema: z.object({ messageId: id() }) },
+  async (input, user) => {
+    await deleteChatMessage(user, input.messageId);
   },
 );
 

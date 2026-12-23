@@ -147,6 +147,34 @@ export async function saveWhatsApp(user: CurrentUser, input: { phoneNumberId: st
   await audit(db, user, "update", "meta_settings", null, { new: { whatsapp: info.display_phone_number ?? input.phoneNumberId } });
 }
 
+/**
+ * Admins remove one WhatsApp message from the CRM (for example one holding bank details). WhatsApp has no way to
+ * remove it from the client's phone, so this only deletes the CRM's copy. The audit log keeps no message text.
+ */
+export async function deleteChatMessage(user: CurrentUser, messageId: string) {
+  requireAdmin(user);
+  await getDb()
+    .transaction()
+    .execute(async (trx) => {
+      const msg = await trx.selectFrom("waMessages").select(["id", "conversationId", "direction"]).where("id", "=", messageId).executeTakeFirst();
+      if (!msg) throw new DomainError("not_found");
+      await trx.deleteFrom("waMessages").where("id", "=", msg.id).execute();
+      const last = await trx
+        .selectFrom("waMessages")
+        .select(["body", "createdAt"])
+        .where("conversationId", "=", msg.conversationId)
+        .orderBy("createdAt", "desc")
+        .limit(1)
+        .executeTakeFirst();
+      await trx
+        .updateTable("waConversations")
+        .set({ lastPreview: last ? last.body.slice(0, 140) : null, lastMessageAt: last ? last.createdAt : null })
+        .where("id", "=", msg.conversationId)
+        .execute();
+      await audit(trx, user, "delete", "wa_message", msg.id, { old: { conversationId: msg.conversationId, direction: msg.direction } });
+    });
+}
+
 export async function removeWhatsApp(user: CurrentUser) {
   requireAdmin(user);
   await getDb()

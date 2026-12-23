@@ -108,6 +108,8 @@ export const socialEn = {
   field: "Field {n}",
   sendTemplate: "Send template",
   you: "You",
+  deleteMessage: "Delete",
+  deleteMessageConfirm: "Delete this message from the CRM? It stays on the client's phone; WhatsApp doesn't allow removing it there.",
   statuses: { sending: "Sending", sent: "Sent", delivered: "Delivered", read: "Read", failed: "Not delivered", received: "" } as Record<string, string>,
   chatButton: "WhatsApp chat",
   back: "Chats",

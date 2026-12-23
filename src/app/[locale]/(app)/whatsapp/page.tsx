@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { sendChatTextAction } from "@/actions/social";
+import { deleteChatMessageAction, sendChatTextAction } from "@/actions/social";
 import { ActionForm, TextAreaField } from "@/components/form";
 import { Alert, Badge, cn, Empty, NoAccess, PageHeader } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
+import { can } from "@/lib/auth/permissions";
 import { requirePermission } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { chatForLead, getChat, listChats, waTemplates } from "@/lib/services/social-funnel";
@@ -25,6 +26,7 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
     const id = await chatForLead(user, leadId).catch(() => null);
     if (id) redirect(`/${locale}/whatsapp?c=${id}`);
   }
+  const canDelete = can(user, "manageSettings");
   const q = one(sp.q) ?? "";
   const selected = one(sp.c);
   const [chats, chat] = await Promise.all([
@@ -128,6 +130,18 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
                             {out ? <span>{msg.sentByName === user.fullName ? s.you : msg.sentByName}</span> : null}
                             <span>{timeFmt.format(new Date(msg.createdAt))}</span>
                             {out && s.statuses[msg.status] ? <span>· {s.statuses[msg.status]}</span> : null}
+                            {canDelete ? (
+                              <ActionForm
+                                action={deleteChatMessageAction}
+                                inline
+                                submitLabel={s.deleteMessage}
+                                submitVariant="ghost"
+                                confirm={s.deleteMessageConfirm}
+                                className="[&_button]:h-auto [&_button]:px-1 [&_button]:py-0 [&_button]:text-[11px] [&_button]:text-zinc-400 [&_button:hover]:text-red-700"
+                              >
+                                <input type="hidden" name="messageId" value={msg.id} />
+                              </ActionForm>
+                            ) : null}
                           </div>
                           {msg.error ? <p className="mt-1 text-xs text-red-700">{msg.error}</p> : null}
                         </div>
