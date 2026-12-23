@@ -62,6 +62,7 @@ async function Sidebar() {
     { href: `${base}/leads`, label: m.nav.leads, icon: "leads", section: crm, show: can(user, "manageLeads") },
     { href: `${base}/to-assign`, label: m.social.queueNav, icon: "hand", section: crm, count: queue.count, show: queue.visible },
     { href: `${base}/whatsapp`, label: m.social.chatNav, icon: "whatsapp", section: crm, count: waUnread, show: can(user, "manageLeads") },
+    { href: `${base}/calls`, label: m.calls.nav, icon: "phone", section: crm, show: can(user, "manageLeads") },
     { href: `${base}/contacts`, label: m.nav.contacts, icon: "contacts", section: crm, show: can(user, "manageContacts") },
     { href: `${base}/deals`, label: m.nav.deals, icon: "deals", section: crm, show: can(user, "manageDeals") || can(user, "manageCommissions") },
     { href: `${base}/listings`, label: m.nav.listings, icon: "listings", section: crm, show: true },

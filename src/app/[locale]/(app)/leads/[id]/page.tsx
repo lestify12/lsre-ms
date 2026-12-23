@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { assignLeadAction, changeLeadStatusAction, deleteLeadAction, takeLeadAction, updateLeadRequirementsAction } from "@/actions/leads";
 import { FormDrawer } from "@/components/drawer";
 import { ActionForm, SelectField, TextField } from "@/components/form";
+import { CallsTable } from "@/components/calls-table";
 import { ActivityCard } from "@/components/records/activity-card";
 import { Alert, Badge, Card, DescriptionList, LinkButton, PageHeader } from "@/components/ui";
 import { fmt } from "@/i18n/config";
@@ -10,6 +11,7 @@ import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { daysBetween, formatAed, formatDateTime, formatNumber } from "@/lib/format";
+import { listCalls } from "@/lib/services/calls";
 import { canAccessLead, getLead, leadAssignmentHistory } from "@/lib/services/leads";
 import { listCommunities } from "@/lib/services/locations";
 import { listAssignableUsers } from "@/lib/services/users";
@@ -22,11 +24,12 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
   const { locale, m } = await getI18n();
   const lead = await getLead(user, id);
   if (!lead) notFound();
-  const [canEdit, communities, history, assignable] = await Promise.all([
+  const [canEdit, communities, history, assignable, calls] = await Promise.all([
     canAccessLead(user, id, "write"),
     listCommunities(),
     leadAssignmentHistory(id),
     can(user, "assignLeads") ? listAssignableUsers(user, { anyTeam: true }) : Promise.resolve([]),
+    listCalls(user, { leadId: id, limit: 20 }),
   ]);
   const inPool = lead.status === "in_pool";
   const isOpen = !["converted", "lost", "in_pool"].includes(lead.status);
@@ -124,6 +127,11 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
               ]}
             />
           </Card>
+          {calls.length > 0 ? (
+            <Card title={m.calls.leadCalls}>
+              <CallsTable calls={calls} locale={locale} m={m} showClient={false} />
+            </Card>
+          ) : null}
           <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} whatsappPhone={lead.whatsappPhone ?? lead.primaryPhone} />
         </div>
         <div className="space-y-6">

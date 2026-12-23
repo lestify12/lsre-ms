@@ -36,6 +36,7 @@ import type {
 import type { ErrorCode } from "@/lib/errors";
 import { marketingEn } from "./marketing.en";
 import { metaEn } from "./meta.en";
+import { callsEn } from "./calls.en";
 import { socialEn } from "./social.en";
 
 export const en = {
@@ -282,6 +283,7 @@ export const en = {
       referral: "Referral",
       developer_event: "Developer event",
       existing_client: "Existing client",
+      phone_call: "Phone call",
       other: "Other",
     } satisfies Record<LeadSource, string>,
     leadType: {
@@ -1364,6 +1366,7 @@ export const en = {
   marketing: marketingEn,
   meta: metaEn,
   social: socialEn,
+  calls: callsEn,
 };
 
 export type Messages = typeof en;

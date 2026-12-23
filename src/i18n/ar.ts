@@ -1,6 +1,7 @@
 import type { Messages } from "./en";
 import { marketingAr } from "./marketing.ar";
 import { metaAr } from "./meta.ar";
+import { callsAr } from "./calls.ar";
 import { socialAr } from "./social.ar";
 
 export const ar: Messages = {
@@ -247,6 +248,7 @@ export const ar: Messages = {
       referral: "إحالة",
       developer_event: "فعالية مطور",
       existing_client: "عميل حالي",
+      phone_call: "مكالمة هاتفية",
       other: "أخرى",
     },
     leadType: {
@@ -1329,4 +1331,5 @@ export const ar: Messages = {
   marketing: marketingAr,
   meta: metaAr,
   social: socialAr,
+  calls: callsAr,
 };

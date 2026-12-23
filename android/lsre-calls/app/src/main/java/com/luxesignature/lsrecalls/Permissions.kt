@@ -1,0 +1,11 @@
+package com.luxesignature.lsrecalls
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+
+object Permissions {
+    val needed = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE)
+
+    fun granted(context: Context) = needed.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+}

@@ -1,0 +1,80 @@
+import Link from "next/link";
+import type { Messages } from "@/i18n/en";
+import type { Locale } from "@/i18n/config";
+import { formatDateTime } from "@/lib/format";
+import type { CallRow } from "@/lib/services/calls";
+import { Badge, Empty, Table, Td, Th } from "./ui";
+
+function duration(sec: number) {
+  const m = Math.floor(sec / 60);
+  return `${m}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+/** Calls with a player for each recording the viewer may hear. `showClient`/`showAgent` drop columns a page doesn't need. */
+export function CallsTable({
+  calls,
+  locale,
+  m,
+  showClient = true,
+  showAgent = true,
+}: {
+  calls: CallRow[];
+  locale: Locale;
+  m: Messages;
+  showClient?: boolean;
+  showAgent?: boolean;
+}) {
+  const t = m.calls;
+  if (calls.length === 0) return <Empty>{t.none}</Empty>;
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <Th>{t.when}</Th>
+          {showClient ? <Th>{t.client}</Th> : null}
+          {showAgent ? <Th>{t.agent}</Th> : null}
+          <Th>{t.length}</Th>
+          <Th className="min-w-64">{t.recording}</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {calls.map((c) => (
+          <tr key={c.id} className="align-top">
+            <Td>
+              <div className="whitespace-nowrap text-zinc-900">{formatDateTime(c.startedAt, locale)}</div>
+              <div className="mt-0.5">
+                <Badge tone={c.direction === "inbound" ? "blue" : "gray"}>{c.direction === "inbound" ? t.incoming : t.outgoing}</Badge>
+              </div>
+            </Td>
+            {showClient ? (
+              <Td>
+                {c.leadId ? (
+                  <Link href={`/${locale}/leads/${c.leadId}`} className="font-medium text-brand-700 hover:underline">
+                    {c.leadName ?? c.phone}
+                  </Link>
+                ) : (
+                  <span className="text-zinc-500">{t.notFiled}</span>
+                )}
+                <div className="text-xs text-zinc-500" dir="ltr">
+                  {c.phone}
+                </div>
+              </Td>
+            ) : null}
+            {showAgent ? <Td className="whitespace-nowrap">{c.agentName}</Td> : null}
+            <Td className="tabular-nums">{duration(c.durationSec)}</Td>
+            <Td>
+              {c.status === "no_recording" ? (
+                <span className="text-xs text-zinc-500">{t.notRecorded}</span>
+              ) : c.canHear ? (
+                <audio controls preload="none" src={`/api/calls/recordings/${c.id}/audio`} className="h-9 w-full max-w-80" />
+              ) : (
+                <span className="text-xs text-zinc-500">{t.noAccess}</span>
+              )}
+              {c.summary ? <p className="mt-1.5 max-w-prose whitespace-pre-line text-xs text-zinc-600">{c.summary}</p> : null}
+            </Td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
+  );
+}

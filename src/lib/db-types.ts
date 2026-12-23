@@ -79,7 +79,7 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type KycStatus = "approved" | "expired" | "pending" | "rejected";
 
-export type LeadSource = "bayut" | "developer_event" | "dubizzle" | "existing_client" | "facebook" | "google_ads" | "instagram" | "meta_ads" | "other" | "property_finder" | "referral" | "walk_in" | "website" | "whatsapp";
+export type LeadSource = "bayut" | "developer_event" | "dubizzle" | "existing_client" | "facebook" | "google_ads" | "instagram" | "meta_ads" | "other" | "property_finder" | "referral" | "phone_call" | "walk_in" | "website" | "whatsapp";
 
 export type LeadStatus = "contacted" | "converted" | "in_pool" | "lost" | "negotiating" | "new" | "qualified" | "viewing";
 
@@ -237,6 +237,44 @@ export interface Buildings {
   id: Generated<string>;
   name: string;
   nameAr: string | null;
+}
+
+export interface CallDevices {
+  createdAt: Generated<Timestamp>;
+  id: Generated<string>;
+  lastSeenAt: Timestamp | null;
+  name: string;
+  revokedAt: Timestamp | null;
+  tokenHash: string;
+  userId: string;
+}
+
+export interface CallPairingCodes {
+  codeHash: string;
+  expiresAt: Timestamp;
+  userId: string;
+}
+
+export interface CallRecordings {
+  activityId: string | null;
+  contactId: string | null;
+  createdAt: Generated<Timestamp>;
+  deleteAfter: string;
+  deviceCallId: string;
+  deviceId: string;
+  direction: string;
+  durationSec: Generated<number>;
+  id: Generated<string>;
+  leadId: string | null;
+  mimeType: string | null;
+  phone: string;
+  sizeBytes: Int8 | null;
+  startedAt: Timestamp;
+  status: Generated<string>;
+  storageKey: string | null;
+  summary: string | null;
+  transcript: string | null;
+  userId: string;
 }
 
 export interface CampaignAnalytics {
@@ -1281,6 +1319,9 @@ export interface DB {
   approvals: Approvals;
   auditLog: AuditLog;
   buildings: Buildings;
+  callDevices: CallDevices;
+  callPairingCodes: CallPairingCodes;
+  callRecordings: CallRecordings;
   campaignAnalytics: CampaignAnalytics;
   clientLoginTokens: ClientLoginTokens;
   clientPortalAccess: ClientPortalAccess;

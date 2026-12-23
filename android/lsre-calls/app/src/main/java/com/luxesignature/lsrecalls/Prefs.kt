@@ -1,0 +1,59 @@
+package com.luxesignature.lsrecalls
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/** What the app remembers: the CRM, the device token, the recordings folder and how far it has synced. */
+class Prefs(context: Context) {
+    private val p: SharedPreferences = context.getSharedPreferences("lsre-calls", Context.MODE_PRIVATE)
+
+    var crmUrl: String
+        get() = p.getString("crm", DEFAULT_CRM) ?: DEFAULT_CRM
+        set(v) = p.edit().putString("crm", v.trim().trimEnd('/')).apply()
+
+    var token: String?
+        get() = p.getString("token", null)
+        set(v) = p.edit().putString("token", v).apply()
+
+    var userName: String?
+        get() = p.getString("user", null)
+        set(v) = p.edit().putString("user", v).apply()
+
+    /** content:// address of the folder the phone's recorder saves call recordings in. */
+    var folderUri: String?
+        get() = p.getString("folder", null)
+        set(v) = p.edit().putString("folder", v).apply()
+
+    /** Calls that started before this (ms) are not sent: set when the phone is paired. */
+    var since: Long
+        get() = p.getLong("since", 0)
+        set(v) = p.edit().putLong("since", v).apply()
+
+    var lastSync: Long
+        get() = p.getLong("lastSync", 0)
+        set(v) = p.edit().putLong("lastSync", v).apply()
+
+    var lastMessage: String?
+        get() = p.getString("lastMessage", null)
+        set(v) = p.edit().putString("lastMessage", v).apply()
+
+    /** Call-log ids already in the CRM (kept for the last 500 calls). */
+    fun isSent(callId: Long): Boolean = sent().contains(callId.toString())
+
+    fun markSent(callId: Long) {
+        val list = (sent() + callId.toString()).takeLast(500)
+        p.edit().putString("sent", list.joinToString(",")).apply()
+    }
+
+    private fun sent(): List<String> = p.getString("sent", "")!!.split(',').filter { it.isNotEmpty() }
+
+    val paired: Boolean get() = !token.isNullOrEmpty()
+
+    fun unpair() {
+        p.edit().remove("token").remove("user").apply()
+    }
+
+    companion object {
+        const val DEFAULT_CRM = "https://crm.luxesignaturerealestate.com"
+    }
+}

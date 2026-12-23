@@ -1,3 +1,4 @@
+import { purgeOldCalls } from "./services/calls";
 import "server-only";
 import { getDb } from "./db";
 import { todayInDubai } from "./format";
@@ -63,6 +64,7 @@ export async function runFrequentJobs() {
  * - retries queued email (portal invites and sign-in links) and drops expired portal links, sessions and old staff sign-in codes
  * - notifies agents of overdue client payments, expiring client IDs and expiring permits / Form As
  * - deletes notifications older than 90 days, and direct uploads that no form ever used
+ * - deletes call recordings older than a year (calls.RETENTION_DAYS)
  */
 export async function runDailyJobs() {
   const db = getDb();
@@ -86,6 +88,7 @@ export async function runDailyJobs() {
   const staffCodes = await purgeOldStaffCodes();
   const webmailFailures = await purgeWebmailFailures();
   const websiteEnquiries = await purgeWebsiteEnquiries();
+  const callsDeleted = await purgeOldCalls();
   const abandoned = await listOldObjects("incoming/", new Date(Date.now() - 24 * 3_600_000));
   for (const key of abandoned) await deleteObject(key);
   return {
@@ -107,6 +110,7 @@ export async function runDailyJobs() {
     staffCodesPurged: staffCodes,
     webmailFailuresPurged: webmailFailures,
     websiteEnquiriesPurged: websiteEnquiries,
+    callRecordingsDeleted: callsDeleted,
     abandonedUploadsDeleted: abandoned.length,
     ms: Date.now() - started,
   };

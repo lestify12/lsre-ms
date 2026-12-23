@@ -1,0 +1,420 @@
+import "server-only";
+import { createHash, randomBytes, randomInt } from "node:crypto";
+import { sql } from "kysely";
+import { z } from "zod";
+import { audit, getDb, withActor, type Trx } from "../db";
+import type { CurrentUser } from "../auth/permissions";
+import { DomainError } from "../errors";
+import { addDays, todayInDubai } from "../format";
+import { deleteObject, directUploadTarget, objectSize, putObject, storageDriver } from "../storage";
+import { intakeLead } from "./lead-intake";
+import { settingsRow } from "./meta-leads";
+import { normalizePhone } from "./social-funnel";
+
+/**
+ * Phone calls from the agents' Android phones. The LSRE Calls app is paired to one user with a short code from
+ * the CRM, then reports each call (number, direction, start, length) and uploads the recording the phone's own
+ * recorder saved. Each call is filed on the client's open lead; a number the CRM doesn't know becomes a new lead
+ * for the Sales Director. Recordings are kept for RETENTION_DAYS, then deleted by the daily job.
+ *
+ * Who can listen: the agent on the call, sales managers of that agent's team, management and admins.
+ */
+
+export const RETENTION_DAYS = 365;
+export const MAX_RECORDING_BYTES = 100 * 1024 * 1024;
+const PAIRING_MINUTES = 10;
+/** No 0/O, 1/I/L: easy to read off a screen and type on a phone. */
+const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+const digits = (s: string) => s.replace(/\D/g, "");
+
+// ---- Pairing ------------------------------------------------------------------------------------------------
+
+function cleanCode(code: string) {
+  return code.toUpperCase().replace(/[^0-9A-Z]/g, "");
+}
+
+/** A one-time code (valid PAIRING_MINUTES) the user types into the app on their phone. */
+export async function createPairingCode(user: CurrentUser): Promise<{ code: string; expiresAt: Date }> {
+  const code = Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
+  const expiresAt = new Date(Date.now() + PAIRING_MINUTES * 60_000);
+  const db = getDb();
+  await db.deleteFrom("callPairingCodes").where((eb) => eb.or([eb("userId", "=", user.id), eb("expiresAt", "<", new Date())])).execute();
+  await db.insertInto("callPairingCodes").values({ codeHash: sha256(code), userId: user.id, expiresAt }).execute();
+  return { code: `${code.slice(0, 4)}-${code.slice(4)}`, expiresAt };
+}
+
+/** Exchanges a pairing code for a device token. The token is shown to the phone once; only its hash is kept. */
+export async function pairDevice(code: string, deviceName: string): Promise<{ token: string; userName: string }> {
+  const hash = sha256(cleanCode(code));
+  return getDb()
+    .transaction()
+    .execute(async (trx) => {
+      const row = await trx.deleteFrom("callPairingCodes").where("codeHash", "=", hash).returning(["userId", "expiresAt"]).executeTakeFirst();
+      if (!row || new Date(row.expiresAt) < new Date()) throw new DomainError("invalid_input");
+      const user = await trx.selectFrom("users").select(["id", "fullName", "isActive"]).where("id", "=", row.userId).executeTakeFirstOrThrow();
+      if (!user.isActive) throw new DomainError("forbidden");
+      const token = randomBytes(32).toString("base64url");
+      const device = await trx
+        .insertInto("callDevices")
+        .values({ userId: user.id, name: deviceName.trim().slice(0, 100) || "Android phone", tokenHash: sha256(token) })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      await audit(trx, { id: user.id }, "insert", "call_device", device.id, { new: { name: deviceName.slice(0, 100) } });
+      return { token, userName: user.fullName };
+    });
+}
+
+export type CallDevice = { id: string; userId: string; name: string };
+
+/** The paired phone a request's `Authorization: Bearer <token>` belongs to, or null. */
+export async function deviceFromRequest(request: Request): Promise<CallDevice | null> {
+  const header = request.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (token.length < 20) return null;
+  const row = await getDb()
+    .selectFrom("callDevices")
+    .innerJoin("users", "users.id", "callDevices.userId")
+    .select(["callDevices.id", "callDevices.userId", "callDevices.name", "callDevices.lastSeenAt"])
+    .where("callDevices.tokenHash", "=", sha256(token))
+    .where("callDevices.revokedAt", "is", null)
+    .where("users.isActive", "=", true)
+    .executeTakeFirst();
+  if (!row) return null;
+  if (!row.lastSeenAt || Date.now() - new Date(row.lastSeenAt).getTime() > 5 * 60_000) {
+    await getDb().updateTable("callDevices").set({ lastSeenAt: new Date() }).where("id", "=", row.id).execute();
+  }
+  return { id: row.id, userId: row.userId, name: row.name };
+}
+
+export async function listDevices(user: CurrentUser) {
+  return getDb()
+    .selectFrom("callDevices")
+    .select(["id", "name", "createdAt", "lastSeenAt"])
+    .where("userId", "=", user.id)
+    .where("revokedAt", "is", null)
+    .orderBy("createdAt", "desc")
+    .execute();
+}
+
+/** Unpairs a phone: its token stops working at once. Your own phones, or anyone's for admins. */
+export async function revokeDevice(user: CurrentUser, deviceId: string) {
+  await withActor(user, async (trx) => {
+    const row = await trx.selectFrom("callDevices").select(["id", "userId"]).where("id", "=", deviceId).executeTakeFirst();
+    if (!row) throw new DomainError("not_found");
+    if (row.userId !== user.id && user.role !== "admin") throw new DomainError("forbidden");
+    await trx.updateTable("callDevices").set({ revokedAt: new Date() }).where("id", "=", deviceId).execute();
+    await audit(trx, user, "update", "call_device", deviceId, { new: { revoked: true } });
+  });
+}
+
+// ---- Receiving calls ----------------------------------------------------------------------------------------
+
+export const callReportSchema = z.object({
+  /** The phone's own id for the call (its call-log id), so a retry doesn't file the call twice. */
+  callId: z.string().trim().min(1).max(100),
+  phone: z.string().trim().max(40),
+  direction: z.enum(["inbound", "outbound"]),
+  startedAt: z.iso.datetime({ offset: true }),
+  durationSec: z.number().int().min(0).max(24 * 3600),
+  hasRecording: z.boolean(),
+  mimeType: z
+    .string()
+    .regex(/^audio\/[a-z0-9.+-]+$/i)
+    .max(60)
+    .optional(),
+  sizeBytes: z.number().int().positive().max(MAX_RECORDING_BYTES).optional(),
+});
+export type CallReport = z.infer<typeof callReportSchema>;
+
+export type UploadTarget = { url: string; method: "PUT"; headers: Record<string, string> };
+
+/**
+ * Files a call the phone reports. With a recording, answers where to upload it (`upload`); the phone then calls
+ * completeRecording. Without one, the call is filed at once. A call already filed answers `status: "done"`.
+ */
+export async function reportCall(
+  device: CallDevice,
+  input: CallReport,
+  /** Where the phone uploads to when files go through the app (local storage): /api/calls/recordings/{id}/file. */
+  localUploadUrl: (id: string) => string,
+): Promise<{ id: string; status: "upload" | "done"; upload?: UploadTarget }> {
+  const db = getDb();
+  const existing = await db
+    .selectFrom("callRecordings")
+    .select(["id", "status", "storageKey"])
+    .where("deviceId", "=", device.id)
+    .where("deviceCallId", "=", input.callId)
+    .executeTakeFirst();
+  if (existing && existing.status !== "uploading") return { id: existing.id, status: "done" };
+  if (existing) {
+    // An upload that never finished: start it again.
+    if (existing.storageKey) await deleteObject(existing.storageKey).catch(() => undefined);
+    await db.deleteFrom("callRecordings").where("id", "=", existing.id).execute();
+  }
+
+  const phone = normalizePhone(input.phone) ?? (input.phone.trim() || "unknown");
+  const values = {
+    userId: device.userId,
+    deviceId: device.id,
+    deviceCallId: input.callId,
+    phone,
+    direction: input.direction,
+    startedAt: new Date(input.startedAt),
+    durationSec: input.durationSec,
+    deleteAfter: addDays(todayInDubai(), RETENTION_DAYS),
+  };
+
+  if (!input.hasRecording) {
+    const id = await withActor({ id: device.userId }, async (trx) => {
+      const row = await trx.insertInto("callRecordings").values({ ...values, status: "no_recording" }).returning("id").executeTakeFirstOrThrow();
+      await fileCall(trx, row.id);
+      return row.id;
+    });
+    return { id, status: "done" };
+  }
+
+  const mimeType = input.mimeType ?? "audio/mp4";
+  const target = await directUploadTarget(`calls/${device.userId}`, mimeType, 3600);
+  const row = await db
+    .insertInto("callRecordings")
+    .values({ ...values, status: "uploading", mimeType, storageKey: target?.key ?? null, sizeBytes: input.sizeBytes ?? null })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  const upload: UploadTarget = target
+    ? { url: target.url, method: "PUT", headers: target.headers }
+    : { url: localUploadUrl(row.id), method: "PUT", headers: { "Content-Type": mimeType } };
+  return { id: row.id, status: "upload", upload };
+}
+
+async function uploadingRecording(device: CallDevice, recordingId: string) {
+  const row = await getDb()
+    .selectFrom("callRecordings")
+    .select(["id", "status", "storageKey", "mimeType", "sizeBytes"])
+    .where("id", "=", recordingId)
+    .where("deviceId", "=", device.id)
+    .executeTakeFirst();
+  if (!row) throw new DomainError("not_found");
+  return row;
+}
+
+/** The recording itself, when files go through the app (local storage only; with S3 the phone uploads directly). */
+export async function storeRecordingFile(device: CallDevice, recordingId: string, bytes: Buffer) {
+  if (storageDriver() === "s3") throw new DomainError("invalid_input");
+  const row = await uploadingRecording(device, recordingId);
+  if (row.status !== "uploading") throw new DomainError("invalid_input");
+  if (bytes.length === 0 || bytes.length > MAX_RECORDING_BYTES) throw new DomainError("file_too_large");
+  const key = await putObject(bytes, { encrypt: false, contentType: row.mimeType ?? "audio/mp4", prefix: `calls/${device.userId}` });
+  if (row.storageKey) await deleteObject(row.storageKey).catch(() => undefined);
+  await getDb().updateTable("callRecordings").set({ storageKey: key }).where("id", "=", row.id).execute();
+}
+
+/** The phone has uploaded the recording: check it arrived, then file the call. */
+export async function completeRecording(device: CallDevice, recordingId: string) {
+  const row = await uploadingRecording(device, recordingId);
+  if (row.status !== "uploading") return;
+  const size = row.storageKey ? await objectSize(row.storageKey) : null;
+  if (size === null) throw new DomainError("upload_failed");
+  if (size > MAX_RECORDING_BYTES) {
+    await deleteObject(row.storageKey!).catch(() => undefined);
+    throw new DomainError("file_too_large");
+  }
+  await withActor({ id: device.userId }, async (trx) => {
+    await trx.updateTable("callRecordings").set({ status: "stored", sizeBytes: size }).where("id", "=", row.id).execute();
+    await fileCall(trx, row.id);
+  });
+}
+
+function formatDuration(sec: number) {
+  if (sec < 60) return `${sec}s`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s ? `${m}m ${s}s` : `${m}m`;
+}
+
+/**
+ * The client's lead for this number: the calling agent's own open lead first, then another open lead, then one in
+ * the pool, then a closed one; newest first within each.
+ */
+async function leadForPhone(trx: Trx, phone: string, agentId: string): Promise<{ leadId: string | null; contactId: string | null }> {
+  const d = digits(phone);
+  if (d.length < 7) return { leadId: null, contactId: null };
+  const contact = await trx
+    .selectFrom("contacts")
+    .select("id")
+    .where((eb) =>
+      eb.or([
+        eb(sql`regexp_replace(coalesce(primary_phone, ''), '\\D', '', 'g')`, "=", d),
+        eb(sql`regexp_replace(coalesce(whatsapp_phone, ''), '\\D', '', 'g')`, "=", d),
+      ]),
+    )
+    .orderBy("createdAt", "desc")
+    .execute();
+  if (contact.length === 0) return { leadId: null, contactId: null };
+  const ids = contact.map((c) => c.id);
+  const lead = await trx
+    .selectFrom("leads")
+    .select(["id", "contactId"])
+    .where("contactId", "in", ids)
+    .orderBy(
+      sql`case when status in ('converted', 'lost') then 3 when status = 'in_pool' then 2 when owner_user_id = ${agentId} then 0 else 1 end`,
+    )
+    .orderBy("createdAt", "desc")
+    .executeTakeFirst();
+  return { leadId: lead?.id ?? null, contactId: lead?.contactId ?? ids[0] };
+}
+
+/**
+ * Puts a received call on the client's record: on their lead (or contact) as a call activity. A number the CRM
+ * doesn't know becomes a new lead for the Sales Director, like a social-media enquiry.
+ */
+async function fileCall(trx: Trx, recordingId: string) {
+  const rec = await trx.selectFrom("callRecordings").selectAll().where("id", "=", recordingId).executeTakeFirstOrThrow();
+  let { leadId, contactId } = await leadForPhone(trx, rec.phone, rec.userId);
+  if (!leadId && !contactId && digits(rec.phone).length >= 7) {
+    const settings = await settingsRow();
+    const r = await intakeLead(
+      trx,
+      null,
+      {
+        name: `Caller ${rec.phone}`,
+        phone: rec.phone,
+        source: "phone_call",
+        reference: digits(rec.phone),
+        message: `${rec.direction === "inbound" ? "Called in" : "Called by an agent"} on ${new Date(rec.startedAt).toISOString().slice(0, 16).replace("T", " ")} UTC.`,
+      },
+      { teamId: null, mode: "pool", directorId: settings.salesDirectorId },
+    );
+    const lead =
+      r.status === "created"
+        ? { id: r.leadId }
+        : await trx.selectFrom("leads").select("id").where("source", "=", "phone_call").where("sourceReference", "=", digits(rec.phone)).executeTakeFirst();
+    leadId = lead?.id ?? null;
+    if (leadId) contactId = (await trx.selectFrom("leads").select("contactId").where("id", "=", leadId).executeTakeFirst())?.contactId ?? null;
+  }
+  const label = rec.direction === "inbound" ? "Incoming call" : "Outgoing call";
+  const activity = await trx
+    .insertInto("activities")
+    .values({
+      type: "call",
+      userId: rec.userId,
+      leadId,
+      contactId,
+      subject: `${label} · ${formatDuration(rec.durationSec)}${rec.status === "no_recording" ? " · not recorded" : ""}`,
+      completedAt: rec.startedAt,
+      createdAt: rec.startedAt,
+    })
+    .returning("id")
+    .executeTakeFirstOrThrow();
+  // A call answered is contact with the client: it keeps the lead from going back to the pool.
+  if (leadId && rec.durationSec > 0) {
+    await trx
+      .updateTable("leads")
+      .set({ lastActivityAt: rec.startedAt })
+      .where("id", "=", leadId)
+      .where((eb) => eb.or([eb("lastActivityAt", "is", null), eb("lastActivityAt", "<", rec.startedAt)]))
+      .execute();
+  }
+  await trx.updateTable("callRecordings").set({ leadId, contactId, activityId: activity.id }).where("id", "=", rec.id).execute();
+}
+
+// ---- Listening ----------------------------------------------------------------------------------------------
+
+/** Who may hear a call: the agent on it; sales managers of that agent's team; management and admins. */
+export function canHear(user: Pick<CurrentUser, "id" | "role" | "teamId">, callUserId: string, callUserTeamId: string | null) {
+  if (user.role === "admin" || user.role === "management") return true;
+  if (callUserId === user.id) return true;
+  return user.role === "sales_manager" && user.teamId !== null && user.teamId === callUserTeamId;
+}
+
+export type CallRow = {
+  id: string;
+  phone: string;
+  direction: string;
+  startedAt: string;
+  durationSec: number;
+  status: string;
+  summary: string | null;
+  leadId: string | null;
+  leadName: string | null;
+  agentId: string;
+  agentName: string;
+  canHear: boolean;
+};
+
+/** Recent calls: on one lead, or everyone's this user may see (their own, their team's, or all). */
+export async function listCalls(user: CurrentUser, options: { leadId?: string; limit?: number } = {}): Promise<CallRow[]> {
+  const rows = await getDb()
+    .selectFrom("callRecordings")
+    .innerJoin("users", "users.id", "callRecordings.userId")
+    .leftJoin("leads", "leads.id", "callRecordings.leadId")
+    .leftJoin("contacts", "contacts.id", "leads.contactId")
+    .select([
+      "callRecordings.id",
+      "callRecordings.phone",
+      "callRecordings.direction",
+      "callRecordings.startedAt",
+      "callRecordings.durationSec",
+      "callRecordings.status",
+      "callRecordings.summary",
+      "callRecordings.leadId",
+      "contacts.fullName as leadName",
+      "users.id as agentId",
+      "users.fullName as agentName",
+      "users.teamId as agentTeamId",
+    ])
+    .where("callRecordings.status", "!=", "uploading")
+    .$if(Boolean(options.leadId), (qb) => qb.where("callRecordings.leadId", "=", options.leadId!))
+    .$if(!options.leadId && user.role !== "admin" && user.role !== "management", (qb) =>
+      user.role === "sales_manager" && user.teamId
+        ? qb.where((eb) => eb.or([eb("users.teamId", "=", user.teamId), eb("users.id", "=", user.id)]))
+        : qb.where("users.id", "=", user.id),
+    )
+    .orderBy("callRecordings.startedAt", "desc")
+    .limit(options.limit ?? 100)
+    .execute();
+  return rows.map(({ agentTeamId, ...r }) => ({
+    ...r,
+    startedAt: String(r.startedAt),
+    canHear: r.status === "stored" && canHear(user, r.agentId, agentTeamId),
+  }));
+}
+
+/** The recording file, for someone allowed to hear it. */
+export async function recordingForPlayback(user: CurrentUser, recordingId: string) {
+  const row = await getDb()
+    .selectFrom("callRecordings")
+    .innerJoin("users", "users.id", "callRecordings.userId")
+    .select(["callRecordings.id", "callRecordings.storageKey", "callRecordings.mimeType", "callRecordings.status", "users.id as agentId", "users.teamId"])
+    .where("callRecordings.id", "=", recordingId)
+    .executeTakeFirst();
+  if (!row || row.status !== "stored" || !row.storageKey) throw new DomainError("not_found");
+  if (!canHear(user, row.agentId, row.teamId)) throw new DomainError("forbidden");
+  await audit(getDb(), user, "view_sensitive", "call_recording", row.id);
+  return { key: row.storageKey, mimeType: row.mimeType ?? "audio/mp4" };
+}
+
+// ---- Housekeeping -------------------------------------------------------------------------------------------
+
+/** Daily: deletes recordings past their keep-until date, and uploads that never finished. */
+export async function purgeOldCalls(): Promise<number> {
+  const db = getDb();
+  const rows = await db
+    .selectFrom("callRecordings")
+    .select(["id", "storageKey"])
+    .where((eb) =>
+      eb.or([
+        eb("deleteAfter", "<", todayInDubai()),
+        eb.and([eb("status", "=", "uploading"), eb("createdAt", "<", new Date(Date.now() - 2 * 86_400_000))]),
+      ]),
+    )
+    .limit(1000)
+    .execute();
+  for (const r of rows) {
+    if (r.storageKey) await deleteObject(r.storageKey).catch(() => undefined);
+    await db.deleteFrom("callRecordings").where("id", "=", r.id).execute();
+  }
+  await db.deleteFrom("callPairingCodes").where("expiresAt", "<", new Date()).execute();
+  return rows.length;
+}
