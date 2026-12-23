@@ -73,7 +73,7 @@ export default async function DeveloperPage({ params }: PageProps<"/[locale]/dev
             />
             {developer.notes ? <p className="mt-3 border-t border-zinc-100 pt-3 text-sm whitespace-pre-line text-zinc-700">{developer.notes}</p> : null}
           </Card>
-          <DocumentsCard ownerType="developer" ownerId={id} m={m} locale={locale} canUpload={canManage} types={["trade_licence", "other"]} />
+          <DocumentsCard ownerType="developer" ownerId={id} m={m} locale={locale} canUpload={canManage} types={["broker_agreement", "noc", "trade_licence", "other"]} />
         </div>
       </div>
     </>

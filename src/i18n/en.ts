@@ -891,6 +891,7 @@ export const en = {
       spa: "SPA",
       oqood: "Oqood certificate",
       noc: "NOC",
+      broker_agreement: "Broker agreement",
       permit: "Advertising permit",
       receipt: "Receipt",
       price_list: "Price list",

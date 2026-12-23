@@ -20,6 +20,7 @@ export const DOCUMENT_TYPES = [
   "spa",
   "oqood",
   "noc",
+  "broker_agreement",
   "permit",
   "receipt",
   "price_list",

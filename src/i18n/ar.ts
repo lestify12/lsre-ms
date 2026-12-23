@@ -856,6 +856,7 @@ export const ar: Messages = {
       spa: "اتفاقية البيع والشراء",
       oqood: "شهادة عقود",
       noc: "شهادة عدم ممانعة",
+      broker_agreement: "اتفاقية الوساطة",
       permit: "تصريح الإعلان",
       receipt: "إيصال",
       price_list: "قائمة الأسعار",
