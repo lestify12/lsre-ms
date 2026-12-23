@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Messages } from "@/i18n/en";
 import type { Locale } from "@/i18n/config";
 import { formatDateTime } from "@/lib/format";
+import { callAiServices } from "@/lib/services/call-ai";
 import type { CallRow } from "@/lib/services/calls";
 import { Badge, Empty, Table, Td, Th } from "./ui";
 
@@ -26,6 +27,8 @@ export function CallsTable({
 }) {
   const t = m.calls;
   if (calls.length === 0) return <Empty>{t.none}</Empty>;
+  const ai = callAiServices();
+  const summariesOn = ai.groq || ai.openai;
   return (
     <Table>
       <thead>
@@ -70,7 +73,17 @@ export function CallsTable({
               ) : (
                 <span className="text-xs text-zinc-500">{t.noAccess}</span>
               )}
-              {c.summary ? <p className="mt-1.5 max-w-prose whitespace-pre-line text-xs text-zinc-600">{c.summary}</p> : null}
+              {c.summary ? <p className="mt-1.5 max-w-prose whitespace-pre-line text-xs leading-5 text-zinc-700">{c.summary}</p> : null}
+              {c.transcript ? (
+                <details className="mt-1 max-w-prose text-xs">
+                  <summary className="cursor-pointer text-zinc-500 hover:text-zinc-800">{t.transcript}</summary>
+                  <p className="mt-1 whitespace-pre-line leading-5 text-zinc-600" dir="auto">
+                    {c.transcript}
+                  </p>
+                </details>
+              ) : summariesOn && c.status === "stored" && !c.summary && c.canHear ? (
+                <p className="mt-1 text-xs text-zinc-400">{t.summaryPending}</p>
+              ) : null}
             </Td>
           </tr>
         ))}

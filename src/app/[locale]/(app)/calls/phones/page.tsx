@@ -7,6 +7,7 @@ import { getI18n } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/session";
 import { formatDateTime, formatDay } from "@/lib/format";
 import { listUsers } from "@/lib/services/admin";
+import { callAiServices } from "@/lib/services/call-ai";
 import { listDevices } from "@/lib/services/calls";
 
 // Per-user data with no route params: render on request (the (app) loading screen shows meanwhile).
@@ -24,6 +25,7 @@ export default async function CallPhonesPage() {
   const people = users.filter((u) => u.isActive).map((u) => ({ value: u.id, label: u.teamName ? `${u.fullName} · ${u.teamName}` : u.fullName }));
   // eslint-disable-next-line react-hooks/purity -- a server render: "now" is the time of this request
   const now = Date.now();
+  const ai = callAiServices();
 
   return (
     <>
@@ -108,6 +110,19 @@ export default async function CallPhonesPage() {
             </tbody>
           </Table>
         )}
+      </Card>
+      <Card title={t.aiTitle} className="mt-6">
+        <p className="text-sm leading-6 text-zinc-600">{t.aiHelp}</p>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+          {([
+            [t.aiGroq, ai.groq],
+            [t.aiOpenai, ai.openai],
+          ] as const).map(([label, on]) => (
+            <span key={label} className="flex items-center gap-2">
+              {label} <Badge tone={on ? "green" : "gray"}>{on ? t.aiOn : t.aiOff}</Badge>
+            </span>
+          ))}
+        </div>
       </Card>
     </>
   );

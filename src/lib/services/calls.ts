@@ -406,6 +406,8 @@ export type CallRow = {
   durationSec: number;
   status: string;
   summary: string | null;
+  /** Only for someone allowed to hear the call. */
+  transcript: string | null;
   leadId: string | null;
   leadName: string | null;
   agentId: string;
@@ -428,6 +430,7 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
       "callRecordings.durationSec",
       "callRecordings.status",
       "callRecordings.summary",
+      "callRecordings.transcript",
       "callRecordings.leadId",
       "contacts.fullName as leadName",
       "users.id as agentId",
@@ -444,11 +447,10 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
     .orderBy("callRecordings.startedAt", "desc")
     .limit(options.limit ?? 100)
     .execute();
-  return rows.map(({ agentTeamId, ...r }) => ({
-    ...r,
-    startedAt: String(r.startedAt),
-    canHear: r.status === "stored" && canHear(user, r.agentId, agentTeamId),
-  }));
+  return rows.map(({ agentTeamId, transcript, ...r }) => {
+    const hear = r.status === "stored" && canHear(user, r.agentId, agentTeamId);
+    return { ...r, startedAt: String(r.startedAt), canHear: hear, transcript: hear ? transcript : null };
+  });
 }
 
 /** The recording file, for someone allowed to hear it. */

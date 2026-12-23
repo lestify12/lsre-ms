@@ -1,0 +1,223 @@
+import "server-only";
+import { sql } from "kysely";
+import { getDb } from "../db";
+import { getObject } from "../storage";
+
+/**
+ * Writes a transcript and a short summary of each recorded call.
+ *
+ * Services are tried in order, each only when its key is set (Vercel → Settings → Environment Variables):
+ *   1. Groq, free plan (GROQ_API_KEY): Whisper for the transcript, an open model for the summary.
+ *   2. OpenAI, paid backup (OPENAI_API_KEY): used when Groq is not set up, over its free limits or down.
+ * Without either key nothing happens, and calls are summarised once a key is added.
+ * Models can be changed with GROQ_STT_MODEL, GROQ_SUMMARY_MODEL, OPENAI_STT_MODEL and OPENAI_SUMMARY_MODEL.
+ */
+
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // both services refuse larger files
+const MAX_ATTEMPTS = 6;
+const TIMEOUT_MS = 120_000;
+
+type Provider = {
+  name: "groq" | "openai";
+  base: string;
+  key: string;
+  sttModel: string;
+  summaryModels: string[];
+};
+
+function providers(): Provider[] {
+  const list: Provider[] = [];
+  const groq = process.env.GROQ_API_KEY;
+  if (groq)
+    list.push({
+      name: "groq",
+      base: "https://api.groq.com/openai/v1",
+      key: groq,
+      sttModel: process.env.GROQ_STT_MODEL || "whisper-large-v3",
+      summaryModels: [process.env.GROQ_SUMMARY_MODEL, "llama-3.3-70b-versatile", "openai/gpt-oss-120b"].filter((m): m is string => Boolean(m)),
+    });
+  const openai = process.env.OPENAI_API_KEY;
+  if (openai)
+    list.push({
+      name: "openai",
+      base: "https://api.openai.com/v1",
+      key: openai,
+      sttModel: process.env.OPENAI_STT_MODEL || "gpt-4o-mini-transcribe",
+      summaryModels: [process.env.OPENAI_SUMMARY_MODEL, "gpt-4o-mini"].filter((m): m is string => Boolean(m)),
+    });
+  return list;
+}
+
+/** Which services are set up, for the admin page. */
+export function callAiServices() {
+  return { groq: Boolean(process.env.GROQ_API_KEY), openai: Boolean(process.env.OPENAI_API_KEY) };
+}
+
+class ServiceError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function call(p: Provider, path: string, body: BodyInit, json: boolean) {
+  const res = await fetch(`${p.base}${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${p.key}`, ...(json ? { "Content-Type": "application/json" } : {}) },
+    body,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) throw new ServiceError(`${p.name} ${path} ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`, res.status);
+  return res.json();
+}
+
+const EXT: Record<string, string> = {
+  "audio/mp4": "m4a",
+  "audio/m4a": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/aac": "m4a",
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/ogg": "ogg",
+  "audio/opus": "ogg",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/webm": "webm",
+  "audio/flac": "flac",
+  "audio/amr": "amr",
+  "audio/3gpp": "3gp",
+};
+
+async function transcribe(p: Provider, audio: Buffer, mimeType: string) {
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array(audio)], { type: mimeType }), `call.${EXT[mimeType] ?? "m4a"}`);
+  form.append("model", p.sttModel);
+  form.append("response_format", "json");
+  const out = (await call(p, "/audio/transcriptions", form, false)) as { text?: string };
+  return (out.text ?? "").trim();
+}
+
+const SUMMARY_PROMPT = `You summarise phone calls between a Dubai real-estate agent and a client for the agent's CRM.
+The call may be in English, Arabic or both. Always write the summary in English.
+Write 3 to 6 short lines, each starting with "- ":
+- what the client wants (buy or rent, property type, area or project, bedrooms, budget, timing), as far as the call says;
+- anything agreed (viewing, offer, documents to send);
+- the next step and when, if one was set.
+Only use what was said; never guess. Leave out bank account, card and ID numbers.
+If the call has no real conversation (voicemail, wrong number, silence), write one line saying so.`;
+
+async function summarize(p: Provider, transcript: string) {
+  let last: unknown;
+  for (const model of p.summaryModels) {
+    try {
+      const out = (await call(
+        p,
+        "/chat/completions",
+        JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: SUMMARY_PROMPT },
+            { role: "user", content: `Transcript:\n${transcript.slice(0, 40_000)}` },
+          ],
+        }),
+        true,
+      )) as { choices?: { message?: { content?: string } }[] };
+      const text = out.choices?.[0]?.message?.content?.trim();
+      if (text) return text;
+      last = new Error(`${p.name} ${model}: empty summary`);
+    } catch (e) {
+      last = e;
+      // A retired or unknown model: try the next one. Anything else (limits, outage): give up on this service.
+      if (!(e instanceof ServiceError) || (e.status !== 400 && e.status !== 404)) throw e;
+    }
+  }
+  throw last;
+}
+
+/** Transcript and summary from the first service that manages both. */
+export async function transcribeAndSummarize(audio: Buffer, mimeType: string) {
+  const list = providers();
+  if (list.length === 0) return null;
+  const errors: string[] = [];
+  for (const p of list) {
+    try {
+      const transcript = await transcribe(p, audio, mimeType);
+      const summary = transcript.length < 15 ? "- No conversation could be heard in this recording." : await summarize(p, transcript);
+      return { transcript, summary, provider: p.name };
+    } catch (e) {
+      errors.push(e instanceof Error ? e.message : String(e));
+    }
+  }
+  throw new Error(errors.join(" | "));
+}
+
+/**
+ * Summarises one stored call if it is due. The row is claimed first (attempts + 1, next try pushed back), so two
+ * runs never work on the same call. Returns what happened, for the job report.
+ */
+export async function summarizeCall(recordingId: string): Promise<"done" | "failed" | "skipped"> {
+  if (providers().length === 0) return "skipped";
+  const db = getDb();
+  const row = await db
+    .updateTable("callRecordings")
+    .set({
+      aiAttempts: sql`ai_attempts + 1`,
+      aiNextAt: sql`now() + make_interval(mins => 15 * power(2, ai_attempts)::int)`,
+    })
+    .where("id", "=", recordingId)
+    .where("status", "=", "stored")
+    .where("summary", "is", null)
+    .where("aiAttempts", "<", MAX_ATTEMPTS)
+    .where((eb) => eb.or([eb("aiNextAt", "is", null), eb("aiNextAt", "<=", sql<Date>`now()`)]))
+    .returning(["id", "storageKey", "mimeType", "sizeBytes", "activityId"])
+    .executeTakeFirst();
+  if (!row?.storageKey) return "skipped";
+  if (Number(row.sizeBytes ?? 0) > MAX_AUDIO_BYTES) {
+    await db.updateTable("callRecordings").set({ aiProvider: "too_large", aiAttempts: MAX_ATTEMPTS }).where("id", "=", row.id).execute();
+    return "skipped";
+  }
+  try {
+    const audio = await getObject(row.storageKey, { encrypted: false });
+    const result = await transcribeAndSummarize(audio, row.mimeType ?? "audio/mp4");
+    if (!result) return "skipped";
+    await db.transaction().execute(async (trx) => {
+      await trx
+        .updateTable("callRecordings")
+        .set({ transcript: result.transcript, summary: result.summary, aiProvider: result.provider, aiNextAt: null })
+        .where("id", "=", row.id)
+        .execute();
+      // The summary also shows on the lead's timeline, under the call.
+      if (row.activityId) await trx.updateTable("activities").set({ body: result.summary }).where("id", "=", row.activityId).execute();
+    });
+    return "done";
+  } catch (e) {
+    console.error(JSON.stringify({ level: "error", message: "call summary failed", recordingId, error: e instanceof Error ? e.message : String(e) }));
+    return "failed";
+  }
+}
+
+/** Every 5 minutes: calls still without a summary whose next try is due (new ones, and ones that failed before). */
+export async function summarizePendingCalls(limit = 5) {
+  if (providers().length === 0) return { done: 0, failed: 0 };
+  const due = await getDb()
+    .selectFrom("callRecordings")
+    .select("id")
+    .where("status", "=", "stored")
+    .where("summary", "is", null)
+    .where("aiAttempts", "<", MAX_ATTEMPTS)
+    .where((eb) => eb.or([eb("aiNextAt", "is", null), eb("aiNextAt", "<=", sql<Date>`now()`)]))
+    .orderBy("createdAt")
+    .limit(limit)
+    .execute();
+  let done = 0;
+  let failed = 0;
+  for (const { id } of due) {
+    const r = await summarizeCall(id);
+    if (r === "done") done++;
+    if (r === "failed") failed++;
+  }
+  return { done, failed };
+}

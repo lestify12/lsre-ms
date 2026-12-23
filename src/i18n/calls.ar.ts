@@ -51,5 +51,13 @@ export const callsAr: typeof callsEn = {
   statusOk: "يعمل",
   back: "المكالمات",
   rename: "تسمية",
+  transcript: "النص الكامل",
+  summaryPending: "الملخص قيد الإعداد…",
+  aiTitle: "ملخصات المكالمات",
+  aiGroq: "Groq (مجاني)",
+  aiOpenai: "OpenAI (احتياطي مدفوع)",
+  aiOn: "مفعّل",
+  aiOff: "غير مفعّل",
+  aiHelp: "تحصل كل مكالمة مسجلة على ملخص مكتوب بعد دقائق من وصولها. يُجرَّب Groq أولاً، ثم OpenAI فقط إذا لم يكن Groq مفعّلاً أو تجاوز الحد المجاني أو تعطّل. تُضاف المفاتيح في Vercel ← Settings ← Environment Variables ‏(GROQ_API_KEY و OPENAI_API_KEY).",
   leadCalls: "المكالمات",
 };

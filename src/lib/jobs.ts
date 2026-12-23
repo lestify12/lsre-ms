@@ -1,3 +1,4 @@
+import { summarizePendingCalls } from "./services/call-ai";
 import { purgeOldCalls } from "./services/calls";
 import "server-only";
 import { getDb } from "./db";
@@ -33,6 +34,7 @@ import { deleteObject, listOldObjects } from "./storage";
  * - sends phone notifications and email that a request didn't get out (retries)
  * - publishes marketing posts whose scheduled time has come (simulated until Meta is connected)
  * - reads Meta lead ads leads that could not be read when Meta announced them
+ * - writes the transcript and summary of recorded calls that don't have one yet (new, or failed before)
  */
 export async function runFrequentJobs() {
   const started = Date.now();
@@ -41,6 +43,7 @@ export async function runFrequentJobs() {
   const mail = await sendPendingMail(100);
   const postsPublished = await publishDuePosts();
   const metaLeads = await retryMetaLeads();
+  const callSummaries = await summarizePendingCalls();
   return {
     job: "frequent",
     at: new Date().toISOString(),
@@ -51,6 +54,7 @@ export async function runFrequentJobs() {
     mailFailed: mail.failed,
     postsPublished,
     metaLeads,
+    callSummaries,
     ms: Date.now() - started,
   };
 }

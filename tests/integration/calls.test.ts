@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Route handlers hand the call summary to after(); outside a request, run it straight away.
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => unknown) => void Promise.resolve().then(fn) }));
 import { POST as pair } from "@/app/api/calls/pair/route";
 import { POST as unlock } from "@/app/api/calls/unlock/route";
 import { GET as me } from "@/app/api/calls/me/route";

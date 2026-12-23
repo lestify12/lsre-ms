@@ -49,5 +49,13 @@ export const callsEn = {
   statusOk: "Working",
   back: "Calls",
   rename: "Name",
+  transcript: "Transcript",
+  summaryPending: "Summary coming…",
+  aiTitle: "Call summaries",
+  aiGroq: "Groq (free)",
+  aiOpenai: "OpenAI (paid backup)",
+  aiOn: "On",
+  aiOff: "Not set up",
+  aiHelp: "Each recorded call gets a written summary a few minutes after it arrives. Groq is tried first; OpenAI only if Groq is not set up, over its free limit or down. Keys are added in Vercel → Settings → Environment Variables (GROQ_API_KEY, OPENAI_API_KEY).",
   leadCalls: "Calls",
 };

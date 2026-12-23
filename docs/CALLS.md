@@ -30,3 +30,21 @@ Needs JDK 17+ and the Android SDK (platform 35). Without `LSRE_KEYSTORE` set it 
 builds: an update then needs the old app uninstalled first). For company-wide use, sign with a fixed key by setting
 `LSRE_KEYSTORE`, `LSRE_KEYSTORE_PASSWORD` and `LSRE_KEY_ALIAS`; keep that key safe and out of the repository.
 Copy `app/build/outputs/apk/release/app-release.apk` to `apps/lsre-calls.apk` (served to admins only, not from public/).
+
+## Call summaries (AI)
+
+Each stored recording gets a transcript and a short English summary (`src/lib/services/call-ai.ts`). It starts right
+after the upload (`after()` in the complete route), and the 5-minute job retries anything still missing, waiting
+15 min, 30 min, 1 h… between tries (6 tries at most).
+
+Services, tried in order, each only when its key is set in Vercel → Settings → Environment Variables:
+
+1. **Groq, free plan**: `GROQ_API_KEY` (console.groq.com → API Keys). Whisper for the transcript, an open model for
+   the summary. Free limits apply (hours of audio per day); over them, the next service is used or the call waits.
+2. **OpenAI, paid backup**: `OPENAI_API_KEY`. Used only when Groq is not set up, over its limit or failing.
+
+Optional model overrides: `GROQ_STT_MODEL`, `GROQ_SUMMARY_MODEL`, `OPENAI_STT_MODEL`, `OPENAI_SUMMARY_MODEL`.
+Recordings over 25 MB are not summarised. Google Gemini's free tier is left out on purpose: Google may use what is
+sent to its free tier to improve its products, which is not acceptable for client calls.
+The summary is also written on the call's activity, so it shows on the lead's timeline. The transcript is shown only
+to people who may hear the recording.

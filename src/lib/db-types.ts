@@ -260,6 +260,9 @@ export interface CallPairingCodes {
 }
 
 export interface CallRecordings {
+  aiAttempts: Generated<number>;
+  aiNextAt: Timestamp | null;
+  aiProvider: string | null;
   activityId: string | null;
   contactId: string | null;
   createdAt: Generated<Timestamp>;
