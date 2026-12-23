@@ -14,7 +14,7 @@ log, finds the recording saved for each call in the folder the agent chose, and 
   upload), `POST /api/calls/recordings/{id}/complete`. With S3 storage the phone uploads straight to the bucket
   through a signed address (no 4.5 MB Vercel limit); with local storage it PUTs to `/api/calls/recordings/{id}/file`.
 - Filing: on the calling agent's own open lead for that number, else another open lead, else the pool lead, else a
-  closed one. An unknown number becomes a `phone_call` lead for the Sales Director. Calls on phones without a
+  closed one. An unknown number becomes a `phone_call` lead of the agent on the call (the Sales Director if that agent is inactive). Calls on phones without a
   recorder are logged as "not recorded".
 - Listening: the agent on the call, sales managers of their team, management and admins. Each playback is audited.
 - Retention: deleted by the daily job after one year (`RETENTION_DAYS` in `src/lib/services/calls.ts`).

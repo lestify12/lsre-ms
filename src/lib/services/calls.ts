@@ -337,7 +337,7 @@ async function leadForPhone(trx: Trx, phone: string, agentId: string): Promise<{
 
 /**
  * Puts a received call on the client's record: on their lead (or contact) as a call activity. A number the CRM
- * doesn't know becomes a new lead for the Sales Director, like a social-media enquiry.
+ * doesn't know becomes a new lead of the agent who took or made the call (the Sales Director if that agent left).
  */
 async function fileCall(trx: Trx, recordingId: string) {
   const rec = await trx.selectFrom("callRecordings").selectAll().where("id", "=", recordingId).executeTakeFirstOrThrow();
@@ -354,7 +354,7 @@ async function fileCall(trx: Trx, recordingId: string) {
         reference: digits(rec.phone),
         message: `${rec.direction === "inbound" ? "Called in" : "Called by an agent"} on ${new Date(rec.startedAt).toISOString().slice(0, 16).replace("T", " ")} UTC.`,
       },
-      { teamId: null, mode: "pool", directorId: settings.salesDirectorId },
+      { teamId: null, mode: "pool", agentId: rec.userId, directorId: settings.salesDirectorId },
     );
     const lead =
       r.status === "created"

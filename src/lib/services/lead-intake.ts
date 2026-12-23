@@ -34,7 +34,8 @@ export type IntakeRow = {
 };
 
 /** directorId: the lead goes to this person (the Sales Director) to hand to an agent, unless it names one of our listings. */
-export type Routing = { teamId: string | null; mode: "auto" | "pool"; directorId?: string | null };
+/** `agentId`: the lead belongs to this agent straight away (a client they phoned or who phoned them). */
+export type Routing = { teamId: string | null; mode: "auto" | "pool"; directorId?: string | null; agentId?: string | null };
 
 export type IntakeResult = { status: "created"; leadId: string; contactReused: boolean } | { status: "duplicate" };
 
@@ -83,6 +84,15 @@ export async function intakeLead(trx: Trx, actor: CurrentUser | null, row: Intak
       teamId = listing.teamId;
     }
   }
+  let toAgent = false;
+  if (!ownerId && routing.agentId) {
+    const agent = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", routing.agentId).where("isActive", "=", true).executeTakeFirst();
+    if (agent) {
+      ownerId = agent.id;
+      teamId = agent.teamId ?? teamId;
+      toAgent = true;
+    }
+  }
   let toDirector = false;
   if (!ownerId && routing.directorId) {
     const director = await trx.selectFrom("users").select(["id", "teamId"]).where("id", "=", routing.directorId).where("isActive", "=", true).executeTakeFirst();
@@ -112,7 +122,7 @@ export async function intakeLead(trx: Trx, actor: CurrentUser | null, row: Intak
     })
     .returning("id")
     .executeTakeFirstOrThrow();
-  await setLeadOwner(trx, actor, lead.id, null, ownerId, toDirector ? "sales_director" : ownerId ? (row.listingReference ? "listing_agent" : "round_robin") : "pool");
+  await setLeadOwner(trx, actor, lead.id, null, ownerId, toDirector ? "sales_director" : toAgent ? "agent_call" : ownerId ? (row.listingReference ? "listing_agent" : "round_robin") : "pool");
   if (toDirector) await trx.updateTable("leads").set({ awaitingDirector: true }).where("id", "=", lead.id).execute();
   await audit(trx, actor, "insert", "lead", lead.id, { new: { contactId, source: row.source, reference: row.reference, ownerId, via: "lead_intake" } });
   return { status: "created", leadId: lead.id, contactReused: matches.length > 0 };

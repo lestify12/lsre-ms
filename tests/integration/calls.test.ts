@@ -121,8 +121,8 @@ describe("phone calls from the LSRE Calls app", () => {
     expect((await listCalls(await userByEmail("agent.priya@lsre.example"))).some((c) => c.id === rec.id)).toBe(false);
   });
 
-  it("turns an unknown number into a lead for the Sales Director, and logs calls with no recording", async () => {
-    const { token } = await pairPhone("agent.priya@lsre.example");
+  it("turns an unknown number into a lead of the agent on the call, and logs calls with no recording", async () => {
+    const { token, user: priya } = await pairPhone("agent.priya@lsre.example");
     const res = await report(
       post(
         "/api/calls/recordings",
@@ -134,10 +134,10 @@ describe("phone calls from the LSRE Calls app", () => {
     const rec = await db
       .selectFrom("callRecordings")
       .innerJoin("leads", "leads.id", "callRecordings.leadId")
-      .select(["callRecordings.status", "leads.source", "leads.sourceReference"])
+      .select(["callRecordings.status", "leads.source", "leads.sourceReference", "leads.ownerUserId", "leads.awaitingDirector"])
       .where("callRecordings.deviceCallId", "=", "log-777")
       .executeTakeFirstOrThrow();
-    expect(rec).toMatchObject({ status: "no_recording", source: "phone_call", sourceReference: "971551230099" });
+    expect(rec).toMatchObject({ status: "no_recording", source: "phone_call", sourceReference: "971551230099", ownerUserId: priya.id, awaitingDirector: false });
 
     // The same number calling again goes on that lead, not a new one.
     await report(
