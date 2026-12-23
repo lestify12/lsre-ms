@@ -7,13 +7,15 @@ import android.provider.DocumentsContract
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 import java.time.Instant
 import kotlin.math.abs
 
 /**
- * Sends finished calls to the CRM: for each call in the phone's call log since pairing, finds the recording the
- * phone's recorder saved (in the chosen folder, by time), reports the call and uploads the recording.
+ * Sends finished calls to the CRM: for each call in the phone's call log since pairing, finds its recording (one
+ * LSRE Calls made itself, or else one the phone's own recorder saved in the chosen folder, by time), reports the call
+ * and uploads the recording.
  */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -21,14 +23,16 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val end get() = start + durationSec * 1000
     }
 
-    private data class Recording(val uri: Uri, val name: String, val modified: Long, val size: Long)
+    /** `start` and `file` are set for recordings LSRE Calls made itself. */
+    private data class Recording(val uri: Uri, val name: String, val modified: Long, val size: Long, val start: Long? = null, val file: File? = null)
 
     override suspend fun doWork(): Result {
         val prefs = Prefs(applicationContext)
         val token = prefs.token ?: return Result.success()
         val api = CrmApi(prefs.crmUrl, token)
         val access = Permissions.granted(applicationContext)
-        val health = if (!access) "no_access" else if (prefs.folderUri == null) "no_folder" else "ok"
+        val recorderOn = prefs.recordCalls && CallRecorderService.isOn(applicationContext)
+        val health = if (!access) "no_access" else if (!recorderOn && prefs.folderUri == null) "no_folder" else "ok"
         var sent = 0
         try {
             // Tells admins in the CRM if call access or the folder was taken away.
@@ -38,17 +42,22 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
                 return Result.success()
             }
             val calls = readCalls(prefs.since).filterNot { prefs.isSent(it.id) }
+            val own = listOwnRecordings()
             val recordings = listRecordings(prefs.folderUri)
             val used = mutableSetOf<Uri>()
             for (call in calls) {
-                val recording = findRecording(call, recordings, used)
+                val recording = findOwnRecording(call, own, used) ?: findRecording(call, recordings, used)
                 // The recorder may still be saving the file: try again shortly.
-                if (recording == null && prefs.folderUri != null && System.currentTimeMillis() - call.end < WAIT_FOR_FILE_MS) break
+                if (recording == null && (recorderOn || prefs.folderUri != null) && System.currentTimeMillis() - call.end < WAIT_FOR_FILE_MS) break
                 send(api, call, recording)
                 recording?.let { used += it.uri }
+                // Our own copy is not kept on the phone once it is in the CRM.
+                recording?.file?.delete()
                 prefs.markSent(call.id)
                 sent++
             }
+            // Recordings that matched no call (a call too short for the call log, say) are dropped after a day.
+            own.filter { it.uri !in used && System.currentTimeMillis() - it.modified > DAY_MS }.forEach { it.file?.delete() }
             prefs.lastSync = System.currentTimeMillis()
             prefs.lastMessage = if (sent > 0) "Sent $sent call${if (sent == 1) "" else "s"}" else "Up to date"
             return Result.success()
@@ -100,6 +109,25 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             }
         }
         return out
+    }
+
+    /** Recordings LSRE Calls made itself: rec_<start>_<end>.m4a in its own storage. */
+    private fun listOwnRecordings(): List<Recording> =
+        CallRecorderService.recordingsDir(applicationContext).listFiles().orEmpty().mapNotNull { f ->
+            val m = OWN_NAME.matchEntire(f.name) ?: return@mapNotNull null
+            Recording(Uri.fromFile(f), f.name, m.groupValues[2].toLong(), f.length(), m.groupValues[1].toLong(), f)
+        }
+
+    /** Our own recording that overlaps the call most (it starts when the line opens, before the call log's time for incoming calls). */
+    private fun findOwnRecording(call: Call, recordings: List<Recording>, used: Set<Uri>): Recording? {
+        val from = call.start - 5_000
+        val to = call.end + 120_000 // the call log's length leaves out ringing on outgoing calls
+        return recordings
+            .filter { it.uri !in used && it.size > 0 }
+            .map { it to (minOf(it.modified, to) - maxOf(it.start!!, from)) }
+            .filter { it.second > 0 }
+            .maxByOrNull { it.second }
+            ?.first
     }
 
     /** The audio files in the chosen folder and the folders inside it. */
@@ -158,6 +186,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         private const val WAIT_FOR_FILE_MS = 3 * 60_000L
+        private const val DAY_MS = 24 * 60 * 60_000L
+        private val OWN_NAME = Regex("rec_(\\d+)_(\\d+)\\.m4a")
         private val AUDIO = listOf(".m4a", ".mp3", ".amr", ".3gp", ".wav", ".ogg", ".opus", ".aac")
     }
 }

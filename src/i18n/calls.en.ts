@@ -5,7 +5,7 @@ export const callsEn = {
   subtitle: "Calls from the agents' phones, recorded and filed on each client's lead.",
   phoneTitle: "Your phone",
   phoneHelp:
-    "1. On the agent's phone, turn on automatic call recording (Samsung: Phone app → ⋮ → Settings → Record calls → Auto record calls; Xiaomi: Phone → Settings → Call recording → Record calls automatically).\n2. Download LSRE Calls on that phone and install it. It opens locked, asking for an admin code.\n3. Choose who uses the phone below, get a code and type it in the app.\n4. The setup then stays open for 15 minutes: allow call access, choose the recordings folder, allow it in the background, then tap Done, lock the app.",
+    "1. Download LSRE Calls on the agent's phone and install it. It opens locked, asking for an admin code.\n2. Choose who uses the phone below, get a code and type it in the app.\n3. The setup then stays open for 15 minutes: allow call access, turn on call recording (Accessibility → LSRE Calls; if it is greyed out, App info → ⋮ → Allow restricted settings), allow it in the background, then tap Done, lock the app.\n4. Make a test call and listen to it here. If the client is faint, change the sound source in the app's Admin settings.",
   download: "Download LSRE Calls (Android)",
   getCode: "Get a pairing code",
   codeMessage: "Pairing code: {code}\nType it in the LSRE Calls app within 10 minutes.",
@@ -35,7 +35,7 @@ export const callsEn = {
   unlockCode: "Unlock code",
   unlockMessage: "Unlock code for this phone: {code}\nIn LSRE Calls tap Admin settings and type it within 10 minutes.",
   healthNoAccess: "Call access turned off",
-  healthNoFolder: "No recordings folder",
+  healthNoFolder: "Call recording off",
   stale: "Not connected for over a day",
   managePhones: "Manage phones",
   phonesTitle: "Call phones",

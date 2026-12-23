@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         val last = if (prefs.lastSync > 0) DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(prefs.lastSync)) else "never"
         val problems = buildList {
             if (!hasAccess) add("Call access is off.")
-            if (folder == null) add("No recordings folder.")
+            if (!CallRecorderService.isOn(this@MainActivity) && folder == null) add("Call recording is off.")
         }
         val body = buildString {
             append("Phone of ${prefs.userName ?: "—"}\n")
@@ -97,13 +97,33 @@ class MainActivity : Activity() {
         root.addView(text("Admin settings open until $until.", 13f, color = GREY).apply { setPadding(0, 0, 0, dp(12)) })
 
         val hasAccess = Permissions.granted(this)
-        root.addView(card("1. Call access", if (hasAccess) "✓ Allowed" else "Needed to see which calls were made and received.") {
+        root.addView(card("1. Call access", if (hasAccess) "✓ Allowed" else "Needed to see which calls were made and received, and to record them.") {
             if (!hasAccess) addView(button("Allow call access") { askPermissions() })
         })
 
+        val recorderOn = CallRecorderService.isOn(this)
+        val source = CallRecorderService.SOURCES[prefs.audioSource] ?: "Automatic"
+        root.addView(card(
+            "2. Call recording",
+            if (recorderOn) "✓ On: LSRE Calls records every call itself.\nSound source: $source" +
+                (prefs.lastRecorderError?.let { "\n⚠ $it. Try another sound source." } ?: "")
+            else "Turn on LSRE Calls under Accessibility → Installed apps (or Downloaded apps). If it is greyed out, tap App info → ⋮ → Allow restricted settings, then try again.",
+        ) {
+            if (!recorderOn) {
+                addView(button("Turn on call recording") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+                addView(button("App info", primary = false) {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                })
+            } else {
+                addView(text("After a test call, listen to it in the CRM. If the client is faint or missing, change the sound source and test again.", 13f, color = GREY).apply { setPadding(0, dp(6), 0, 0) })
+                addView(button("Change sound source", primary = false) { nextSource() })
+            }
+        })
+
+        // Phones whose own Phone app saves recordings as files (Samsung outside the UAE, Xiaomi's own Phone app).
         val folder = prefs.folderUri
-        root.addView(card("2. Recordings folder", folder?.let { "✓ ${folderName(it)}" } ?: "Where the phone saves call recordings. Samsung: Recordings → Call. Xiaomi: MIUI → sound_recorder → call_rec.") {
-            addView(button(if (folder == null) "Choose folder" else "Change folder", primary = folder == null) { chooseFolder() })
+        root.addView(card("Or: the phone's own recordings", folder?.let { "✓ ${folderName(it)}" } ?: "Only if this phone's Phone app saves call recordings as files. Samsung: Recordings → Call. Xiaomi: MIUI → sound_recorder → call_rec.") {
+            addView(button(if (folder == null) "Choose folder" else "Change folder", primary = false) { chooseFolder() })
         })
 
         val pm = getSystemService(PowerManager::class.java)
@@ -179,6 +199,13 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    private fun nextSource() {
+        val keys = CallRecorderService.SOURCES.keys.toList()
+        prefs.audioSource = keys[(keys.indexOf(prefs.audioSource) + 1) % keys.size]
+        prefs.lastRecorderError = null
+        render()
     }
 
     private fun askPermissions() {

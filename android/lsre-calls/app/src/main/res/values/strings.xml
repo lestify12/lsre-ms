@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">LSRE Calls</string>
+    <string name="recorder_description">Records company phone calls so they reach the client\'s record in the LSRE CRM. It does not read or control anything on the screen.</string>
 </resources>

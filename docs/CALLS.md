@@ -48,3 +48,15 @@ Recordings over 25 MB are not summarised. Google Gemini's free tier is left out 
 sent to its free tier to improve its products, which is not acceptable for client calls.
 The summary is also written on the call's activity, so it shows on the lead's timeline. The transcript is shown only
 to people who may hear the recording.
+
+## Built-in recorder (no phone recorder needed)
+
+Phones whose Phone app keeps recordings to itself (Google's Phone app on Xiaomi, Motorola, Pixel) or has none (Samsung
+phones sold in the UAE) can't feed the folder method. LSRE Calls 1.3 records calls itself (`CallRecorderService`):
+Android lets an app record during a call only while it has an accessibility service on, so the admin turns on
+"LSRE Calls recorder" under Accessibility during setup (sideloaded apps first need App info → ⋮ → Allow restricted
+settings). The service reads nothing on screen. It records from call connect to hang-up into the app's own storage
+(`rec_<start>_<end>.m4a`, AAC 64 kbps mono); SyncWorker matches the recording to the call-log entry by time, uploads it
+and deletes the local copy. Which sound source carries the other person differs by phone; admins can switch it
+(Automatic / Voice recognition / Voice call / Microphone) in the app's Admin settings and check a test call. The phone's
+own recordings folder can still be used instead. Agents must tell clients the call is recorded.

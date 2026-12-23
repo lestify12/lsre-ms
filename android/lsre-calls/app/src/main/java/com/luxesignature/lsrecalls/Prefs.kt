@@ -29,6 +29,20 @@ class Prefs(context: Context) {
         get() = p.getLong("since", 0)
         set(v) = p.edit().putLong("since", v).apply()
 
+    /** LSRE Calls records calls itself (needs its accessibility service on). On unless an admin turns it off. */
+    var recordCalls: Boolean
+        get() = p.getBoolean("recordCalls", true)
+        set(v) = p.edit().putBoolean("recordCalls", v).apply()
+
+    /** Which sound source the built-in recorder uses (see CallRecorderService.SOURCES). */
+    var audioSource: String
+        get() = p.getString("audioSource", "auto") ?: "auto"
+        set(v) = p.edit().putString("audioSource", v).apply()
+
+    var lastRecorderError: String?
+        get() = p.getString("recorderError", null)
+        set(v) = p.edit().putString("recorderError", v).apply()
+
     var lastSync: Long
         get() = p.getLong("lastSync", 0)
         set(v) = p.edit().putLong("lastSync", v).apply()
