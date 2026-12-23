@@ -61,6 +61,7 @@ export const en = {
     feeRules: "Fees & thresholds",
     auditLog: "Audit log",
     signOut: "Sign out",
+    signingOut: "Signing out…",
     language: "العربية",
     menu: "Menu",
     office: "Office",

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { signOutAction } from "@/lib/auth/actions";
+import { SignOutButton } from "./sign-out-button";
 import { Icon, type IconName } from "./icons";
 import { Avatar, cn } from "./ui";
 
@@ -113,9 +114,7 @@ export function SidebarNav({
         </div>
         <form action={signOutAction}>
           <input type="hidden" name="locale" value={locale} />
-          <button type="submit" title={m.nav.signOut} aria-label={m.nav.signOut} className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900">
-            <Icon name="logout" className="size-4" />
-          </button>
+          <SignOutButton label={m.nav.signOut} pendingLabel={m.nav.signingOut} />
         </form>
       </div>
       <Link href={switchHref} lang={otherLocale} className="mt-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-zinc-600 hover:bg-zinc-50 lg:hidden">

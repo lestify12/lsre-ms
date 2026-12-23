@@ -26,6 +26,7 @@ export const ar: Messages = {
     feeRules: "الرسوم والحدود",
     auditLog: "سجل التدقيق",
     signOut: "تسجيل الخروج",
+    signingOut: "جارٍ تسجيل الخروج…",
     language: "English",
     menu: "القائمة",
     office: "المكتب",
