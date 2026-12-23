@@ -243,6 +243,7 @@ export interface CallDevices {
   createdAt: Generated<Timestamp>;
   health: string | null;
   id: Generated<string>;
+  label: string | null;
   lastSeenAt: Timestamp | null;
   name: string;
   revokedAt: Timestamp | null;

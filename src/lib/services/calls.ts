@@ -149,12 +149,23 @@ export async function listDevices(user: CurrentUser) {
   return getDb()
     .selectFrom("callDevices")
     .innerJoin("users", "users.id", "callDevices.userId")
-    .select(["callDevices.id", "callDevices.name", "callDevices.createdAt", "callDevices.lastSeenAt", "callDevices.health", "users.fullName as userName"])
+    .select(["callDevices.id", "callDevices.name", "callDevices.label", "callDevices.createdAt", "callDevices.lastSeenAt", "callDevices.health", "users.fullName as userName"])
     .$if(user.role !== "admin", (qb) => qb.where("callDevices.userId", "=", user.id))
     .where("callDevices.revokedAt", "is", null)
-    .orderBy("users.fullName")
+    .orderBy(sql`coalesce(call_devices.label, users.full_name)`)
     .orderBy("callDevices.createdAt", "desc")
     .execute();
+}
+
+/** Names a phone (for example "Phone 1"); an empty name clears it. Admins only. */
+export async function renameDevice(user: CurrentUser, deviceId: string, label: string | null) {
+  requireAdmin(user);
+  const clean = label?.trim().slice(0, 60) || null;
+  await withActor(user, async (trx) => {
+    const row = await trx.updateTable("callDevices").set({ label: clean }).where("id", "=", deviceId).returning("id").executeTakeFirst();
+    if (!row) throw new DomainError("not_found");
+    await audit(trx, user, "update", "call_device", deviceId, { new: { label: clean } });
+  });
 }
 
 /** Unpairs a phone: its token stops working at once. Admins only. */

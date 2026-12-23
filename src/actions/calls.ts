@@ -4,7 +4,7 @@ import { z } from "zod";
 import { formAction } from "@/lib/actions";
 import { isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
-import { createPairingCode, createUnlockCode, revokeDevice } from "@/lib/services/calls";
+import { createPairingCode, createUnlockCode, renameDevice, revokeDevice } from "@/lib/services/calls";
 import { id, optText } from "@/lib/validation";
 
 const messages = (locale?: string) => getMessages(isLocale(locale) ? locale : "en").calls;
@@ -28,3 +28,10 @@ export const createUnlockCodeAction = formAction(
 export const revokeDeviceAction = formAction({ permission: "manageSettings", schema: z.object({ deviceId: id() }) }, async (input, user) => {
   await revokeDevice(user, input.deviceId);
 });
+
+export const renameDeviceAction = formAction(
+  { permission: "manageSettings", schema: z.object({ deviceId: id(), label: optText() }) },
+  async (input, user) => {
+    await renameDevice(user, input.deviceId, input.label ?? null);
+  },
+);

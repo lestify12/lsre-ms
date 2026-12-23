@@ -6,7 +6,7 @@ import { POST as report } from "@/app/api/calls/recordings/route";
 import { PUT as uploadFile } from "@/app/api/calls/recordings/[id]/file/route";
 import { POST as complete } from "@/app/api/calls/recordings/[id]/complete/route";
 import { getDb } from "@/lib/db";
-import { createPairingCode, createUnlockCode, listCalls, purgeOldCalls, recordingForPlayback, revokeDevice } from "@/lib/services/calls";
+import { createPairingCode, createUnlockCode, listCalls, listDevices, renameDevice, purgeOldCalls, recordingForPlayback, revokeDevice } from "@/lib/services/calls";
 import { createLead } from "@/lib/services/leads";
 import { getObject } from "@/lib/storage";
 import { errorCode, userByEmail } from "./helpers";
@@ -59,6 +59,9 @@ describe("phone calls from the LSRE Calls app", () => {
     expect((await unlock(post("/api/calls/unlock", { code: unlockCode }, token))).status).toBe(200);
     expect((await unlock(post("/api/calls/unlock", { code: unlockCode }, token))).status).toBe(400);
 
+    expect(await errorCode(renameDevice(alex, device.id, "Phone 1"))).toBe("forbidden");
+    await renameDevice(admin, device.id, " Phone 1 ");
+    expect((await listDevices(admin)).find((d) => d.id === device.id)).toMatchObject({ label: "Phone 1", userName: alex.fullName });
     expect(await errorCode(revokeDevice(alex, device.id))).toBe("forbidden");
     await revokeDevice(admin, device.id);
     expect((await meAt("")).status).toBe(401);
