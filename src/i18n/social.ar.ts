@@ -106,6 +106,8 @@ export const socialAr: typeof socialEn = {
   sendTemplate: "إرسال القالب",
   you: "أنت",
   deleteMessage: "حذف",
+  deleteChat: "حذف المحادثة",
+  deleteChatConfirm: "حذف هذه المحادثة بالكامل من النظام؟ تبقى نسخة العميل لديه. يبقى العميل المحتمل؛ أغلقه من صفحته إن لم يكن استفساراً حقيقياً.",
   deleteMessageConfirm: "حذف هذه الرسالة من النظام؟ ستبقى على هاتف العميل، فواتساب لا يسمح بحذفها هناك.",
   statuses: { sending: "جارٍ الإرسال", sent: "أُرسلت", delivered: "وصلت", read: "قُرئت", failed: "لم تصل", received: "" },
   chatButton: "محادثة واتساب",

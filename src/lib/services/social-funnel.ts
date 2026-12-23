@@ -175,6 +175,22 @@ export async function deleteChatMessage(user: CurrentUser, messageId: string) {
     });
 }
 
+/**
+ * Admins remove a whole WhatsApp chat from the CRM (its messages go with it). The client keeps their copy, and the
+ * chat's lead stays: close it on the lead page if it isn't a real enquiry. A new message from the number starts a new chat.
+ */
+export async function deleteChat(user: CurrentUser, conversationId: string) {
+  requireAdmin(user);
+  await getDb()
+    .transaction()
+    .execute(async (trx) => {
+      const conv = await trx.selectFrom("waConversations").select(["id", "leadId"]).where("id", "=", conversationId).executeTakeFirst();
+      if (!conv) throw new DomainError("not_found");
+      await trx.deleteFrom("waConversations").where("id", "=", conv.id).execute();
+      await audit(trx, user, "delete", "wa_conversation", conv.id, { old: { leadId: conv.leadId } });
+    });
+}
+
 export async function removeWhatsApp(user: CurrentUser) {
   requireAdmin(user);
   await getDb()
@@ -403,6 +419,7 @@ export async function directorQueue(user: CurrentUser) {
       "waConversations.lastPreview",
     ])
     .where("leads.awaitingDirector", "=", true)
+    .where("leads.status", "not in", ["lost", "converted"])
     .orderBy("leads.createdAt", "asc")
     .execute();
 }
@@ -413,7 +430,7 @@ export async function directorQueueNav(user: CurrentUser): Promise<{ visible: bo
   const director = await directorId();
   if (!canSeeAllChats(user, director)) return { visible: false, count: 0 };
   if (user.id !== director) return { visible: true, count: 0 };
-  const r = await getDb().selectFrom("leads").select((eb) => eb.fn.countAll<string>().as("n")).where("awaitingDirector", "=", true).executeTakeFirstOrThrow();
+  const r = await getDb().selectFrom("leads").select((eb) => eb.fn.countAll<string>().as("n")).where("awaitingDirector", "=", true).where("status", "not in", ["lost", "converted"]).executeTakeFirstOrThrow();
   return { visible: true, count: Number(r.n) };
 }
 

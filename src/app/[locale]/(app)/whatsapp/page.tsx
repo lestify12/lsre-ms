@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { deleteChatMessageAction, sendChatTextAction } from "@/actions/social";
+import { deleteChatAction, deleteChatMessageAction, sendChatTextAction } from "@/actions/social";
 import { ActionForm, TextAreaField } from "@/components/form";
 import { Alert, Badge, cn, Empty, NoAccess, PageHeader } from "@/components/ui";
 import { getI18n } from "@/i18n/server";
@@ -109,6 +109,11 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
                   <Link href={`/${locale}/leads/${chat.leadId}`} className="text-sm font-medium text-brand-700 hover:underline">
                     {s.openLead}
                   </Link>
+                ) : null}
+                {canDelete ? (
+                  <ActionForm action={deleteChatAction} inline submitLabel={s.deleteChat} submitVariant="ghost" confirm={s.deleteChatConfirm}>
+                    <input type="hidden" name="conversationId" value={chat.id} />
+                  </ActionForm>
                 ) : null}
               </header>
 

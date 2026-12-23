@@ -5,6 +5,7 @@ import { sealSecret } from "@/lib/push-keys";
 import { assignLead } from "@/lib/services/leads";
 import { saveMetaApp } from "@/lib/services/meta-leads";
 import {
+  deleteChat,
   deleteChatMessage,
   directorQueue,
   findPhone,
@@ -250,7 +251,7 @@ describe("social leads funnel", () => {
     expect(l.lastActivityAt).not.toBeNull();
 
     // Only admins delete messages; the chat's preview falls back to the message before.
-    await handleWhatsApp({ messages: [{ from: "971501234567", id: "wamid.in3", type: "text", text: { body: "My bank account is 1234" } }] });
+    await handleWhatsApp({ messages: [{ from: "971501234567", id: "wamid.in9", type: "text", text: { body: "My bank account is 1234" } }] });
     view = await getChat(alex, chat.id);
     const lastMsg = view.messages.at(-1)!;
     expect(lastMsg.body).toBe("My bank account is 1234");
@@ -287,6 +288,21 @@ describe("social leads funnel", () => {
     expect(u.meta?.total).toBeCloseTo(0.26);
     expect(u.meta?.rows[0]).toMatchObject({ category: "UTILITY", paid: true, volume: 5 });
     expect(u.meta?.rows.find((r) => r.category === "SERVICE")).toMatchObject({ paid: false, volume: 9, cost: 0 });
+  });
+
+  it("lets admins delete a whole chat; the lead stays", async () => {
+    const admin = await userByEmail("admin@lsre.example");
+    const director = await userByEmail("marina.manager@lsre.example");
+    const chat = (await listChats(admin)).find((c) => c.phone === "+447700900123")!;
+    expect(await errorCode(deleteChat(director, chat.id))).toBe("forbidden");
+    await deleteChat(admin, chat.id);
+    expect((await listChats(admin)).some((c) => c.id === chat.id)).toBe(false);
+    expect(await db.selectFrom("waMessages").select("id").where("conversationId", "=", chat.id).execute()).toHaveLength(0);
+    expect((await directorQueue(director)).some((x) => x.primaryPhone === "+447700900123")).toBe(true);
+    // Closing the lead takes it off the director's list.
+    const leadId = (await directorQueue(director)).find((x) => x.primaryPhone === "+447700900123")!.id;
+    await db.updateTable("leads").set({ status: "lost" }).where("id", "=", leadId).execute();
+    expect((await directorQueue(director)).some((x) => x.id === leadId)).toBe(false);
   });
 });
 
