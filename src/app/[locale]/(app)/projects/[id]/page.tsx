@@ -299,7 +299,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               </ul>
             ) : null}
           </Card>
-          <DocumentsCard ownerType="project" ownerId={id} m={m} locale={locale} canUpload={canManage} types={["price_list", "brochure", "floor_plan", "other"]} />
+          <DocumentsCard ownerType="project" ownerId={id} m={m} locale={locale} canUpload={canManage} types={["price_list", "brochure", "floor_plan", "broker_agreement", "noc", "other"]} />
         </div>
       </div>
     </>
