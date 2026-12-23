@@ -1,12 +1,19 @@
 import { getDb } from "@/lib/db";
-import { deviceFromRequest } from "@/lib/services/calls";
+import { deviceFromRequest, reportHealth, type DeviceHealth } from "@/lib/services/calls";
 import { answer, unauthorized } from "../respond";
 
-/** The app checks it is still paired (a phone unpaired in the CRM gets 401 and asks to pair again). */
+const HEALTH: DeviceHealth[] = ["ok", "no_access", "no_folder"];
+
+/**
+ * The app checks it is still paired (a phone unpaired in the CRM gets 401) and reports, in `?health=`, whether it
+ * still has call access and a recordings folder, so admins see a phone an agent has tampered with.
+ */
 export async function GET(request: Request) {
   const device = await deviceFromRequest(request);
   if (!device) return unauthorized();
   return answer(async () => {
+    const health = new URL(request.url).searchParams.get("health");
+    if (HEALTH.includes(health as DeviceHealth)) await reportHealth(device, health as DeviceHealth);
     const user = await getDb().selectFrom("users").select("fullName").where("id", "=", device.userId).executeTakeFirstOrThrow();
     return { userName: user.fullName, deviceName: device.name };
   });

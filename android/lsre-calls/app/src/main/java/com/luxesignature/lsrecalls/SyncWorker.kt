@@ -26,13 +26,20 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val prefs = Prefs(applicationContext)
         val token = prefs.token ?: return Result.success()
-        if (!Permissions.granted(applicationContext)) return Result.success()
         val api = CrmApi(prefs.crmUrl, token)
-        val calls = readCalls(prefs.since).filterNot { prefs.isSent(it.id) }
-        val recordings = listRecordings(prefs.folderUri)
-        val used = mutableSetOf<Uri>()
+        val access = Permissions.granted(applicationContext)
+        val health = if (!access) "no_access" else if (prefs.folderUri == null) "no_folder" else "ok"
         var sent = 0
         try {
+            // Tells admins in the CRM if call access or the folder was taken away.
+            api.me(health)
+            if (!access) {
+                prefs.lastMessage = "Call access is off. Ask an admin."
+                return Result.success()
+            }
+            val calls = readCalls(prefs.since).filterNot { prefs.isSent(it.id) }
+            val recordings = listRecordings(prefs.folderUri)
+            val used = mutableSetOf<Uri>()
             for (call in calls) {
                 val recording = findRecording(call, recordings, used)
                 // The recorder may still be saving the file: try again shortly.

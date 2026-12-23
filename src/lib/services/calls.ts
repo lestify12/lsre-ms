@@ -35,14 +35,58 @@ function cleanCode(code: string) {
   return code.toUpperCase().replace(/[^0-9A-Z]/g, "");
 }
 
-/** A one-time code (valid PAIRING_MINUTES) the user types into the app on their phone. */
-export async function createPairingCode(user: CurrentUser): Promise<{ code: string; expiresAt: Date }> {
+function newCode() {
   const code = Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
-  const expiresAt = new Date(Date.now() + PAIRING_MINUTES * 60_000);
+  return { code, shown: `${code.slice(0, 4)}-${code.slice(4)}`, expiresAt: new Date(Date.now() + PAIRING_MINUTES * 60_000) };
+}
+
+function requireAdmin(user: CurrentUser) {
+  if (user.role !== "admin") throw new DomainError("forbidden");
+}
+
+/**
+ * A one-time code (valid PAIRING_MINUTES) that pairs a phone to `forUserId`: the phone's calls go under that user.
+ * Only admins set phones up, so agents can't pair, move or unpair them.
+ */
+export async function createPairingCode(admin: CurrentUser, forUserId: string): Promise<{ code: string; expiresAt: Date }> {
+  requireAdmin(admin);
+  const target = await getDb().selectFrom("users").select(["id", "isActive"]).where("id", "=", forUserId).executeTakeFirst();
+  if (!target?.isActive) throw new DomainError("not_found");
+  const { code, shown, expiresAt } = newCode();
   const db = getDb();
-  await db.deleteFrom("callPairingCodes").where((eb) => eb.or([eb("userId", "=", user.id), eb("expiresAt", "<", new Date())])).execute();
-  await db.insertInto("callPairingCodes").values({ codeHash: sha256(code), userId: user.id, expiresAt }).execute();
-  return { code: `${code.slice(0, 4)}-${code.slice(4)}`, expiresAt };
+  await db
+    .deleteFrom("callPairingCodes")
+    .where((eb) => eb.or([eb.and([eb("userId", "=", forUserId), eb("deviceId", "is", null)]), eb("expiresAt", "<", new Date())]))
+    .execute();
+  await db.insertInto("callPairingCodes").values({ codeHash: sha256(code), userId: forUserId, createdBy: admin.id, expiresAt }).execute();
+  return { code: shown, expiresAt };
+}
+
+/** A one-time code that opens one paired phone's locked settings in the app (change folder, unpair). Admins only. */
+export async function createUnlockCode(admin: CurrentUser, deviceId: string): Promise<{ code: string; expiresAt: Date }> {
+  requireAdmin(admin);
+  const db = getDb();
+  const device = await db.selectFrom("callDevices").select(["id", "userId"]).where("id", "=", deviceId).where("revokedAt", "is", null).executeTakeFirst();
+  if (!device) throw new DomainError("not_found");
+  const { code, shown, expiresAt } = newCode();
+  await db.deleteFrom("callPairingCodes").where((eb) => eb.or([eb("deviceId", "=", deviceId), eb("expiresAt", "<", new Date())])).execute();
+  await db
+    .insertInto("callPairingCodes")
+    .values({ codeHash: sha256(code), userId: device.userId, deviceId, createdBy: admin.id, expiresAt })
+    .execute();
+  return { code: shown, expiresAt };
+}
+
+/** The phone checks an unlock code: true opens its settings. Each code works once, on that phone only. */
+export async function unlockDevice(device: CallDevice, code: string) {
+  const row = await getDb()
+    .deleteFrom("callPairingCodes")
+    .where("codeHash", "=", sha256(cleanCode(code)))
+    .where("deviceId", "=", device.id)
+    .returning(["expiresAt", "createdBy"])
+    .executeTakeFirst();
+  if (!row || new Date(row.expiresAt) < new Date()) throw new DomainError("invalid_input");
+  await audit(getDb(), row.createdBy ? { id: row.createdBy } : null, "update", "call_device", device.id, { new: { unlocked: true } });
 }
 
 /** Exchanges a pairing code for a device token. The token is shown to the phone once; only its hash is kept. */
@@ -51,7 +95,12 @@ export async function pairDevice(code: string, deviceName: string): Promise<{ to
   return getDb()
     .transaction()
     .execute(async (trx) => {
-      const row = await trx.deleteFrom("callPairingCodes").where("codeHash", "=", hash).returning(["userId", "expiresAt"]).executeTakeFirst();
+      const row = await trx
+        .deleteFrom("callPairingCodes")
+        .where("codeHash", "=", hash)
+        .where("deviceId", "is", null)
+        .returning(["userId", "expiresAt", "createdBy"])
+        .executeTakeFirst();
       if (!row || new Date(row.expiresAt) < new Date()) throw new DomainError("invalid_input");
       const user = await trx.selectFrom("users").select(["id", "fullName", "isActive"]).where("id", "=", row.userId).executeTakeFirstOrThrow();
       if (!user.isActive) throw new DomainError("forbidden");
@@ -61,7 +110,7 @@ export async function pairDevice(code: string, deviceName: string): Promise<{ to
         .values({ userId: user.id, name: deviceName.trim().slice(0, 100) || "Android phone", tokenHash: sha256(token) })
         .returning("id")
         .executeTakeFirstOrThrow();
-      await audit(trx, { id: user.id }, "insert", "call_device", device.id, { new: { name: deviceName.slice(0, 100) } });
+      await audit(trx, { id: row.createdBy ?? user.id }, "insert", "call_device", device.id, { new: { name: deviceName.slice(0, 100), userId: user.id } });
       return { token, userName: user.fullName };
     });
 }
@@ -88,22 +137,32 @@ export async function deviceFromRequest(request: Request): Promise<CallDevice | 
   return { id: row.id, userId: row.userId, name: row.name };
 }
 
+export type DeviceHealth = "ok" | "no_access" | "no_folder";
+
+/** What the phone reports about itself on each check, shown to admins next to the phone. */
+export async function reportHealth(device: CallDevice, health: DeviceHealth) {
+  await getDb().updateTable("callDevices").set({ health, lastSeenAt: new Date() }).where("id", "=", device.id).execute();
+}
+
+/** Paired phones: everyone's for admins (with whose they are), otherwise the user's own. */
 export async function listDevices(user: CurrentUser) {
   return getDb()
     .selectFrom("callDevices")
-    .select(["id", "name", "createdAt", "lastSeenAt"])
-    .where("userId", "=", user.id)
-    .where("revokedAt", "is", null)
-    .orderBy("createdAt", "desc")
+    .innerJoin("users", "users.id", "callDevices.userId")
+    .select(["callDevices.id", "callDevices.name", "callDevices.createdAt", "callDevices.lastSeenAt", "callDevices.health", "users.fullName as userName"])
+    .$if(user.role !== "admin", (qb) => qb.where("callDevices.userId", "=", user.id))
+    .where("callDevices.revokedAt", "is", null)
+    .orderBy("users.fullName")
+    .orderBy("callDevices.createdAt", "desc")
     .execute();
 }
 
-/** Unpairs a phone: its token stops working at once. Your own phones, or anyone's for admins. */
+/** Unpairs a phone: its token stops working at once. Admins only. */
 export async function revokeDevice(user: CurrentUser, deviceId: string) {
+  requireAdmin(user);
   await withActor(user, async (trx) => {
-    const row = await trx.selectFrom("callDevices").select(["id", "userId"]).where("id", "=", deviceId).executeTakeFirst();
+    const row = await trx.selectFrom("callDevices").select(["id"]).where("id", "=", deviceId).executeTakeFirst();
     if (!row) throw new DomainError("not_found");
-    if (row.userId !== user.id && user.role !== "admin") throw new DomainError("forbidden");
     await trx.updateTable("callDevices").set({ revokedAt: new Date() }).where("id", "=", deviceId).execute();
     await audit(trx, user, "update", "call_device", deviceId, { new: { revoked: true } });
   });

@@ -4,15 +4,27 @@ import { z } from "zod";
 import { formAction } from "@/lib/actions";
 import { isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
-import { createPairingCode, revokeDevice } from "@/lib/services/calls";
+import { createPairingCode, createUnlockCode, revokeDevice } from "@/lib/services/calls";
 import { id, optText } from "@/lib/validation";
 
-export const createPairingCodeAction = formAction({ schema: z.object({ locale: optText() }) }, async (input, user) => {
-  const { code } = await createPairingCode(user);
-  const m = getMessages(isLocale(input.locale) ? input.locale : "en");
-  return { status: "success", message: m.calls.codeMessage.replace("{code}", code) };
-});
+const messages = (locale?: string) => getMessages(isLocale(locale) ? locale : "en").calls;
 
-export const revokeDeviceAction = formAction({ schema: z.object({ deviceId: id() }) }, async (input, user) => {
+export const createPairingCodeAction = formAction(
+  { permission: "manageSettings", schema: z.object({ locale: optText(), userId: id() }) },
+  async (input, user) => {
+    const { code } = await createPairingCode(user, input.userId);
+    return { status: "success", message: messages(input.locale).codeMessage.replace("{code}", code) };
+  },
+);
+
+export const createUnlockCodeAction = formAction(
+  { permission: "manageSettings", schema: z.object({ locale: optText(), deviceId: id() }) },
+  async (input, user) => {
+    const { code } = await createUnlockCode(user, input.deviceId);
+    return { status: "success", message: messages(input.locale).unlockMessage.replace("{code}", code) };
+  },
+);
+
+export const revokeDeviceAction = formAction({ permission: "manageSettings", schema: z.object({ deviceId: id() }) }, async (input, user) => {
   await revokeDevice(user, input.deviceId);
 });

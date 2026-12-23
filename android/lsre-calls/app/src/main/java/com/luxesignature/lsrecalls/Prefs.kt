@@ -47,6 +47,14 @@ class Prefs(context: Context) {
 
     private fun sent(): List<String> = p.getString("sent", "")!!.split(',').filter { it.isNotEmpty() }
 
+    /** Until when (ms) an admin unlock code has opened the locked settings. */
+    var unlockedUntil: Long
+        get() = p.getLong("unlockedUntil", 0)
+        set(v) = p.edit().putLong("unlockedUntil", v).apply()
+
+    /** Settings are open before pairing, and afterwards only for a while after an admin unlock code. */
+    val locked: Boolean get() = paired && System.currentTimeMillis() > unlockedUntil
+
     val paired: Boolean get() = !token.isNullOrEmpty()
 
     fun unpair() {

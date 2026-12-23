@@ -241,6 +241,7 @@ export interface Buildings {
 
 export interface CallDevices {
   createdAt: Generated<Timestamp>;
+  health: string | null;
   id: Generated<string>;
   lastSeenAt: Timestamp | null;
   name: string;
@@ -251,6 +252,8 @@ export interface CallDevices {
 
 export interface CallPairingCodes {
   codeHash: string;
+  createdBy: string | null;
+  deviceId: string | null;
   expiresAt: Timestamp;
   userId: string;
 }

@@ -6,7 +6,7 @@ export const callsEn = {
   consent: "Tell every client at the start that the call is recorded. Recordings are deleted automatically after one year.",
   phoneTitle: "Your phone",
   phoneHelp:
-    "1. Download the LSRE Calls app on your Android phone and install it.\n2. Turn on your phone's automatic call recording (Samsung: Phone app → ⋮ → Settings → Record calls → Auto record calls).\n3. Open LSRE Calls, tap Pair and type the code from here.\n4. Choose the folder where your phone saves call recordings (Samsung: Recordings → Call).",
+    "1. On the agent's phone, turn on automatic call recording (Samsung: Phone app → ⋮ → Settings → Record calls → Auto record calls; Xiaomi: Phone → Settings → Call recording → Record calls automatically).\n2. Download LSRE Calls on that phone and install it.\n3. In the app: allow call access, choose the recordings folder, allow it in the background.\n4. Choose the agent here, get a pairing code and type it in the app. The app then locks: only an admin unlock code opens its settings.",
   download: "Download LSRE Calls (Android)",
   getCode: "Get a pairing code",
   codeMessage: "Pairing code: {code}\nType it in the LSRE Calls app within 10 minutes.",
@@ -30,5 +30,13 @@ export const callsEn = {
   length: "Length",
   recording: "Recording",
   noAccess: "Only the agent and managers can listen",
+  setupTitle: "Set up a phone",
+  forAgent: "Phone of",
+  agentNote: "An admin sets up LSRE Calls on your phone. If your calls don't show here, ask an admin.",
+  unlockCode: "Unlock code",
+  unlockMessage: "Unlock code for this phone: {code}\nIn LSRE Calls tap Admin settings and type it within 10 minutes.",
+  healthNoAccess: "Call access turned off",
+  healthNoFolder: "No recordings folder",
+  stale: "Not connected for over a day",
   leadCalls: "Calls",
 };

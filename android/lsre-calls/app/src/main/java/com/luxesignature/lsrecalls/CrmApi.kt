@@ -15,7 +15,11 @@ class CrmApi(private val baseUrl: String, private val token: String?) {
     fun pair(code: String, deviceName: String): JSONObject =
         request("POST", "/api/calls/pair", JSONObject().put("code", code).put("deviceName", deviceName))
 
-    fun me(): JSONObject = request("GET", "/api/calls/me", null)
+    /** Checks the phone is still paired and tells the CRM whether it still has call access and a folder. */
+    fun me(health: String): JSONObject = request("GET", "/api/calls/me?health=$health", null)
+
+    /** An admin's unlock code for this phone's settings. */
+    fun unlock(code: String): JSONObject = request("POST", "/api/calls/unlock", JSONObject().put("code", code))
 
     fun report(call: JSONObject): JSONObject = request("POST", "/api/calls/recordings", call)
 

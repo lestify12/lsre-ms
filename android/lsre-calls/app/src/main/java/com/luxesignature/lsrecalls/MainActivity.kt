@@ -57,14 +57,25 @@ class MainActivity : Activity() {
         })
 
         val folder = prefs.folderUri
-        root.addView(card("2. Recordings folder", folder?.let { "✓ ${folderName(it)}" } ?: "Choose where your phone saves call recordings. Samsung: Recordings → Call.") {
-            addView(button(if (folder == null) "Choose folder" else "Change folder", primary = folder == null) { chooseFolder() })
+        val locked = prefs.locked
+        root.addView(card("2. Recordings folder", folder?.let { "✓ ${folderName(it)}" } ?: "Choose where your phone saves call recordings. Samsung: Recordings → Call. Xiaomi: MIUI → sound_recorder → call_rec.") {
+            if (!locked) addView(button(if (folder == null) "Choose folder" else "Change folder", primary = folder == null) { chooseFolder() })
         })
 
         root.addView(card("3. Pair with the CRM", if (prefs.paired) "✓ Paired as ${prefs.userName}" else "In the CRM open Calls → Get a pairing code.") {
-            if (prefs.paired) {
-                addView(button("Unpair", primary = false) {
+            if (prefs.paired && locked) {
+                addView(text("Settings are locked. Only an admin can change them.", 13f, color = GREY).apply { setPadding(0, dp(6), 0, 0) })
+                addView(button("Admin settings", primary = false) { askUnlockCode() })
+            } else if (prefs.paired) {
+                val until = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(prefs.unlockedUntil))
+                addView(text("Admin settings open until $until.", 13f, color = GREY).apply { setPadding(0, dp(6), 0, 0) })
+                addView(button("Unpair this phone", primary = false) {
                     prefs.unpair()
+                    prefs.unlockedUntil = 0
+                    render()
+                })
+                addView(button("Lock now") {
+                    prefs.unlockedUntil = 0
                     render()
                 })
             } else {
@@ -109,11 +120,45 @@ class MainActivity : Activity() {
                     prefs.userName = it.optString("userName")
                     prefs.since = System.currentTimeMillis() - 60 * 60_000 // calls from the last hour too
                     prefs.lastMessage = null
+                    prefs.unlockedUntil = 0 // locked from now on
                     Sync.schedule(this)
+                    Sync.soon(this, 0)
                     render()
                 }.onFailure {
                     val e = it as? CrmApi.HttpError
                     toastText(if (e?.status == 400) "That code is wrong or expired. Get a new one in the CRM." else "Could not reach the CRM. Check the address and your connection.")
+                }
+            }
+        }.start()
+    }
+
+    /** An admin types the unlock code made for this phone in the CRM (Calls → Unlock code). */
+    private fun askUnlockCode() {
+        val field = input("Unlock code from the CRM", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS)
+        val box = LinearLayout(this).apply {
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(field)
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Admin settings")
+            .setMessage("In the CRM open Calls → Paired phones → Unlock code for this phone.")
+            .setView(box)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Unlock") { _, _ -> unlock(field.text.toString()) }
+            .show()
+    }
+
+    private fun unlock(code: String) {
+        if (code.isBlank()) return
+        Thread {
+            val result = runCatching { CrmApi(prefs.crmUrl, prefs.token).unlock(code.trim()) }
+            runOnUiThread {
+                result.onSuccess {
+                    prefs.unlockedUntil = System.currentTimeMillis() + 10 * 60_000
+                    render()
+                }.onFailure {
+                    val e = it as? CrmApi.HttpError
+                    toastText(if (e?.status == 400) "Wrong or expired unlock code." else "Could not reach the CRM.")
                 }
             }
         }.start()

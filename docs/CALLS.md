@@ -4,9 +4,12 @@ Agents' Android phones record calls with the phone's own recorder (Samsung: Phon
 Auto record calls). The LSRE Calls app (`android/lsre-calls`, download at `/downloads/lsre-calls.apk`) reads the call
 log, finds the recording saved for each call in the folder the agent chose, and sends both to the CRM.
 
-- Pairing: CRM → Calls → Get a pairing code (8 characters, 10 minutes, single use). The phone gets a device token;
-  only its SHA-256 is stored. Unpair in the CRM to cut a phone off at once.
-- API: `POST /api/calls/pair`, `GET /api/calls/me`, `POST /api/calls/recordings` (report a call; answers where to
+- Admins only set phones up: CRM → Calls → choose the agent → Get a pairing code (8 characters, 10 minutes, single
+  use). The phone's calls go under that agent. The phone gets a device token; only its SHA-256 is stored.
+- The app locks once paired: changing the folder or unpairing needs an unlock code an admin makes for that phone
+  (Paired phones → Unlock code; one use, 10 minutes, settings stay open 10 minutes). Unpair in the CRM to cut a
+  phone off at once. Each check-in reports whether call access and the folder are still set; admins see a warning.
+- API: `POST /api/calls/pair`, `GET /api/calls/me?health=`, `POST /api/calls/unlock`, `POST /api/calls/recordings` (report a call; answers where to
   upload), `POST /api/calls/recordings/{id}/complete`. With S3 storage the phone uploads straight to the bucket
   through a signed address (no 4.5 MB Vercel limit); with local storage it PUTs to `/api/calls/recordings/{id}/file`.
 - Filing: on the calling agent's own open lead for that number, else another open lead, else the pool lead, else a

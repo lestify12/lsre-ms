@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { POST as pair } from "@/app/api/calls/pair/route";
+import { POST as unlock } from "@/app/api/calls/unlock/route";
 import { GET as me } from "@/app/api/calls/me/route";
 import { POST as report } from "@/app/api/calls/recordings/route";
 import { PUT as uploadFile } from "@/app/api/calls/recordings/[id]/file/route";
 import { POST as complete } from "@/app/api/calls/recordings/[id]/complete/route";
 import { getDb } from "@/lib/db";
-import { createPairingCode, listCalls, purgeOldCalls, recordingForPlayback, revokeDevice } from "@/lib/services/calls";
+import { createPairingCode, createUnlockCode, listCalls, purgeOldCalls, recordingForPlayback, revokeDevice } from "@/lib/services/calls";
 import { createLead } from "@/lib/services/leads";
 import { getObject } from "@/lib/storage";
 import { errorCode, userByEmail } from "./helpers";
@@ -24,7 +25,7 @@ const ctx = (id: string) => ({ params: Promise.resolve({ id }) }) as never;
 
 async function pairPhone(email: string) {
   const user = await userByEmail(email);
-  const { code } = await createPairingCode(user);
+  const { code } = await createPairingCode(await userByEmail("admin@lsre.example"), user.id);
   const res = await pair(post("/api/calls/pair", { code: code.toLowerCase(), deviceName: "Galaxy S24" }));
   expect(res.status).toBe(200);
   const body = (await res.json()) as { token: string; userName: string };
@@ -32,23 +33,35 @@ async function pairPhone(email: string) {
 }
 
 describe("phone calls from the LSRE Calls app", () => {
-  it("pairs a phone once per code and rejects bad tokens", async () => {
+  it("only admins set phones up: pairing, unlocking settings and unpairing", async () => {
+    const admin = await userByEmail("admin@lsre.example");
     const alex = await userByEmail("agent.alex@lsre.example");
-    const { code } = await createPairingCode(alex);
+    expect(await errorCode(createPairingCode(alex, alex.id))).toBe("forbidden");
+    const { code } = await createPairingCode(admin, alex.id);
     const first = await pair(post("/api/calls/pair", { code, deviceName: "Phone" }));
     expect(first.status).toBe(200);
-    const { token } = (await first.json()) as { token: string };
+    const { token, userName } = (await first.json()) as { token: string; userName: string };
+    expect(userName).toBe(alex.fullName);
     const again = await pair(post("/api/calls/pair", { code, deviceName: "Phone" }));
     expect(again.status).toBe(400);
 
-    expect((await me(new Request(`${BASE}/api/calls/me`, { headers: { Authorization: `Bearer ${token}` } }))).status).toBe(200);
-    expect((await me(new Request(`${BASE}/api/calls/me`, { headers: { Authorization: "Bearer not-a-real-token-at-all" } }))).status).toBe(401);
+    const meAt = (q: string, t = token) => me(new Request(`${BASE}/api/calls/me${q}`, { headers: { Authorization: `Bearer ${t}` } }));
+    expect((await meAt("?health=no_access")).status).toBe(200);
+    expect((await meAt("", "not-a-real-token-at-all")).status).toBe(401);
+    const device = await db.selectFrom("callDevices").select(["id", "health"]).where("userId", "=", alex.id).orderBy("createdAt", "desc").executeTakeFirstOrThrow();
+    expect(device.health).toBe("no_access");
 
-    const device = await db.selectFrom("callDevices").select("id").where("userId", "=", alex.id).orderBy("createdAt", "desc").executeTakeFirstOrThrow();
-    const priya = await userByEmail("agent.priya@lsre.example");
-    expect(await errorCode(revokeDevice(priya, device.id))).toBe("forbidden");
-    await revokeDevice(alex, device.id);
-    expect((await me(new Request(`${BASE}/api/calls/me`, { headers: { Authorization: `Bearer ${token}` } }))).status).toBe(401);
+    // Unlock codes: admin only, one phone, once.
+    expect(await errorCode(createUnlockCode(alex, device.id))).toBe("forbidden");
+    const { code: unlockCode } = await createUnlockCode(admin, device.id);
+    expect((await pair(post("/api/calls/pair", { code: unlockCode, deviceName: "Other" }))).status).toBe(400);
+    expect((await unlock(post("/api/calls/unlock", { code: "WRONG-CODE" }, token))).status).toBe(400);
+    expect((await unlock(post("/api/calls/unlock", { code: unlockCode }, token))).status).toBe(200);
+    expect((await unlock(post("/api/calls/unlock", { code: unlockCode }, token))).status).toBe(400);
+
+    expect(await errorCode(revokeDevice(alex, device.id))).toBe("forbidden");
+    await revokeDevice(admin, device.id);
+    expect((await meAt("")).status).toBe(401);
   });
 
   it("files a recorded call on the client's lead; agent, their manager and management can listen", async () => {
