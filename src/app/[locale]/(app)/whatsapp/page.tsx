@@ -13,13 +13,15 @@ import { listActivities } from "@/lib/services/activities";
 import { listCalls } from "@/lib/services/calls";
 import { getLead } from "@/lib/services/leads";
 import { listCommunities } from "@/lib/services/locations";
+import { quickReplies } from "@/lib/services/wa-quick";
+import { siteCompany } from "@/lib/services/website";
 import { dialDigits } from "@/lib/services/today";
 import { leadTone } from "@/lib/tones";
 import type { Messages } from "@/i18n/messages";
 import type { Locale } from "@/i18n/config";
 import type { CurrentUser } from "@/lib/auth/permissions";
 import { chatForLead, getChat, listChats, waTemplates } from "@/lib/services/social-funnel";
-import { ChatRefresher, TemplateForm } from "./chat-client";
+import { ChatRefresher, QuickReplies, TemplateForm } from "./chat-client";
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -53,6 +55,11 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
   );
   const listHref = (extra: Record<string, string | undefined>) =>
     `/${locale}/whatsapp?${new URLSearchParams(Object.entries({ f: tab === "all" ? undefined : tab, q: q || undefined, ...extra }).filter(([, v]) => v) as [string, string][])}`;
+  const writing = Boolean(chat?.configured && chat.canWrite && chat.windowOpen);
+  const [quick, company] = await Promise.all([
+    writing && chat?.leadId ? quickReplies(chat.leadId, user.id) : null,
+    chat?.canWrite ? siteCompany() : null,
+  ]);
   let templatesError: string | null = null;
   const templates =
     chat?.canWrite && chat.configured && !chat.windowOpen
@@ -222,18 +229,29 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
                   <p className="text-sm text-zinc-500">{s.readOnly}</p>
                 ) : chat.windowOpen && chat.windowEndsAt ? (
                   <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                     <span title={s.windowOpen.replace("{time}", formatDateTime(chat.windowEndsAt, locale))} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                       <span className="size-1.5 rounded-full bg-emerald-500" />
                       {s.freeFor.replace("{time}", timeLeft(chat.windowEndsAt, locale))}
                     </span>
+                    {quick ? (
+                      <QuickReplies
+                        slotsText={quick.slotsText}
+                        listings={quick.listings}
+                        labels={{ slots: s.quickSlots, noSlots: s.quickNoSlots, listing: s.quickListing, search: s.quickSearch, none: s.quickNone, match: s.quickMatch, close: s.quickClose }}
+                      />
+                    ) : null}
+                    </div>
                     <ActionForm action={sendChatTextAction} submitLabel={s.send} resetOnSuccess>
                       <input type="hidden" name="conversationId" value={chat.id} />
-                      <TextAreaField name="body" label={s.message} rows={2} fieldClassName="[&_label]:sr-only" />
+                      <TextAreaField name="body" label={s.message} rows={3} fieldClassName="[&_label]:sr-only" />
                     </ActionForm>
+                    {company ? <RespectNote text={s.respectNote.replace("{company}", company.legalName.replace(/\.+$/, ""))} /> : null}
                   </>
                 ) : (
                   <>
                     <Alert tone="blue">{s.windowClosed}</Alert>
+                    {company ? <RespectNote text={s.respectNote.replace("{company}", company.legalName.replace(/\.+$/, ""))} /> : null}
                     {templatesError ? (
                       <Alert tone="red">{s.templatesError.replace("{error}", templatesError)}</Alert>
                     ) : templates.length === 0 ? (
@@ -417,4 +435,14 @@ function timeLeft(until: Date, locale: Locale) {
   const h = Math.floor(min / 60);
   const n = (v: number) => formatNumber(v, locale);
   return locale === "ar" ? `${n(h)} س ${n(min % 60)} د` : `${n(h)}h ${n(min % 60)}m`;
+}
+
+/** A standing reminder under the message box: agents write as the company. */
+function RespectNote({ text }: { text: string }) {
+  return (
+    <p className="flex items-start gap-1.5 text-[11px] leading-4 text-zinc-500">
+      <Icon name="hand" className="mt-px size-3 shrink-0 text-brand-600" />
+      {text}
+    </p>
+  );
 }

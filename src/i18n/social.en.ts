@@ -130,5 +130,13 @@ export const socialEn = {
   lastCall: "Last call",
   noLead: "This chat isn't linked to a lead yet.",
   overdue: "Overdue",
+  quickSlots: "Viewing slots",
+  quickNoSlots: "No free times in the next two weeks.",
+  quickListing: "Send listing",
+  quickSearch: "Search listings",
+  quickNone: "No active listings.",
+  quickMatch: "Match",
+  quickClose: "Close",
+  respectNote: "You are writing on behalf of {company}. Keep every message polite and respectful.",
   back: "Chats",
 };
