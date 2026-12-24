@@ -253,3 +253,36 @@ export async function fileResponse(file: {
     },
   });
 }
+
+/** Largest piece one ranged answer carries: well under the 4.5 MB a Vercel function may send. */
+const RANGE_CHUNK = 2 * 1024 * 1024;
+
+/**
+ * Serves a stored file from this site's own address, in pieces of at most 2 MB, for media players that ask for byte
+ * ranges. Needed where the browser must treat the sound as same-site (the call player's Louder switch).
+ */
+export async function rangeResponse(file: { key: string; mimeType: string }, rangeHeader: string | null): Promise<Response> {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(rangeHeader ?? "");
+  const start = m ? Number(m[1]) : 0;
+  const end = m && m[2] ? Math.min(Number(m[2]), start + RANGE_CHUNK - 1) : start + RANGE_CHUNK - 1;
+  const headers: Record<string, string> = {
+    "Content-Type": file.mimeType,
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+  };
+  if (storageDriver() === "s3") {
+    const url = await presign(file.key, "GET", 300);
+    const upstream = await fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
+    if (upstream.status === 416) return new Response(null, { status: 416, headers });
+    if (!upstream.ok) return new Response(null, { status: 404 });
+    const range = upstream.headers.get("content-range");
+    if (range) headers["Content-Range"] = range;
+    return new Response(upstream.body, { status: upstream.status === 206 ? 206 : 200, headers });
+  }
+  const bytes = await getObject(file.key, { encrypted: false });
+  if (start >= bytes.length) return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${bytes.length}` } });
+  const last = Math.min(end, bytes.length - 1);
+  headers["Content-Range"] = `bytes ${start}-${last}/${bytes.length}`;
+  return new Response(new Uint8Array(bytes.subarray(start, last + 1)), { status: 206, headers });
+}

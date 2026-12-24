@@ -15,6 +15,21 @@ export function CallPlayer({ src, louderLabel }: { src: string; louderLabel: str
     const el = audio.current;
     if (!el) return;
     if (!chain.current) {
+      // The normal address redirects to file storage on another site, which the browser would mute once the sound
+      // goes through Web Audio. Switch to this site's own stream first, keeping the place and play state.
+      const at = el.currentTime;
+      const playing = !el.paused;
+      el.src = `${src}?stream=1`;
+      if (at > 0 || playing)
+        el.addEventListener(
+          "loadedmetadata",
+          () => {
+            el.currentTime = at;
+            if (playing) void el.play();
+          },
+          { once: true },
+        );
+      el.load();
       const ctx = new AudioContext();
       const source = ctx.createMediaElementSource(el);
       const comp = ctx.createDynamicsCompressor();
