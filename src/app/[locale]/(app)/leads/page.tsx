@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { completeActivityAction } from "@/actions/records";
 import { takeLeadAction } from "@/actions/leads";
+import { RenameClient } from "./rename-client";
 import { quickLogAction } from "@/actions/today";
 import { CallSuggestions } from "@/components/calls-table";
 import { FormDrawer } from "@/components/drawer";
@@ -306,7 +307,10 @@ async function LeadPreview({ id, m, locale, user, base }: { id: string; m: Messa
                 .toUpperCase()}
             </span>
             <div className="min-w-0">
-              <h2 className="truncate text-xl font-medium">{name}</h2>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <h2 className="truncate text-xl font-medium">{name}</h2>
+                {canEdit ? <RenameClient leadId={lead.id} fullName={lead.fullName} fullNameAr={lead.fullNameAr} m={m} dark /> : null}
+              </div>
               <p className="truncate text-xs text-brand-300">
                 {m.enums.leadType[lead.leadType]} · {m.enums.leadSource[lead.source]}
                 {country ? ` · ${countryFlag(country)} ${countryName(country, locale)}` : ""}

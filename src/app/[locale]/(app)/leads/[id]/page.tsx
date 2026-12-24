@@ -17,6 +17,7 @@ import { listCommunities } from "@/lib/services/locations";
 import { listAssignableUsers } from "@/lib/services/users";
 import { leadTone } from "@/lib/tones";
 import { RequirementFields } from "../requirement-fields";
+import { RenameClient } from "../rename-client";
 
 export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[id]">) {
   const { id } = await params;
@@ -49,6 +50,7 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
           <>
             <Badge tone={leadTone(lead.status)}>{m.enums.leadStatus[lead.status]}</Badge>
             <Badge>{m.enums.leadType[lead.leadType]}</Badge>
+            {canEdit ? <RenameClient leadId={lead.id} fullName={lead.fullName} fullNameAr={lead.fullNameAr} m={m} /> : null}
           </>
         }
         subtitle={`${m.leads.assignedTo}: ${lead.ownerName ?? m.common.unassigned}${lead.teamName ? ` · ${lead.teamName}` : ""}`}

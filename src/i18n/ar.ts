@@ -533,6 +533,8 @@ export const ar: Messages = {
     reassign: "تغيير المسؤول",
   },
   leads: {
+    rename: "تغيير الاسم",
+    renameTitle: "اسم العميل",
     enquiry: "الاستفسار",
     title: "العملاء المحتملون",
     new: "عميل محتمل جديد",

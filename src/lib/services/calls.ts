@@ -448,24 +448,32 @@ export type CallRow = {
 const LEAD_WANTS = [
   "leads.budgetMin",
   "leads.budgetMax",
-  "leads.propertyTypes",
+  // Enum and uuid arrays come back from Postgres as text like "{}" unless cast, which breaks adding to them.
+  sql<string[] | null>`leads.property_types::text[]`.as("propertyTypes"),
   "leads.bedroomsMin",
   "leads.bedroomsMax",
-  "leads.communityIds",
+  sql<string[] | null>`leads.community_ids::text[]`.as("communityIds"),
   "leads.wantsReady",
   "leads.wantsOffplan",
   "leads.finance",
   "leads.purpose",
 ] as const;
 
+/** A Postgres array as a list, also when it arrives as its text form ("{a,b}"). */
+function pgList(v: unknown): string[] {
+  if (Array.isArray(v)) return v.map(String);
+  if (typeof v === "string" && v.startsWith("{") && v.endsWith("}")) return v.slice(1, -1).split(",").map((x) => x.replace(/^"|"$/g, "")).filter(Boolean);
+  return [];
+}
+
 function leadWants(r: Record<string, unknown>): LeadWants {
   return {
     budgetMin: (r.budgetMin as string | null) ?? null,
     budgetMax: (r.budgetMax as string | null) ?? null,
-    propertyTypes: (r.propertyTypes as LeadWants["propertyTypes"] | null) ?? [],
+    propertyTypes: pgList(r.propertyTypes) as LeadWants["propertyTypes"],
     bedroomsMin: (r.bedroomsMin as number | null) ?? null,
     bedroomsMax: (r.bedroomsMax as number | null) ?? null,
-    communityIds: (r.communityIds as string[] | null) ?? [],
+    communityIds: pgList(r.communityIds),
     wantsReady: (r.wantsReady as boolean | null) ?? null,
     wantsOffplan: (r.wantsOffplan as boolean | null) ?? null,
     finance: (r.finance as LeadWants["finance"]) ?? null,

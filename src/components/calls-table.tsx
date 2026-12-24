@@ -134,9 +134,9 @@ export function CallSuggestions({ call: c, m, locale, summariesOn }: { call: Cal
   return (
     <>
       {c.suggestions.length ? (
-        <div className="mt-2 max-w-prose rounded-lg border border-brand-100 bg-brand-50/50 p-2">
-          <div className="mb-1.5 text-[11px] font-medium text-zinc-600">{t.suggestTitle}</div>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="mt-3 max-w-prose rounded-lg border border-brand-100 bg-brand-50/50 px-3.5 py-3">
+          <div className="mb-2.5 text-xs font-medium text-zinc-600">{t.suggestTitle}</div>
+          <div className="flex flex-wrap items-start gap-2">
             {c.suggestions.map((sg) => (
               <ActionForm
                 key={suggestionKey(sg)}
@@ -145,13 +145,14 @@ export function CallSuggestions({ call: c, m, locale, summariesOn }: { call: Cal
                 submitVariant="secondary"
                 submitLabel={suggestionLabel(sg, m, locale)}
                 pendingLabel={t.suggestSaving}
+                className="contents"
               >
                 <input type="hidden" name="recordingId" value={c.id} />
                 <input type="hidden" name="key" value={suggestionKey(sg)} />
               </ActionForm>
             ))}
           </div>
-          <p className="mt-1.5 text-[11px] text-zinc-400">{t.suggestNote}</p>
+          <p className="mt-2.5 text-[11px] text-zinc-400">{t.suggestNote}</p>
         </div>
       ) : summariesOn && c.canFindDetails ? (
         <ActionForm

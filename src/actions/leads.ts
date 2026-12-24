@@ -11,6 +11,7 @@ import {
   changeLeadStatus,
   createLead,
   deleteLead,
+  renameLeadContact,
   takeLeadFromPool,
   updateLeadRequirements,
 } from "@/lib/services/leads";
@@ -116,6 +117,13 @@ export const assignLeadAction = formAction(
   async (input, user) => {
     const outcome = await assignLead(user, input.leadId, input.assignTo);
     return { status: "success", notice: outcome === "pending_approval" ? "pending_approval" : undefined };
+  },
+);
+
+export const renameLeadContactAction = formAction(
+  { permission: "manageLeads", schema: z.object({ leadId: id(), fullName: z.string().trim().min(2).max(120), fullNameAr: optText() }) },
+  async (input, user) => {
+    await renameLeadContact(user, input.leadId, { fullName: input.fullName, fullNameAr: input.fullNameAr?.slice(0, 120) });
   },
 );
 

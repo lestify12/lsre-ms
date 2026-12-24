@@ -568,6 +568,8 @@ export const en = {
     reassign: "Change owner",
   },
   leads: {
+    rename: "Rename",
+    renameTitle: "Client's name",
     enquiry: "Enquiry",
     title: "Leads",
     new: "New lead",

@@ -108,6 +108,23 @@ export async function listLeads(
   return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE, page };
 }
 
+/** Gives the lead's client a proper name, e.g. a lead made from a call as "Caller +971…". Anyone who can work the lead may do it. */
+export async function renameLeadContact(user: CurrentUser, leadId: string, input: { fullName: string; fullNameAr?: string }) {
+  if (!(await canAccessLead(user, leadId, "write"))) throw new DomainError("forbidden");
+  const lead = await getDb()
+    .selectFrom("leads")
+    .innerJoin("contacts", "contacts.id", "leads.contactId")
+    .select(["contacts.id", "contacts.fullName", "contacts.fullNameAr"])
+    .where("leads.id", "=", leadId)
+    .executeTakeFirst();
+  if (!lead) throw new DomainError("not_found");
+  const values = { fullName: input.fullName, fullNameAr: input.fullNameAr || null, updatedAt: new Date() };
+  await withActor(user, async (trx) => {
+    await trx.updateTable("contacts").set(values).where("id", "=", lead.id).execute();
+    await audit(trx, user, "update", "contact", lead.id, { old: { fullName: lead.fullName, fullNameAr: lead.fullNameAr }, new: values });
+  });
+}
+
 export async function getLead(user: CurrentUser, id: string) {
   const lead = await visibleLeads(user)
     .innerJoin("contacts", "contacts.id", "leads.contactId")
