@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Board, BoardColumn, COLUMN_ACCENTS, MetaRow, monthDelta, SearchInput, Segmented } from "@/components/board";
 import { Icon } from "@/components/icons";
 import { Pager } from "@/components/pager";
-import { Avatar, Badge, Card, Empty, LinkButton, PageHeader, Stat, StatGroup, Table, Td, Th } from "@/components/ui";
+import { Avatar, Badge, Card, cn, Empty, LinkButton, PageHeader, Stat, StatGroup, Table, Td, Th } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
@@ -12,7 +12,7 @@ import type { DealType, LeadSource } from "@/lib/db-types";
 import { formatAed, formatAedCompact, formatDay, formatNumber } from "@/lib/format";
 import { searchParam } from "@/lib/search-params";
 import { listDeals, type DealListView } from "@/lib/services/deals";
-import { listPipeline, pipelineOverview, PIPELINE_COLUMNS, type PipelineCard } from "@/lib/services/pipeline";
+import { listPipeline, pipelineOverview, PIPELINE_COLUMNS, PROGRESS_STEPS, progressIndex, type PipelineCard } from "@/lib/services/pipeline";
 import { dealTone } from "@/lib/tones";
 
 export default async function DealsPage({ searchParams }: PageProps<"/[locale]/deals">) {
@@ -21,7 +21,8 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
   const sp = await searchParams;
   const rawView = searchParam(sp, "view");
   const view: DealListView = rawView === "closed" || rawView === "lost" ? rawView : "open";
-  const layout = view === "open" && searchParam(sp, "layout") !== "list" ? "board" : "list";
+  const rawLayout = searchParam(sp, "layout");
+  const layout = view !== "open" || rawLayout === "list" ? "list" : rawLayout === "board" ? "board" : "progress";
   const rawType = searchParam(sp, "type");
   const type: DealType | undefined = rawType === "secondary" || rawType === "offplan" ? rawType : undefined;
   const q = searchParam(sp, "q");
@@ -29,16 +30,17 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
   const base = `/${locale}/deals`;
   const href = (params: Record<string, string | undefined>) =>
     `${base}?${new URLSearchParams(
-      Object.entries({ view, layout: layout === "list" && view === "open" ? "list" : undefined, type, q, ...params }).filter(([, v]) => v) as [string, string][],
+      Object.entries({ view, layout: view === "open" && layout !== "progress" ? layout : undefined, type, q, ...params }).filter(([, v]) => v) as [string, string][],
     )}`;
   const views: [DealListView, string][] = [["open", m.deals.openDeals], ["closed", m.deals.closedDeals], ["lost", m.deals.lostDeals]];
 
   const [overview, board, list] = await Promise.all([
     pipelineOverview(user),
-    layout === "board" ? listPipeline(user, { type, q }) : null,
+    layout !== "list" ? listPipeline(user, { type, q }) : null,
     layout === "list" ? listDeals(user, { view, type, q, page }) : null,
   ]);
 
+  const now = new Date();
   const deltaTexts = { vsLastMonth: (pct: number) => fmt(m.pipeline.vsLastMonth, { pct: formatNumber(pct, locale) }), noLastMonth: m.pipeline.noLastMonth };
 
   return (
@@ -88,7 +90,8 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
           {view === "open" ? (
             <Segmented
               items={[
-                { href: href({ layout: undefined, page: undefined }), label: m.pipeline.board, icon: "board", active: layout === "board" },
+                { href: href({ layout: undefined, page: undefined }), label: m.pipeline.progress, icon: "list", active: layout === "progress" },
+                { href: href({ layout: "board", page: undefined }), label: m.pipeline.board, icon: "board", active: layout === "board" },
                 { href: href({ layout: "list", page: undefined }), label: m.pipeline.list, icon: "list", active: layout === "list" },
               ]}
             />
@@ -96,7 +99,7 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
         </div>
         <form action={base} className="flex flex-wrap gap-2">
           <input type="hidden" name="view" value={view} />
-          {layout === "list" && view === "open" ? <input type="hidden" name="layout" value="list" /> : null}
+          {view === "open" && layout !== "progress" ? <input type="hidden" name="layout" value={layout} /> : null}
           <SearchInput defaultValue={q} placeholder={m.deals.searchPlaceholder} label={m.common.search} />
           <select name="type" defaultValue={type ?? ""} aria-label={m.deals.dealType} className="h-9 rounded-lg border border-zinc-200 bg-white px-2 text-sm">
             <option value="">{m.common.all}</option>
@@ -110,7 +113,9 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
         </form>
       </div>
 
-      {board ? (
+      {board && layout === "progress" ? (
+        <ProgressRows rows={board.rows} base={base} m={m} locale={locale} now={now.getTime()} />
+      ) : board ? (
         <>
           {board.truncated ? <p className="mb-3 text-sm text-amber-700">{m.pipeline.truncated}</p> : null}
           <Board>
@@ -220,5 +225,90 @@ function DealCard({ deal, href, m, locale }: { deal: PipelineCard; href: string;
         </span>
       </div>
     </Link>
+  );
+}
+
+const STUCK_DAYS = 14;
+
+/** Each open deal as one row with its own progress bar, money and next step; the ones that need attention first. */
+function ProgressRows({ rows, base, m, locale, now }: { rows: PipelineCard[]; base: string; m: Messages; locale: Locale; now: number }) {
+  if (rows.length === 0) return <Empty>{m.pipeline.noDeals}</Empty>;
+  const items = rows
+    .map((d) => {
+      const days = Math.floor((now - new Date(d.stageSince).getTime()) / 86_400_000);
+      const overdue = d.nextTaskAt !== null && new Date(d.nextTaskAt).getTime() < now;
+      return { d, days, overdue, alert: overdue || days >= STUCK_DAYS };
+    })
+    .sort((a, b) => Number(b.alert) - Number(a.alert) || (a.d.nextTaskAt ? new Date(a.d.nextTaskAt).getTime() : Infinity) - (b.d.nextTaskAt ? new Date(b.d.nextTaskAt).getTime() : Infinity));
+  return (
+    <ul className="space-y-2.5">
+      {items.map(({ d, days, overdue, alert }) => {
+        const steps = PROGRESS_STEPS[d.dealType];
+        const at = progressIndex(d.dealType, d.stage);
+        const task = d.nextTask ? (m.enums.activityType[d.nextTask as keyof typeof m.enums.activityType] ?? d.nextTask) : null;
+        return (
+          <li key={d.id}>
+            <Link
+              href={`${base}/${d.id}`}
+              className={cn(
+                "grid gap-x-6 gap-y-3 rounded-xl border border-zinc-200 bg-white px-5 py-4 transition-shadow hover:border-zinc-300 hover:shadow-sm lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_8rem_minmax(0,13rem)] lg:items-center",
+                alert && "border-s-[3px] border-s-red-500",
+              )}
+            >
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold text-zinc-900">{d.subject ?? d.reference}</div>
+                <div className="truncate text-xs text-zinc-500">
+                  <span dir="ltr">{d.reference}</span> · {m.enums.dealType[d.dealType]}
+                  {d.buyers ? <> · <bdi>{d.buyers}</bdi></> : null}
+                </div>
+              </div>
+
+              <div className="flex gap-1" aria-label={m.enums.dealStage[d.stage]}>
+                {steps.map((step, i) => (
+                  <div key={step.key} className="min-w-0 flex-1">
+                    <div
+                      className={cn(
+                        "h-1.5 rounded-full",
+                        i < at ? "bg-brand-700" : i === at ? (alert ? "bg-red-500" : "bg-amber-500") : "bg-zinc-200",
+                      )}
+                    />
+                    <div className={cn("mt-1.5 truncate text-[11px]", i === at ? "font-semibold text-zinc-900" : "text-zinc-400")}>
+                      {m.pipeline.steps[step.key]}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="lg:text-end">
+                <div className="text-sm font-semibold text-zinc-900 tabular-nums">
+                  {d.agreedPrice ? formatAedCompact(d.agreedPrice, locale) : <span className="font-normal text-zinc-400">{m.pipeline.noPrice}</span>}
+                </div>
+                {d.commission ? (
+                  <div className="text-xs text-zinc-500">{fmt(m.pipeline.commissionShort, { amount: formatAedCompact(d.commission, locale) })}</div>
+                ) : null}
+              </div>
+
+              <div className="min-w-0">
+                {task ? (
+                  <>
+                    <bdi className="block truncate text-sm font-medium text-zinc-900">{task}</bdi>
+                    <div className={cn("truncate text-xs", overdue ? "font-medium text-red-600" : "text-zinc-500")}>
+                      {overdue ? `${m.pipeline.overdue} · ` : ""}
+                      {formatDay(new Date(d.nextTaskAt!).toISOString().slice(0, 10), locale)}
+                      {d.nextTaskBy ? ` · ${d.nextTaskBy}` : ""}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-sm text-zinc-400">{m.pipeline.noNextStep}</div>
+                )}
+                <div className={cn("text-[11px]", days >= STUCK_DAYS ? "font-medium text-red-600" : "text-zinc-400")}>
+                  {fmt(m.pipeline.daysAtStage, { n: formatNumber(days, locale) })}
+                </div>
+              </div>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

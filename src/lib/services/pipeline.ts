@@ -30,6 +30,12 @@ const sourceSelect = sql<string | null>`(select l.source::text from leads l wher
 const stageSinceSelect = sql<Date>`coalesce((select max(h.changed_at) from deal_stage_history h where h.deal_id = deals.id), deals.created_at)`;
 const documentsSelect = sql<number>`(select count(*)::int from documents d where d.owner_type = 'deal' and d.owner_id = deals.id)`;
 const activitiesSelect = sql<number>`(select count(*)::int from activities a where a.deal_id = deals.id)`;
+const commissionSelect = sql<string | null>`(select sum(c.amount) from commissions c where c.deal_id = deals.id and c.status <> 'written_off')`;
+/** The deal's next open task: what, when and who. */
+const nextTask = (col: string) =>
+  sql.raw(
+    `(select ${col} from activities a join users u on u.id = a.user_id where a.deal_id = deals.id and a.completed_at is null and a.due_at is not null order by a.due_at limit 1)`,
+  );
 
 /** Open deals for the board, newest activity first within each column. */
 export async function listPipeline(user: CurrentUser, filters: { type?: DealType; q?: string }) {
@@ -50,6 +56,10 @@ export async function listPipeline(user: CurrentUser, filters: { type?: DealType
       stageSinceSelect.as("stageSince"),
       documentsSelect.as("documents"),
       activitiesSelect.as("activities"),
+      commissionSelect.as("commission"),
+      sql<string | null>`${nextTask("coalesce(a.subject, a.type::text)")}`.as("nextTask"),
+      sql<Date | null>`${nextTask("a.due_at")}`.as("nextTaskAt"),
+      sql<string | null>`${nextTask("u.full_name")}`.as("nextTaskBy"),
     ]);
   if (filters.type) q = q.where("deals.dealType", "=", filters.type);
   if (filters.q) {
@@ -63,7 +73,7 @@ export async function listPipeline(user: CurrentUser, filters: { type?: DealType
     const column = PIPELINE_COLUMNS.find((c) => COLUMN_STAGES[c].includes(row.stage));
     if (column) columns[column].push(row);
   }
-  return { columns, truncated };
+  return { columns, rows: rows.slice(0, BOARD_LIMIT), truncated };
 }
 
 export type PipelineCard = Awaited<ReturnType<typeof listPipeline>>["columns"][PipelineColumn][number];
@@ -144,4 +154,26 @@ export async function pipelineOverview(user: CurrentUser) {
     winRate: finished.total === 0 ? null : Math.round((finished.won / finished.total) * 100),
     finishedCount: finished.total,
   };
+}
+
+/** The steps a deal's progress bar shows, each covering one or more stages. */
+export const PROGRESS_STEPS: Record<DealType, { key: string; stages: DealStage[] }[]> = {
+  secondary: [
+    { key: "offer", stages: ["viewing", "offer_accepted"] },
+    { key: "formF", stages: ["form_b_signed", "mou_signed"] },
+    { key: "mortgage", stages: ["mortgage_valuation"] },
+    { key: "noc", stages: ["noc_obtained", "mortgage_clearance"] },
+    { key: "transfer", stages: ["transfer_scheduled", "transferred"] },
+  ],
+  offplan: [
+    { key: "eoi", stages: ["eoi"] },
+    { key: "booking", stages: ["unit_reserved", "booked"] },
+    { key: "spa", stages: ["spa_signed"] },
+    { key: "oqood", stages: ["oqood_registered"] },
+    { key: "commission", stages: ["commission_eligible", "commission_invoiced"] },
+  ],
+};
+
+export function progressIndex(type: DealType, stage: DealStage): number {
+  return PROGRESS_STEPS[type].findIndex((s) => s.stages.includes(stage));
 }
