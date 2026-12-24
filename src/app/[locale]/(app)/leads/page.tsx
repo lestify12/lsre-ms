@@ -235,9 +235,7 @@ function PipelineStrip({ stages, locale }: { stages: { key: string; label: strin
           href={s.href}
           scroll={false}
           aria-current={s.active ? "true" : undefined}
-          className={`relative min-w-28 flex-1 px-4 py-2.5 transition-opacity hover:opacity-90 ${shades[i + offset]} ${i === 0 ? "rounded-s-lg" : ""} ${i === stages.length - 1 ? "rounded-e-lg" : ""} ${
-            stages.length > 1 ? "[clip-path:polygon(0_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,0_100%,10px_50%)] rtl:[clip-path:polygon(10px_0,100%_0,calc(100%-10px)_50%,100%_100%,10px_100%,0_50%)]" : ""
-          } ${i === 0 && stages.length > 1 ? "[clip-path:polygon(0_0,calc(100%-10px)_0,100%_50%,calc(100%-10px)_100%,0_100%)] rtl:[clip-path:polygon(10px_0,100%_0,100%_100%,10px_100%,0_50%)]" : ""} ${
+          className={`relative min-w-28 flex-1 py-2.5 pe-5 transition-opacity hover:opacity-90 ${shades[i + offset]} ${stageShape(i, stages.length)} ${
             s.active ? "shadow-[inset_0_-4px_0_#f5b45a]" : ""
           }`}
         >
@@ -250,6 +248,16 @@ function PipelineStrip({ stages, locale }: { stages: { key: string; label: strin
       ))}
     </div>
   );
+}
+
+/** Arrow shape for one stage: the first has a flat back edge, the rest a notch, so text gets extra room after the notch. */
+function stageShape(i: number, count: number) {
+  if (count === 1) return "rounded-lg ps-4";
+  const first =
+    "rounded-s-lg ps-4 [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)] rtl:[clip-path:polygon(12px_0,100%_0,100%_100%,12px_100%,0_50%)]";
+  const rest =
+    "ps-7 [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%,12px_50%)] rtl:[clip-path:polygon(12px_0,100%_0,calc(100%-12px)_50%,100%_100%,12px_100%,0_50%)]";
+  return i === 0 ? first : rest;
 }
 
 /** "3h ago" / "2d ago", for the list. */
