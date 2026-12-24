@@ -307,11 +307,8 @@ async function LeadPreview({ id, m, locale, user, base }: { id: string; m: Messa
                 .toUpperCase()}
             </span>
             <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <h2 className="truncate text-xl font-medium">{name}</h2>
-                {canEdit ? <RenameClient leadId={lead.id} fullName={lead.fullName} fullNameAr={lead.fullNameAr} m={m} dark /> : null}
-              </div>
-              <p className="truncate text-xs text-brand-300">
+              <h2 className="truncate text-xl font-medium">{name}</h2>
+              <p className="mt-0.5 truncate text-xs text-brand-300">
                 {m.enums.leadType[lead.leadType]} · {m.enums.leadSource[lead.source]}
                 {country ? ` · ${countryFlag(country)} ${countryName(country, locale)}` : ""}
                 {lead.ownerName ? ` · ${lead.ownerName}` : ""}
@@ -320,7 +317,7 @@ async function LeadPreview({ id, m, locale, user, base }: { id: string; m: Messa
           </div>
           <Badge tone={leadTone(lead.status)}>{m.enums.leadStatus[lead.status]}</Badge>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
           {inPool ? (
             <ActionForm action={takeLeadAction} submitLabel={m.leads.takeFromPool} submitVariant="secondary" inline>
               <input type="hidden" name="leadId" value={lead.id} />
@@ -338,7 +335,7 @@ async function LeadPreview({ id, m, locale, user, base }: { id: string; m: Messa
                 </a>
               ) : null}
               {canEdit ? (
-                <FormDrawer label={m.today.quickLog} title={`${m.today.quickLog} · ${name}`} size="md">
+                <FormDrawer label={m.today.quickLog} title={`${m.today.quickLog} · ${name}`} size="md" variant="bare" className={btn} icon={<Icon name="plus" className="size-3.5" />}>
                   <ActionForm action={quickLogAction} submitLabel={m.today.save}>
                     <input type="hidden" name="leadId" value={lead.id} />
                     <SelectField
@@ -355,6 +352,15 @@ async function LeadPreview({ id, m, locale, user, base }: { id: string; m: Messa
               ) : null}
             </>
           )}
+          {canEdit ? (
+            <RenameClient
+              leadId={lead.id}
+              fullName={lead.fullName}
+              fullNameAr={lead.fullNameAr}
+              m={m}
+              buttonClassName={btn}
+            />
+          ) : null}
           <Link href={`${base}/leads/${lead.id}`} className="ms-auto text-xs text-brand-300 hover:text-white">
             {m.leadBoard.openProfile} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
           </Link>

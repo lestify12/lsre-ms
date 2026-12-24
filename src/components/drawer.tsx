@@ -161,7 +161,8 @@ export function FormDrawer({
   title?: ReactNode;
   description?: ReactNode;
   size?: DrawerSize;
-  variant?: "primary" | "secondary" | "danger" | "ghost" | "link";
+  /** "bare": no built-in look, only `className` (for buttons that must match their neighbours exactly). */
+  variant?: "primary" | "secondary" | "danger" | "ghost" | "link" | "bare";
   buttonSize?: "sm" | "md";
   className?: string;
   icon?: ReactNode;
@@ -174,7 +175,7 @@ export function FormDrawer({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={cn(variant === "link" ? "inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline" : buttonClass(variant, buttonSize), className)}
+        className={cn(variant === "bare" ? null : variant === "link" ? "inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline" : buttonClass(variant, buttonSize), className)}
       >
         {icon}
         {label}
