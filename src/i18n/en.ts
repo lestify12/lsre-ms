@@ -37,6 +37,7 @@ import type { ErrorCode } from "@/lib/errors";
 import { marketingEn } from "./marketing.en";
 import { metaEn } from "./meta.en";
 import { callsEn } from "./calls.en";
+import { phonesEn } from "./phones.en";
 import { socialEn } from "./social.en";
 
 export const en = {
@@ -232,6 +233,8 @@ export const en = {
     budget_total_below_daily: "The total budget must be at least the daily budget.",
     decision_comment_required: "Add a comment explaining the decision.",
     summary_failed: "The AI couldn't summarize this call. Try again in a few minutes.",
+    phones_not_set_up: "Finish the earlier setup steps first.",
+    phones_google: "Google refused the request",
     summary_unavailable: "This call can't be summarized (too long, or AI summaries are off).",
   } satisfies Record<ErrorCode, string>,
   validation: {
@@ -1442,6 +1445,7 @@ export const en = {
   meta: metaEn,
   social: socialEn,
   calls: callsEn,
+  phones: phonesEn,
 };
 
 export type Messages = typeof en;

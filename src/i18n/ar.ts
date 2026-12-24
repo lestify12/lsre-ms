@@ -2,6 +2,7 @@ import type { Messages } from "./en";
 import { marketingAr } from "./marketing.ar";
 import { metaAr } from "./meta.ar";
 import { callsAr } from "./calls.ar";
+import { phonesAr } from "./phones.ar";
 import { socialAr } from "./social.ar";
 
 export const ar: Messages = {
@@ -197,6 +198,8 @@ export const ar: Messages = {
     budget_total_below_daily: "يجب ألا تقل الميزانية الإجمالية عن الميزانية اليومية.",
     decision_comment_required: "أضف تعليقاً يوضح القرار.",
     summary_failed: "تعذّر على الذكاء الاصطناعي تلخيص هذه المكالمة. حاول مرة أخرى بعد دقائق.",
+    phones_not_set_up: "أكمل خطوات الإعداد السابقة أولاً.",
+    phones_google: "رفضت Google الطلب",
     summary_unavailable: "لا يمكن تلخيص هذه المكالمة (طويلة جدًا أو الملخصات متوقفة).",
   },
   validation: {
@@ -1407,4 +1410,5 @@ export const ar: Messages = {
   meta: metaAr,
   social: socialAr,
   calls: callsAr,
+  phones: phonesAr,
 };

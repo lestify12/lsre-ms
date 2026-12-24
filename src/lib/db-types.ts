@@ -965,6 +965,20 @@ export interface PaymentPlans {
   projectId: string;
 }
 
+export interface PhoneSettings {
+  enterpriseLabel: string | null;
+  enterpriseName: string | null;
+  id: Generated<boolean>;
+  policyError: string | null;
+  policyOptions: Generated<Json>;
+  policySyncedAt: Timestamp | null;
+  projectId: string | null;
+  serviceAccount: string | null;
+  signupUrlName: string | null;
+  updatedAt: Generated<Timestamp>;
+  wifiPassword: string | null;
+}
+
 export interface PayoutBatches {
   approvalId: string | null;
   createdAt: Generated<Timestamp>;
@@ -1403,6 +1417,7 @@ export interface DB {
   metaLeadEvents: MetaLeadEvents;
   metaPages: MetaPages;
   metaSettings: MetaSettings;
+  phoneSettings: PhoneSettings;
   dmThreads: DmThreads;
   waConversations: WaConversations;
   waMessages: WaMessages;

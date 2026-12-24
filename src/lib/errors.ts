@@ -60,6 +60,8 @@ export const ERROR_CODES = [
   "decision_comment_required",
   "summary_failed",
   "summary_unavailable",
+  "phones_not_set_up",
+  "phones_google",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
