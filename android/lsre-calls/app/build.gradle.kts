@@ -19,7 +19,9 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Signed with the key in LSRE_KEYSTORE when it is set; otherwise with the debug key (test builds).
+            // Signed with the LSRE Calls key in LSRE_KEYSTORE (the GitHub workflow has it). Phones only install
+            // updates signed with the same key, so a release build without it stops; -PtestBuild signs with the
+            // debug key for a local check (never publish that APK).
             signingConfig = System.getenv("LSRE_KEYSTORE")?.let { path ->
                 signingConfigs.create("lsre") {
                     storeFile = file(path)
@@ -27,7 +29,13 @@ android {
                     keyAlias = System.getenv("LSRE_KEY_ALIAS") ?: "lsre-calls"
                     keyPassword = System.getenv("LSRE_KEY_PASSWORD") ?: System.getenv("LSRE_KEYSTORE_PASSWORD")
                 }
-            } ?: signingConfigs.getByName("debug")
+            } ?: signingConfigs.getByName("debug").also {
+                gradle.taskGraph.whenReady {
+                    if (hasTask(":app:assembleRelease") && !project.hasProperty("testBuild")) {
+                        throw GradleException("LSRE_KEYSTORE is not set: release builds must use the LSRE Calls key (or pass -PtestBuild for a local check).")
+                    }
+                }
+            }
         }
     }
     compileOptions {

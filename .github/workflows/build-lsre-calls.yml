@@ -1,0 +1,58 @@
+name: Build LSRE Calls
+
+# Builds the Android app with the permanent LSRE Calls key and publishes it at apps/lsre-calls.apk (the admin
+# download in the CRM). Runs when the app's code changes on main, or by hand from the Actions tab.
+# Needs the repository secrets LSRE_KEYSTORE_B64 and LSRE_KEYSTORE_PASSWORD (see docs/CALLS.md).
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/lsre-calls/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-lsre-calls
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+      - name: Build signed APK
+        env:
+          LSRE_KEYSTORE_B64: ${{ secrets.LSRE_KEYSTORE_B64 }}
+          LSRE_KEYSTORE_PASSWORD: ${{ secrets.LSRE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$LSRE_KEYSTORE_B64" ] || [ -z "$LSRE_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the LSRE_KEYSTORE_B64 and LSRE_KEYSTORE_PASSWORD repository secrets (docs/CALLS.md)."; exit 1
+          fi
+          echo "$LSRE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lsre-calls.keystore"
+          cd android/lsre-calls
+          LSRE_KEYSTORE="$RUNNER_TEMP/lsre-calls.keystore" gradle --no-daemon assembleRelease
+          rm -f "$RUNNER_TEMP/lsre-calls.keystore"
+      - name: Check the key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          FP=$("$APKSIGNER" verify --print-certs android/lsre-calls/app/build/outputs/apk/release/app-release.apk | grep "SHA-256" | awk '{print $NF}')
+          if [ "$FP" != "a1d5686e9578cc4189b7eff9f37595f1c5c90b52edb0f32e2b0fafb79c9d29df" ]; then echo "::error::Signed with an unexpected key ($FP)"; exit 1; fi
+      - name: Publish the APK
+        run: |
+          cp android/lsre-calls/app/build/outputs/apk/release/app-release.apk apps/lsre-calls.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/lsre-calls.apk
+          if git diff --cached --quiet; then echo "APK unchanged"; exit 0; fi
+          git commit -m "LSRE Calls: publish signed build"
+          git pull --rebase origin main
+          git push origin HEAD:main

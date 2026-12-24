@@ -26,10 +26,19 @@ log, finds the recording saved for each call in the folder the agent chose, and 
 cd android/lsre-calls && gradle assembleRelease
 ```
 
-Needs JDK 17+ and the Android SDK (platform 35). Without `LSRE_KEYSTORE` set it is signed with the debug key (test
-builds: an update then needs the old app uninstalled first). For company-wide use, sign with a fixed key by setting
-`LSRE_KEYSTORE`, `LSRE_KEYSTORE_PASSWORD` and `LSRE_KEY_ALIAS`; keep that key safe and out of the repository.
-Copy `app/build/outputs/apk/release/app-release.apk` to `apps/lsre-calls.apk` (served to admins only, not from public/).
+Needs JDK 17+ and the Android SDK (platform 35).
+
+**Signing.** Every release is signed with the permanent LSRE Calls key (alias `lsre-calls`, certificate SHA-256
+starting `a1d5686e`). Phones install an update only when it carries the same key, so never publish an APK signed
+with anything else. The key is not in the repository: it is kept in the repository secrets `LSRE_KEYSTORE_B64` (the
+keystore, base64) and `LSRE_KEYSTORE_PASSWORD`, and the company keeps an offline backup. GitHub secrets cannot be
+read back, so the backup is the only copy that can be restored.
+
+The **Build LSRE Calls** workflow (`.github/workflows/build-lsre-calls.yml`) runs when `android/lsre-calls/**`
+changes on main, or by hand from the Actions tab: it builds with the key, checks the certificate and commits the
+result to `apps/lsre-calls.apk` (served to admins only, not from public/). Locally, `gradle assembleRelease` stops
+unless `LSRE_KEYSTORE` and `LSRE_KEYSTORE_PASSWORD` are set; `-PtestBuild` signs with the debug key for a check
+only.
 
 ## Call summaries (AI)
 
