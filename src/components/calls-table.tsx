@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { Messages } from "@/i18n/en";
 import type { Locale } from "@/i18n/config";
 import { countryFlag, countryName, phoneCountry } from "@/lib/countries";
-import { formatDateTime } from "@/lib/format";
+import { formatAed, formatDateTime } from "@/lib/format";
 import { callAiServices } from "@/lib/services/call-ai";
 import type { CallRow } from "@/lib/services/calls";
-import { deleteCallAction, summarizeCallAction } from "@/actions/calls";
+import { suggestionKey, type CallSuggestion } from "@/lib/services/call-suggestions";
+import { applyCallSuggestionAction, deleteCallAction, findCallDetailsAction, summarizeCallAction } from "@/actions/calls";
 import { CallConversation, CallTranscript } from "./call-conversation";
 import { CallPlayer } from "./call-player";
 import { ActionForm } from "./form";
@@ -111,6 +112,38 @@ export function CallsTable({
                   <input type="hidden" name="recordingId" value={c.id} />
                 </ActionForm>
               ) : null}
+              {c.suggestions.length ? (
+                <div className="mt-2 max-w-prose rounded-lg border border-brand-100 bg-brand-50/50 p-2">
+                  <div className="mb-1.5 text-[11px] font-medium text-zinc-600">{t.suggestTitle}</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {c.suggestions.map((sg) => (
+                      <ActionForm
+                        key={suggestionKey(sg)}
+                        action={applyCallSuggestionAction}
+                        inline
+                        submitVariant="secondary"
+                        submitLabel={suggestionLabel(sg, m, locale)}
+                        pendingLabel={t.suggestSaving}
+                      >
+                        <input type="hidden" name="recordingId" value={c.id} />
+                        <input type="hidden" name="key" value={suggestionKey(sg)} />
+                      </ActionForm>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-zinc-400">{t.suggestNote}</p>
+                </div>
+              ) : summariesOn && c.canFindDetails ? (
+                <ActionForm
+                  action={findCallDetailsAction}
+                  inline
+                  submitLabel={t.suggestFind}
+                  pendingLabel={t.suggestFinding}
+                  submitVariant="ghost"
+                  className="mt-1"
+                >
+                  <input type="hidden" name="recordingId" value={c.id} />
+                </ActionForm>
+              ) : null}
             </Td>
             {canDelete ? (
               <Td>
@@ -124,6 +157,29 @@ export function CallsTable({
       </tbody>
     </Table>
   );
+}
+
+/** The button text for one suggestion, e.g. "Budget up to AED 500,000". */
+function suggestionLabel(s: CallSuggestion, m: Messages, locale: Locale): string {
+  const t = m.calls;
+  switch (s.kind) {
+    case "budgetMin":
+      return t.suggestBudgetMin.replace("{amount}", formatAed(s.amount, locale));
+    case "budgetMax":
+      return t.suggestBudgetMax.replace("{amount}", formatAed(s.amount, locale));
+    case "propertyType":
+      return t.suggestAdd.replace("{what}", m.enums.propertyType[s.type]);
+    case "bedrooms":
+      return s.n === 0 ? t.suggestStudio : t.suggestBedrooms.replace("{n}", String(s.n));
+    case "community":
+      return t.suggestArea.replace("{area}", s.name);
+    case "readiness":
+      return s.value === "ready" ? t.suggestReady : t.suggestOffplan;
+    case "finance":
+      return t.suggestFinance.replace("{what}", m.enums.finance[s.value]);
+    case "purpose":
+      return t.suggestPurpose.replace("{what}", s.value);
+  }
 }
 
 function CallCountry({ phone, locale }: { phone: string; locale: Locale }) {

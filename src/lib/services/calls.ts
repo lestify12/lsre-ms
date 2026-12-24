@@ -1,5 +1,6 @@
 import type { Json } from "../db-types";
-import { conversationFromTranscript, summarizeCall, translateText, translateTurns, type CallTurn } from "./call-ai";
+import { conversationFromTranscript, detailsFromTranscript, summarizeCall, translateText, translateTurns, type CallDetails, type CallTurn } from "./call-ai";
+import { applySuggestion, suggestionKey, suggestionsFor, type CallSuggestion, type LeadWants } from "./call-suggestions";
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { sql } from "kysely";
@@ -10,6 +11,7 @@ import { DomainError } from "../errors";
 import { addDays, todayInDubai } from "../format";
 import { deleteObject, directUploadTarget, objectSize, putObject, storageDriver } from "../storage";
 import { intakeLead } from "./lead-intake";
+import { canAccessLead } from "./leads";
 import { settingsRow } from "./meta-leads";
 import { normalizePhone } from "./social-funnel";
 
@@ -437,7 +439,44 @@ export type CallRow = {
   agentId: string;
   agentName: string;
   canHear: boolean;
+  /** What the client asked for that the lead doesn't say yet; only for someone allowed to hear the call. */
+  suggestions: CallSuggestion[];
+  /** Summarised before suggestions existed: a button can still look for them in the transcript. */
+  canFindDetails: boolean;
 };
+
+const LEAD_WANTS = [
+  "leads.budgetMin",
+  "leads.budgetMax",
+  "leads.propertyTypes",
+  "leads.bedroomsMin",
+  "leads.bedroomsMax",
+  "leads.communityIds",
+  "leads.wantsReady",
+  "leads.wantsOffplan",
+  "leads.finance",
+  "leads.purpose",
+] as const;
+
+function leadWants(r: Record<string, unknown>): LeadWants {
+  return {
+    budgetMin: (r.budgetMin as string | null) ?? null,
+    budgetMax: (r.budgetMax as string | null) ?? null,
+    propertyTypes: (r.propertyTypes as LeadWants["propertyTypes"] | null) ?? [],
+    bedroomsMin: (r.bedroomsMin as number | null) ?? null,
+    bedroomsMax: (r.bedroomsMax as number | null) ?? null,
+    communityIds: (r.communityIds as string[] | null) ?? [],
+    wantsReady: (r.wantsReady as boolean | null) ?? null,
+    wantsOffplan: (r.wantsOffplan as boolean | null) ?? null,
+    finance: (r.finance as LeadWants["finance"]) ?? null,
+    purpose: (r.purpose as string | null) ?? null,
+  };
+}
+
+async function communitiesFor(details: (CallDetails | null)[]) {
+  if (!details.some((d) => d?.community)) return [];
+  return getDb().selectFrom("communities").select(["id", "name", "nameAr"]).execute();
+}
 
 /** Recent calls: on one lead, or everyone's this user may see (their own, their team's, or all). */
 export async function listCalls(user: CurrentUser, options: { leadId?: string; limit?: number } = {}): Promise<CallRow[]> {
@@ -457,7 +496,9 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
       "callRecordings.transcript",
       "callRecordings.conversation",
       "callRecordings.transcriptEn",
+      "callRecordings.aiDetails",
       "callRecordings.leadId",
+      ...LEAD_WANTS,
       "contacts.fullName as leadName",
       "users.id as agentId",
       "users.fullName as agentName",
@@ -473,12 +514,17 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
     .orderBy("callRecordings.startedAt", "desc")
     .limit(options.limit ?? 100)
     .execute();
-  return rows.map(({ agentTeamId, transcript, transcriptEn, conversation, ...r }) => {
+  const communities = await communitiesFor(rows.map((r) => r.aiDetails as CallDetails | null));
+  return rows.map(({ agentTeamId, transcript, transcriptEn, conversation, aiDetails, ...row }) => {
+    const { budgetMin, budgetMax, propertyTypes, bedroomsMin, bedroomsMax, communityIds, wantsReady, wantsOffplan, finance, purpose, ...r } = row;
     const hear = r.status === "stored" && canHear(user, r.agentId, agentTeamId);
+    const lead = leadWants({ budgetMin, budgetMax, propertyTypes, bedroomsMin, bedroomsMax, communityIds, wantsReady, wantsOffplan, finance, purpose });
     return {
       ...r,
       startedAt: String(r.startedAt),
       canHear: hear,
+      suggestions: hear && r.leadId ? suggestionsFor(aiDetails as CallDetails | null, lead, communities) : [],
+      canFindDetails: hear && Boolean(r.leadId) && aiDetails === null && Boolean(transcript),
       transcript: hear ? transcript : null,
       transcriptEn: hear ? transcriptEn : null,
       conversation: hear ? ((conversation as unknown as CallTurn[] | null) ?? null) : null,
@@ -584,4 +630,47 @@ export async function purgeOldCalls(): Promise<number> {
   }
   await db.deleteFrom("callPairingCodes").where("expiresAt", "<", new Date()).execute();
   return rows.length;
+}
+
+/** The call's row and lead, for the suggestion actions: refused unless the user may hear the call and edit the lead. */
+async function callForLead(user: CurrentUser, recordingId: string) {
+  const row = await getDb()
+    .selectFrom("callRecordings")
+    .innerJoin("users", "users.id", "callRecordings.userId")
+    .innerJoin("leads", "leads.id", "callRecordings.leadId")
+    .select(["callRecordings.id", "callRecordings.status", "callRecordings.transcript", "callRecordings.aiDetails", "leads.id as leadId", "users.id as agentId", "users.teamId", ...LEAD_WANTS])
+    .where("callRecordings.id", "=", recordingId)
+    .executeTakeFirst();
+  if (!row || row.status !== "stored") throw new DomainError("not_found");
+  if (!canHear(user, row.agentId, row.teamId)) throw new DomainError("forbidden");
+  if (!(await canAccessLead(user, row.leadId, "write"))) throw new DomainError("forbidden");
+  return row;
+}
+
+/** "Find what the client asked for" on a call summarised before suggestions existed. */
+export async function findCallDetails(user: CurrentUser, recordingId: string): Promise<"done" | "failed"> {
+  const row = await callForLead(user, recordingId);
+  if (!row.transcript) throw new DomainError("not_found");
+  const details = await detailsFromTranscript(row.transcript);
+  if (!details) return "failed";
+  await getDb()
+    .updateTable("callRecordings")
+    .set({ aiDetails: JSON.stringify(details) as unknown as Json })
+    .where("id", "=", row.id)
+    .execute();
+  return "done";
+}
+
+/** Writes one suggestion from a call onto its lead. The key must name a suggestion the call still makes. */
+export async function applyCallSuggestion(user: CurrentUser, recordingId: string, key: string): Promise<void> {
+  const row = await callForLead(user, recordingId);
+  const lead = leadWants(row);
+  const details = row.aiDetails as CallDetails | null;
+  const suggestion = suggestionsFor(details, lead, await communitiesFor([details])).find((s) => suggestionKey(s) === key);
+  if (!suggestion) throw new DomainError("not_found");
+  const set = applySuggestion(lead, suggestion);
+  await withActor(user, async (trx) => {
+    await trx.updateTable("leads").set(set).where("id", "=", row.leadId).execute();
+    await audit(trx, user, "update", "lead", row.leadId, { new: { ...set, fromCall: row.id } });
+  });
 }

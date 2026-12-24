@@ -4,7 +4,17 @@ import { z } from "zod";
 import { formAction } from "@/lib/actions";
 import { isLocale } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
-import { createPairingCode, createUnlockCode, deleteCall, renameDevice, revokeDevice, summarizeCallNow, translateCall } from "@/lib/services/calls";
+import {
+  applyCallSuggestion,
+  createPairingCode,
+  createUnlockCode,
+  deleteCall,
+  findCallDetails,
+  renameDevice,
+  revokeDevice,
+  summarizeCallNow,
+  translateCall,
+} from "@/lib/services/calls";
 import { id, optText } from "@/lib/validation";
 
 const messages = (locale?: string) => getMessages(isLocale(locale) ? locale : "en").calls;
@@ -52,4 +62,15 @@ export const summarizeCallAction = formAction(
 
 export const translateCallAction = formAction({ schema: z.object({ recordingId: id() }) }, async (input, user) => {
   if ((await translateCall(user, input.recordingId)) === "failed") return { status: "error", code: "summary_failed" };
+});
+
+export const applyCallSuggestionAction = formAction(
+  { schema: z.object({ recordingId: id(), key: z.string().trim().min(3).max(200) }) },
+  async (input, user) => {
+    await applyCallSuggestion(user, input.recordingId, input.key);
+  },
+);
+
+export const findCallDetailsAction = formAction({ schema: z.object({ recordingId: id() }) }, async (input, user) => {
+  if ((await findCallDetails(user, input.recordingId)) === "failed") return { status: "error", code: "summary_failed" };
 });
