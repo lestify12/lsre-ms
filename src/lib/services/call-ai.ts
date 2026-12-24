@@ -2,7 +2,7 @@ import "server-only";
 import { sql } from "kysely";
 import { z } from "zod";
 import { getDb } from "../db";
-import type { Json } from "../db-types";
+import type { FinanceType, Json, PropertyType } from "../db-types";
 import { getObject } from "../storage";
 
 /**
@@ -214,6 +214,69 @@ export async function translateTurns(turns: CallTurn[]): Promise<CallTurn[] | nu
   return null;
 }
 
+/** What the client asked for on the call, as the AI heard it; fields it didn't hear are left out. */
+export type CallDetails = {
+  budgetMin?: number;
+  budgetMax?: number;
+  propertyTypes?: PropertyType[];
+  bedrooms?: number;
+  community?: string;
+  readiness?: "ready" | "offplan";
+  finance?: FinanceType;
+  purpose?: string;
+};
+
+const PROPERTY_TYPES = ["apartment", "villa", "townhouse", "penthouse", "duplex", "plot", "office", "retail", "warehouse"] as const;
+
+const detailsSchema = z.object({
+  budgetMin: z.number().positive().max(5e9).nullish(),
+  budgetMax: z.number().positive().max(5e9).nullish(),
+  propertyTypes: z.array(z.enum(PROPERTY_TYPES)).max(5).nullish(),
+  bedrooms: z.number().int().min(0).max(20).nullish(),
+  community: z.string().trim().max(120).nullish(),
+  readiness: z.enum(["ready", "offplan"]).nullish(),
+  finance: z.enum(["cash", "mortgage", "developer_plan"]).nullish(),
+  purpose: z.string().trim().max(120).nullish(),
+});
+
+const DETAILS_PROMPT = `From the transcript of a call between a Dubai real-estate agent and a client, pick out what the CLIENT is looking for.
+Answer with JSON only, with these keys, using null for anything not clearly said:
+- "budgetMin", "budgetMax": in AED as plain numbers (e.g. 500000). One figure ("around 500k", "up to 2 million"): put it in budgetMax only. Convert other currencies only if the call gives the AED figure.
+- "propertyTypes": list from ${PROPERTY_TYPES.join(", ")} (a studio is an apartment).
+- "bedrooms": a number; 0 for a studio.
+- "community": the area, community, project or building named (e.g. "Dubai Marina"), as said.
+- "readiness": "ready" or "offplan".
+- "finance": "cash", "mortgage" or "developer_plan".
+- "purpose": a few words, e.g. "Live in", "Investment", "Golden Visa".
+Only use what the client said or agreed to; never guess.`;
+
+async function extractDetails(p: Provider, transcript: string): Promise<CallDetails | null> {
+  if (transcript.length < 15) return {};
+  try {
+    const text = await chat(p, DETAILS_PROMPT, `Transcript:\n${transcript.slice(0, 40_000)}`, true);
+    const parsed = detailsSchema.safeParse(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")));
+    if (!parsed.success) return null;
+    const out: CallDetails = {};
+    for (const [k, v] of Object.entries(parsed.data)) {
+      if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
+      (out as Record<string, unknown>)[k] = v;
+    }
+    return out;
+  } catch (e) {
+    console.error(JSON.stringify({ level: "warn", message: "call details failed", error: e instanceof Error ? e.message : String(e) }));
+    return null;
+  }
+}
+
+/** For a call summarised before suggestions existed: the client's details from its saved transcript. */
+export async function detailsFromTranscript(transcript: string): Promise<CallDetails | null> {
+  for (const p of providers()) {
+    const d = await extractDetails(p, transcript);
+    if (d) return d;
+  }
+  return null;
+}
+
 const TRANSLATE_TEXT_PROMPT = `You translate the transcript of a phone call (Dubai real estate) into English.
 Translate naturally and keep the meaning; keep parts already in English as they are, and keep [removed] as it is.
 Answer with the English text only.`;
@@ -249,7 +312,8 @@ export async function transcribeAndSummarize(audio: Buffer, mimeType: string, di
       const transcript = await transcribe(p, audio, mimeType);
       const summary = transcript.length < 15 ? "- No conversation could be heard in this recording." : await summarize(p, transcript);
       const conversation = await toConversation(p, transcript, direction);
-      return { transcript, summary, conversation, provider: p.name };
+      const details = await extractDetails(p, transcript);
+      return { transcript, summary, conversation, details, provider: p.name };
     } catch (e) {
       errors.push(e instanceof Error ? e.message : String(e));
     }
@@ -304,6 +368,7 @@ export async function summarizeCall(recordingId: string, options: { now?: boolea
           transcript: result.transcript,
           summary: result.summary,
           conversation: result.conversation ? (JSON.stringify(result.conversation) as unknown as Json) : null,
+          aiDetails: result.details ? (JSON.stringify(result.details) as unknown as Json) : null,
           aiProvider: result.provider,
           aiNextAt: null,
         })

@@ -284,6 +284,7 @@ export interface CallRecordings {
   userId: string;
   conversation: Json | null;
   transcriptEn: string | null;
+  aiDetails: Json | null;
 }
 
 export interface CampaignAnalytics {
