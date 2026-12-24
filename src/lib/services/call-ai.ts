@@ -108,7 +108,8 @@ Write 3 to 6 short lines, each starting with "- ":
 - anything agreed (viewing, offer, documents to send);
 - the next step and when, if one was set.
 Only use what was said; never guess. Leave out bank account, card and ID numbers.
-If the call has no real conversation (voicemail, wrong number, silence), write one line saying so.`;
+If the call has no real conversation (voicemail, wrong number, silence), write one line saying so.
+Write plain text: no bold, headings or other formatting marks such as ** or #.`;
 
 /** One chat request, trying the service's models in turn. */
 async function chat(p: Provider, system: string, user: string, json = false) {
@@ -141,8 +142,17 @@ async function chat(p: Provider, system: string, user: string, json = false) {
   throw last;
 }
 
-function summarize(p: Provider, transcript: string) {
-  return chat(p, SUMMARY_PROMPT, `Transcript:\n${transcript.slice(0, 40_000)}`);
+/** Takes out formatting marks the model adds anyway (**bold**, __bold__, # headings, "* " bullets): the CRM shows plain text. */
+export function plainSummary(text: string) {
+  return text
+    .replace(/\*\*|__/g, "")
+    .replace(/^#+\s*/gm, "")
+    .replace(/^\s*[*•]\s+/gm, "- ")
+    .trim();
+}
+
+async function summarize(p: Provider, transcript: string) {
+  return plainSummary(await chat(p, SUMMARY_PROMPT, `Transcript:\n${transcript.slice(0, 40_000)}`));
 }
 
 /** One turn of the call as a chat: who spoke, what they said, and an English translation when they spoke another language. */

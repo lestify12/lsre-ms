@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db";
-import { summarizeCall, summarizePendingCalls } from "@/lib/services/call-ai";
+import { plainSummary, summarizeCall, summarizePendingCalls } from "@/lib/services/call-ai";
 import { summarizeCallNow, translateCall } from "@/lib/services/calls";
 import { putObject } from "@/lib/storage";
 import { errorCode, userByEmail } from "./helpers";
@@ -221,5 +221,10 @@ describe("call summaries", () => {
     expect(await translateCall(alex, rec.id)).toBe("done");
     const row = await db.selectFrom("callRecordings").select(["transcript", "transcriptEn"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
     expect(row).toEqual({ transcript: "مرحبا، أبحث عن شقة", transcriptEn: "Hello, I'm looking for an apartment" });
+  });
+  it("summaries are plain text: formatting marks from the AI are taken out", () => {
+    expect(plainSummary("- The client wants to **buy a studio** in **Peace Homes**.\n* Next step: __call back__ Sunday.\n## Notes")).toBe(
+      "- The client wants to buy a studio in Peace Homes.\n- Next step: call back Sunday.\nNotes",
+    );
   });
 });
