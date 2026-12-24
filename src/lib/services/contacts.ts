@@ -62,7 +62,7 @@ export async function searchContacts(user: CurrentUser, q: string, limit = 10) {
 
 export async function listContacts(
   user: CurrentUser,
-  filters: { q?: string; kind?: ContactKind; page?: number },
+  filters: { q?: string; kind?: ContactKind; mine?: boolean; page?: number },
 ) {
   const page = Math.max(1, filters.page ?? 1);
   let q = visibleContacts(user)
@@ -77,8 +77,24 @@ export async function listContacts(
       "contacts.nationality",
       "contacts.createdAt",
       "owner.fullName as ownerName",
+      // What they are to us: their leads' types and their roles in deals.
+      sql<string[]>`array(
+        select distinct r from (
+          select l.lead_type::text as r from leads l where l.contact_id = contacts.id
+          union select dp.role::text from deal_parties dp where dp.contact_id = contacts.id
+        ) roles)`.as("roles"),
+      // When anyone last spoke to them: a logged activity, a recorded call or a WhatsApp message.
+      sql<Date | null>`greatest(
+        (select max(a.created_at) from activities a where a.contact_id = contacts.id
+           or a.lead_id in (select l.id from leads l where l.contact_id = contacts.id)),
+        (select max(c.started_at) from call_recordings c where c.contact_id = contacts.id
+           or c.lead_id in (select l.id from leads l where l.contact_id = contacts.id)),
+        (select max(w.last_message_at) from wa_conversations w
+           where w.lead_id in (select l.id from leads l where l.contact_id = contacts.id))
+      )`.as("lastTouchAt"),
     ]);
   if (filters.kind) q = q.where("contacts.kind", "=", filters.kind);
+  if (filters.mine) q = q.where("contacts.ownerUserId", "=", user.id);
   if (filters.q) {
     const term = `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`;
     q = q.where((eb) =>
@@ -91,6 +107,7 @@ export async function listContacts(
     );
   }
   const rows = await q
+    .orderBy(sql`${sql.ref("lastTouchAt")} desc nulls last`)
     .orderBy("contacts.createdAt", "desc")
     .limit(PAGE_SIZE + 1)
     .offset((page - 1) * PAGE_SIZE)
@@ -330,4 +347,82 @@ export async function addBeneficialOwner(
       .executeTakeFirstOrThrow();
     await audit(trx, user, "insert", "company_beneficial_owner", row.id, { new: { companyContactId, ...input } });
   });
+}
+
+/** What the contacts page shows beside the list: their leads, deals and the latest things logged. */
+export async function contactPreview(user: CurrentUser, id: string) {
+  const contact = await getContact(user, id);
+  if (!contact) return null;
+  const db = getDb();
+  const [leads, deals, recent] = await Promise.all([
+    db
+      .selectFrom("leads")
+      .select([
+        "leads.id",
+        "leads.leadType",
+        "leads.status",
+        "leads.bedroomsMin",
+        "leads.bedroomsMax",
+        "leads.budgetMin",
+        "leads.budgetMax",
+        (eb) =>
+          eb
+            .selectFrom("communities")
+            .select("communities.name")
+            .where(sql<boolean>`communities.id = leads.community_ids[1]`)
+            .as("areaName"),
+        (eb) =>
+          eb
+            .selectFrom("communities")
+            .select("communities.nameAr")
+            .where(sql<boolean>`communities.id = leads.community_ids[1]`)
+            .as("areaNameAr"),
+        (eb) =>
+          eb
+            .selectFrom("activities")
+            .select(sql<string>`coalesce(activities.subject, activities.type::text)`.as("s"))
+            .whereRef("activities.leadId", "=", "leads.id")
+            .where("activities.completedAt", "is", null)
+            .where("activities.dueAt", "is not", null)
+            .orderBy("activities.dueAt")
+            .limit(1)
+            .as("nextTask"),
+        (eb) =>
+          eb
+            .selectFrom("activities")
+            .select("activities.dueAt")
+            .whereRef("activities.leadId", "=", "leads.id")
+            .where("activities.completedAt", "is", null)
+            .where("activities.dueAt", "is not", null)
+            .orderBy("activities.dueAt")
+            .limit(1)
+            .as("nextTaskAt"),
+      ])
+      .where("leads.contactId", "=", id)
+      .orderBy("leads.createdAt", "desc")
+      .limit(6)
+      .execute(),
+    db
+      .selectFrom("dealParties")
+      .innerJoin("deals", "deals.id", "dealParties.dealId")
+      .select(["deals.id", "deals.reference", "deals.stage", "deals.agreedPrice", "dealParties.role"])
+      .where("dealParties.contactId", "=", id)
+      .orderBy("deals.createdAt", "desc")
+      .limit(5)
+      .execute(),
+    db
+      .selectFrom("activities")
+      .innerJoin("users", "users.id", "activities.userId")
+      .select(["activities.id", "activities.type", "activities.subject", "activities.body", "activities.createdAt", "users.fullName as userName"])
+      .where((eb) =>
+        eb.or([
+          eb("activities.contactId", "=", id),
+          eb("activities.leadId", "in", eb.selectFrom("leads").select("leads.id").where("leads.contactId", "=", id)),
+        ]),
+      )
+      .orderBy("activities.createdAt", "desc")
+      .limit(5)
+      .execute(),
+  ]);
+  return { contact, leads, deals, recent, canWrite: canSeeOwnedRecord(user, contact.ownerUserId, contact.ownerTeamId, "write") };
 }
