@@ -23,7 +23,7 @@ export const callsAr: typeof callsEn = {
   none: "لا توجد مكالمات بعد.",
   incoming: "واردة",
   outgoing: "صادرة",
-  louder: "أعلى",
+  louder: "تحسين الصوت",
   deleteCall: "حذف",
   deleteCallConfirm: "حذف هذه المكالمة وتسجيلها؟ لا يمكن التراجع عن ذلك.",
   notRecorded: "غير مسجلة",

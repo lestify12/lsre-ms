@@ -21,7 +21,7 @@ export const callsEn = {
   none: "No calls yet.",
   incoming: "Incoming",
   outgoing: "Outgoing",
-  louder: "Louder",
+  louder: "Enhance voice",
   deleteCall: "Delete",
   deleteCallConfirm: "Delete this call and its recording? This cannot be undone.",
   notRecorded: "Not recorded",

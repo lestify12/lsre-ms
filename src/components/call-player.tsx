@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 /**
- * The call player, with a "Louder" switch: compresses the recording (quiet parts up, loud parts held back) and
+ * The call player, with an "Enhance voice" switch: compresses the recording (quiet parts up, loud parts held back) and
  * raises the volume, so a caller who was picked up faintly can be heard. The file itself is not changed.
  */
 export function CallPlayer({ src, louderLabel }: { src: string; louderLabel: string }) {
@@ -61,7 +61,10 @@ export function CallPlayer({ src, louderLabel }: { src: string; louderLabel: str
         aria-pressed={louder}
         className={`shrink-0 rounded-md border px-2 py-1 text-xs font-medium ${louder ? "border-brand-600 bg-brand-50 text-brand-700" : "border-zinc-200 text-zinc-600 hover:bg-zinc-50"}`}
       >
-        🔊 {louderLabel}
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="me-1 inline-block size-3.5 align-[-2px]" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+          <path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 11v2" />
+        </svg>
+        {louderLabel}
       </button>
     </div>
   );
