@@ -4,11 +4,12 @@ import type { Locale } from "@/i18n/config";
 import { countryFlag, countryName, phoneCountry } from "@/lib/countries";
 import { formatDateTime } from "@/lib/format";
 import { callAiServices } from "@/lib/services/call-ai";
+import type { CallTurn } from "@/lib/services/call-ai";
 import type { CallRow } from "@/lib/services/calls";
 import { deleteCallAction, summarizeCallAction } from "@/actions/calls";
 import { CallPlayer } from "./call-player";
 import { ActionForm } from "./form";
-import { Badge, Empty, Table, Td, Th } from "./ui";
+import { Badge, cn, Empty, Table, Td, Th } from "./ui";
 
 function duration(sec: number) {
   const m = Math.floor(sec / 60);
@@ -83,7 +84,15 @@ export function CallsTable({
                 <span className="text-xs text-zinc-500">{t.noAccess}</span>
               )}
               {c.summary ? <p className="mt-1.5 max-w-prose whitespace-pre-line text-xs leading-5 text-zinc-700">{c.summary}</p> : null}
-              {c.transcript ? (
+              {c.conversation?.length ? (
+                <details className="mt-1 max-w-prose text-xs">
+                  <summary className="cursor-pointer text-zinc-500 hover:text-zinc-800">
+                    {t.conversation} · {c.conversation.length}
+                  </summary>
+                  <Conversation turns={c.conversation} agent={c.agentName} client={c.leadName ?? t.client} />
+                  <p className="mt-1.5 text-[11px] text-zinc-400">{t.conversationNote}</p>
+                </details>
+              ) : c.transcript ? (
                 <details className="mt-1 max-w-prose text-xs">
                   <summary className="cursor-pointer text-zinc-500 hover:text-zinc-800">{t.transcript}</summary>
                   <p className="mt-1 whitespace-pre-line leading-5 text-zinc-600" dir="auto">
@@ -91,8 +100,15 @@ export function CallsTable({
                   </p>
                 </details>
               ) : null}
-              {summariesOn && c.status === "stored" && !c.summary && c.canHear ? (
-                <ActionForm action={summarizeCallAction} inline submitLabel={t.summarize} pendingLabel={t.summarizing} submitVariant="secondary" className="mt-2">
+              {summariesOn && c.status === "stored" && c.canHear && (!c.summary || (c.transcript && !c.conversation)) ? (
+                <ActionForm
+                  action={summarizeCallAction}
+                  inline
+                  submitLabel={c.summary ? t.makeConversation : t.summarize}
+                  pendingLabel={c.summary ? t.converting : t.summarizing}
+                  submitVariant="secondary"
+                  className="mt-2"
+                >
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="recordingId" value={c.id} />
                 </ActionForm>
@@ -122,5 +138,31 @@ function CallCountry({ phone, locale }: { phone: string; locale: Locale }) {
       </span>
       {countryName(code, locale)}
     </div>
+  );
+}
+
+/** The call as a chat: the agent's turns on one side in navy, the client's on the other. */
+function Conversation({ turns, agent, client }: { turns: CallTurn[]; agent: string; client: string }) {
+  return (
+    <ol className="mt-2 space-y-1.5 rounded-xl bg-zinc-50 p-3">
+      {turns.map((turn, i) => {
+        const isAgent = turn.who === "agent";
+        const first = turns[i - 1]?.who !== turn.who;
+        return (
+          <li key={i} className={cn("flex flex-col", isAgent ? "items-end" : "items-start", first && i > 0 && "pt-1.5")}>
+            {first ? <span className="mb-0.5 px-1 text-[11px] font-medium text-zinc-500">{isAgent ? agent : client}</span> : null}
+            <p
+              dir="auto"
+              className={cn(
+                "max-w-[85%] rounded-2xl px-3 py-1.5 text-xs leading-5 whitespace-pre-line",
+                isAgent ? "rounded-ee-md bg-brand-700 text-white" : "rounded-es-md bg-white text-zinc-800 ring-1 ring-zinc-200",
+              )}
+            >
+              {turn.text}
+            </p>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

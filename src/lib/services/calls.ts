@@ -1,4 +1,5 @@
-import { summarizeCall } from "./call-ai";
+import type { Json } from "../db-types";
+import { conversationFromTranscript, summarizeCall, type CallTurn } from "./call-ai";
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { sql } from "kysely";
@@ -427,6 +428,8 @@ export type CallRow = {
   summary: string | null;
   /** Only for someone allowed to hear the call. */
   transcript: string | null;
+  /** The call as a chat, Agent and Client; only for someone allowed to hear the call. */
+  conversation: CallTurn[] | null;
   leadId: string | null;
   leadName: string | null;
   agentId: string;
@@ -450,6 +453,7 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
       "callRecordings.status",
       "callRecordings.summary",
       "callRecordings.transcript",
+      "callRecordings.conversation",
       "callRecordings.leadId",
       "contacts.fullName as leadName",
       "users.id as agentId",
@@ -466,23 +470,51 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
     .orderBy("callRecordings.startedAt", "desc")
     .limit(options.limit ?? 100)
     .execute();
-  return rows.map(({ agentTeamId, transcript, ...r }) => {
+  return rows.map(({ agentTeamId, transcript, conversation, ...r }) => {
     const hear = r.status === "stored" && canHear(user, r.agentId, agentTeamId);
-    return { ...r, startedAt: String(r.startedAt), canHear: hear, transcript: hear ? transcript : null };
+    return {
+      ...r,
+      startedAt: String(r.startedAt),
+      canHear: hear,
+      transcript: hear ? transcript : null,
+      conversation: hear ? ((conversation as unknown as CallTurn[] | null) ?? null) : null,
+    };
   });
 }
 
-/** "Summarize" on a call without a summary: writes it now, for someone allowed to hear the call. */
+/**
+ * "Summarize" on a call, for someone allowed to hear it: writes the summary and conversation now. A call summarised
+ * before conversations existed gets just the conversation, from its saved transcript.
+ */
 export async function summarizeCallNow(user: CurrentUser, recordingId: string): Promise<"done" | "failed" | "skipped"> {
-  const row = await getDb()
+  const db = getDb();
+  const row = await db
     .selectFrom("callRecordings")
     .innerJoin("users", "users.id", "callRecordings.userId")
-    .select(["callRecordings.id", "callRecordings.status", "users.id as agentId", "users.teamId"])
+    .select([
+      "callRecordings.id",
+      "callRecordings.status",
+      "callRecordings.summary",
+      "callRecordings.transcript",
+      "callRecordings.conversation",
+      "callRecordings.direction",
+      "users.id as agentId",
+      "users.teamId",
+    ])
     .where("callRecordings.id", "=", recordingId)
     .executeTakeFirst();
   if (!row || row.status !== "stored") throw new DomainError("not_found");
   if (!canHear(user, row.agentId, row.teamId)) throw new DomainError("forbidden");
-  return summarizeCall(row.id, { now: true });
+  if (!row.summary) return summarizeCall(row.id, { now: true });
+  if (row.conversation || !row.transcript) return "skipped";
+  const turns = await conversationFromTranscript(row.transcript, row.direction);
+  if (!turns) return "failed";
+  await db
+    .updateTable("callRecordings")
+    .set({ conversation: JSON.stringify(turns) as unknown as Json })
+    .where("id", "=", row.id)
+    .execute();
+  return "done";
 }
 
 /** The recording file, for someone allowed to hear it. */

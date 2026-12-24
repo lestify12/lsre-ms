@@ -1,10 +1,12 @@
 import "server-only";
 import { sql } from "kysely";
+import { z } from "zod";
 import { getDb } from "../db";
+import type { Json } from "../db-types";
 import { getObject } from "../storage";
 
 /**
- * Writes a transcript and a short summary of each recorded call.
+ * Writes a transcript, a short summary and the call as a chat (who said what) for each recorded call.
  *
  * Services are tried in order, each only when its key is set (Vercel → Settings → Environment Variables):
  *   1. Groq, free plan (GROQ_API_KEY): Whisper for the transcript, an open model for the summary.
@@ -108,7 +110,8 @@ Write 3 to 6 short lines, each starting with "- ":
 Only use what was said; never guess. Leave out bank account, card and ID numbers.
 If the call has no real conversation (voicemail, wrong number, silence), write one line saying so.`;
 
-async function summarize(p: Provider, transcript: string) {
+/** One chat request, trying the service's models in turn. */
+async function chat(p: Provider, system: string, user: string, json = false) {
   let last: unknown;
   for (const model of p.summaryModels) {
     try {
@@ -118,16 +121,17 @@ async function summarize(p: Provider, transcript: string) {
         JSON.stringify({
           model,
           temperature: 0.2,
+          ...(json ? { response_format: { type: "json_object" } } : {}),
           messages: [
-            { role: "system", content: SUMMARY_PROMPT },
-            { role: "user", content: `Transcript:\n${transcript.slice(0, 40_000)}` },
+            { role: "system", content: system },
+            { role: "user", content: user },
           ],
         }),
         true,
       )) as { choices?: { message?: { content?: string } }[] };
       const text = out.choices?.[0]?.message?.content?.trim();
       if (text) return text;
-      last = new Error(`${p.name} ${model}: empty summary`);
+      last = new Error(`${p.name} ${model}: empty answer`);
     } catch (e) {
       last = e;
       // A retired or unknown model: try the next one. Anything else (limits, outage): give up on this service.
@@ -137,8 +141,52 @@ async function summarize(p: Provider, transcript: string) {
   throw last;
 }
 
+function summarize(p: Provider, transcript: string) {
+  return chat(p, SUMMARY_PROMPT, `Transcript:\n${transcript.slice(0, 40_000)}`);
+}
+
+/** One turn of the call as a chat: who spoke, and what they said. */
+export type CallTurn = { who: "agent" | "client"; text: string };
+
+const turnsSchema = z.object({
+  turns: z.array(z.object({ who: z.enum(["agent", "client"]), text: z.string().trim().min(1).max(4000) })).max(400),
+});
+
+function conversationPrompt(direction: string) {
+  return `You get the transcript of a phone call between a Dubai real-estate agent of Luxe Signature Real Estate and a client.
+The transcript has no speaker names. Split it into the turns of the conversation, in order, and say who speaks each turn:
+"agent" (the company's side: asks what the client needs, offers properties or projects, arranges viewings and next steps)
+or "client" (the person looking to buy, rent or sell).
+${direction === "inbound" ? "The client called the agent, so the agent usually speaks first." : "The agent called the client, so the client usually answers first (for example \"Hello?\")."}
+Keep the words as they were spoken and in the language spoken; do not translate or summarise. You may fix punctuation.
+Replace bank account, card and ID numbers with [removed].
+Answer with JSON only, in this form: {"turns":[{"who":"agent","text":"..."},{"who":"client","text":"..."}]}`;
+}
+
+/** The transcript as a chat, Agent and Client; null if the service can't manage it (the plain transcript still shows). */
+async function toConversation(p: Provider, transcript: string, direction: string): Promise<CallTurn[] | null> {
+  if (transcript.length < 15) return null;
+  try {
+    const text = await chat(p, conversationPrompt(direction), `Transcript:\n${transcript.slice(0, 20_000)}`, true);
+    const parsed = turnsSchema.safeParse(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")));
+    return parsed.success && parsed.data.turns.length ? parsed.data.turns : null;
+  } catch (e) {
+    console.error(JSON.stringify({ level: "warn", message: "call conversation failed", error: e instanceof Error ? e.message : String(e) }));
+    return null;
+  }
+}
+
+/** For a call summarised before conversations existed: the chat from its saved transcript. */
+export async function conversationFromTranscript(transcript: string, direction: string): Promise<CallTurn[] | null> {
+  for (const p of providers()) {
+    const turns = await toConversation(p, transcript, direction);
+    if (turns) return turns;
+  }
+  return null;
+}
+
 /** Transcript and summary from the first service that manages both. */
-export async function transcribeAndSummarize(audio: Buffer, mimeType: string) {
+export async function transcribeAndSummarize(audio: Buffer, mimeType: string, direction = "outbound") {
   const list = providers();
   if (list.length === 0) return null;
   const errors: string[] = [];
@@ -146,7 +194,8 @@ export async function transcribeAndSummarize(audio: Buffer, mimeType: string) {
     try {
       const transcript = await transcribe(p, audio, mimeType);
       const summary = transcript.length < 15 ? "- No conversation could be heard in this recording." : await summarize(p, transcript);
-      return { transcript, summary, provider: p.name };
+      const conversation = await toConversation(p, transcript, direction);
+      return { transcript, summary, conversation, provider: p.name };
     } catch (e) {
       errors.push(e instanceof Error ? e.message : String(e));
     }
@@ -183,7 +232,7 @@ export async function summarizeCall(recordingId: string, options: { now?: boolea
     .where("summary", "is", null)
     .where("aiAttempts", "<", MAX_ATTEMPTS)
     .where((eb) => eb.or([eb("aiNextAt", "is", null), eb("aiNextAt", "<=", sql<Date>`now()`)]))
-    .returning(["id", "storageKey", "mimeType", "sizeBytes", "activityId"])
+    .returning(["id", "storageKey", "mimeType", "sizeBytes", "activityId", "direction"])
     .executeTakeFirst();
   if (!row?.storageKey) return "skipped";
   if (Number(row.sizeBytes ?? 0) > MAX_AUDIO_BYTES) {
@@ -192,12 +241,18 @@ export async function summarizeCall(recordingId: string, options: { now?: boolea
   }
   try {
     const audio = await getObject(row.storageKey, { encrypted: false });
-    const result = await transcribeAndSummarize(audio, row.mimeType ?? "audio/mp4");
+    const result = await transcribeAndSummarize(audio, row.mimeType ?? "audio/mp4", row.direction);
     if (!result) return "skipped";
     await db.transaction().execute(async (trx) => {
       await trx
         .updateTable("callRecordings")
-        .set({ transcript: result.transcript, summary: result.summary, aiProvider: result.provider, aiNextAt: null })
+        .set({
+          transcript: result.transcript,
+          summary: result.summary,
+          conversation: result.conversation ? (JSON.stringify(result.conversation) as unknown as Json) : null,
+          aiProvider: result.provider,
+          aiNextAt: null,
+        })
         .where("id", "=", row.id)
         .execute();
       // The summary also shows on the lead's timeline, under the call.

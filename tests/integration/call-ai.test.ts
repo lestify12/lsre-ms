@@ -96,7 +96,8 @@ describe("call summaries", () => {
     });
     const rec = await storedCall();
     expect(await summarizeCall(rec.id)).toBe("done");
-    expect(models).toEqual(["retired-model", "gpt-4o-mini"]);
+    // Summary, then the conversation: each tries the retired model first.
+    expect(models.slice(0, 2)).toEqual(["retired-model", "gpt-4o-mini"]);
     const row = await db.selectFrom("callRecordings").select(["aiProvider", "summary"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
     expect(row).toEqual({ aiProvider: "openai", summary: "- Summary by the backup." });
   });
@@ -141,5 +142,54 @@ describe("call summaries", () => {
     expect(await summarizeCallNow(alex, rec.id)).toBe("done");
     const row = await db.selectFrom("callRecordings").select(["summary", "aiProvider"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
     expect(row).toMatchObject({ summary: "- Wants a 2-bed in Dubai Marina.", aiProvider: "groq" });
+  });
+  it("writes the call as a chat, Agent and Client; older calls get it from their saved transcript", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-groq");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    const turns = [
+      { who: "client", text: "Hello?" },
+      { who: "agent", text: "Hi, this is Alex from Luxe Signature Real Estate." },
+      { who: "client", text: "I'm looking for a two bedroom in Dubai Marina." },
+    ];
+    const asks: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (url.endsWith("/audio/transcriptions")) return reply({ text: TRANSCRIPT });
+      const body = JSON.parse(String(init.body));
+      asks.push(body.messages[0].content);
+      if (body.response_format) return reply({ choices: [{ message: { content: JSON.stringify({ turns }) } }] });
+      return reply({ choices: [{ message: { content: "- Wants a 2-bed in Dubai Marina." } }] });
+    });
+    const rec = await storedCall();
+    expect(await summarizeCall(rec.id)).toBe("done");
+    const row = await db.selectFrom("callRecordings").select(["summary", "conversation"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
+    expect(row.summary).toBe("- Wants a 2-bed in Dubai Marina.");
+    expect(row.conversation).toEqual(turns);
+    // An outgoing call: the AI is told the client answers first.
+    expect(asks.some((a) => a.includes("client usually answers first"))).toBe(true);
+
+    // A call summarised before conversations existed: the button adds just the chat, without listening again.
+    await db.updateTable("callRecordings").set({ conversation: null }).where("id", "=", rec.id).execute();
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.endsWith("/audio/transcriptions")) throw new Error("should not transcribe again");
+      return reply({ choices: [{ message: { content: JSON.stringify({ turns }) } }] });
+    });
+    const alex = await userByEmail("agent.alex@lsre.example");
+    expect(await summarizeCallNow(alex, rec.id)).toBe("done");
+    const again = await db.selectFrom("callRecordings").select(["summary", "conversation"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
+    expect(again).toEqual({ summary: "- Wants a 2-bed in Dubai Marina.", conversation: turns });
+  });
+
+  it("a garbled chat answer is dropped; the summary and plain transcript stay", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-groq");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (url.endsWith("/audio/transcriptions")) return reply({ text: TRANSCRIPT });
+      const body = JSON.parse(String(init.body));
+      return reply({ choices: [{ message: { content: body.response_format ? "not json" : "- Summary." } }] });
+    });
+    const rec = await storedCall();
+    expect(await summarizeCall(rec.id)).toBe("done");
+    const row = await db.selectFrom("callRecordings").select(["summary", "transcript", "conversation"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
+    expect(row).toEqual({ summary: "- Summary.", transcript: TRANSCRIPT, conversation: null });
   });
 });
