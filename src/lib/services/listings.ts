@@ -13,6 +13,8 @@ const PAGE_SIZE = 50;
 export async function listListings(filters: {
   q?: string;
   status?: ListingStatus;
+  statuses?: ListingStatus[];
+  purpose?: ListingPurpose;
   communityId?: string;
   mine?: string;
   page?: number;
@@ -43,8 +45,12 @@ export async function listListings(filters: {
       "communities.nameAr as communityNameAr",
       "buildings.name as buildingName",
       "agent.fullName as agentName",
+      "listings.createdAt",
+      sql<string | null>`(select lm.id from listing_media lm where lm.listing_id = listings.id and lm.kind = 'photo' order by lm.sort_order, lm.id limit 1)`.as("photoId"),
     ]);
   if (filters.status) q = q.where("listings.status", "=", filters.status);
+  if (filters.statuses) q = q.where("listings.status", "in", filters.statuses);
+  if (filters.purpose) q = q.where("listings.purpose", "=", filters.purpose);
   if (filters.communityId) q = q.where("properties.communityId", "=", filters.communityId);
   if (filters.mine) q = q.where("listings.listingAgentId", "=", filters.mine);
   if (filters.q) {
@@ -353,4 +359,39 @@ export async function listListingsForDeal() {
     .where("listings.purpose", "=", "sale")
     .orderBy("listings.reference", "desc")
     .execute();
+}
+
+/** Counts of listings by status, for the tabs on the listings page. */
+export async function listingStatusCounts() {
+  const rows = await getDb().selectFrom("listings").select(["status", sql<number>`count(*)::int`.as("n")]).groupBy("status").execute();
+  return Object.fromEntries(rows.map((r) => [r.status, r.n])) as Partial<Record<ListingStatus, number>>;
+}
+
+/** What the listings page shows beside the list: photo, paperwork, portals and interest. */
+export async function listingPreview(id: string) {
+  const listing = await getListing(id);
+  if (!listing) return null;
+  const db = getDb();
+  const price = Number(listing.askingPrice);
+  const [photo, publications, viewings, deals, matching] = await Promise.all([
+    db.selectFrom("listingMedia").select("id").where("listingId", "=", id).where("kind", "=", "photo").orderBy("sortOrder").orderBy("id").limit(1).executeTakeFirst(),
+    db.selectFrom("listingPublications").select(["portal", "status"]).where("listingId", "=", id).execute(),
+    db.selectFrom("activities").select(sql<number>`count(*)::int`.as("n")).where("listingId", "=", id).where("type", "=", "viewing").executeTakeFirstOrThrow(),
+    db.selectFrom("deals").select(sql<number>`count(*)::int`.as("n")).where("listingId", "=", id).executeTakeFirstOrThrow(),
+    // Open leads that want this area, can afford it (within 10%) and fit its bedrooms.
+    db
+      .selectFrom("leads")
+      .select(sql<number>`count(*)::int`.as("n"))
+      .where("status", "in", ["new", "contacted", "qualified", "viewing", "negotiating", "in_pool"])
+      .where(sql<boolean>`${listing.communityId}::uuid = any(community_ids)`)
+      .where((eb) => eb.or([eb("budgetMax", "is", null), eb("budgetMax", ">=", String(price * 0.9))]))
+      .where((eb) => eb.or([eb("budgetMin", "is", null), eb("budgetMin", "<=", String(price * 1.1))]))
+      .$if(listing.bedrooms !== null, (qb) =>
+        qb
+          .where((eb) => eb.or([eb("bedroomsMin", "is", null), eb("bedroomsMin", "<=", listing.bedrooms!)]))
+          .where((eb) => eb.or([eb("bedroomsMax", "is", null), eb("bedroomsMax", ">=", listing.bedrooms!)])),
+      )
+      .executeTakeFirstOrThrow(),
+  ]);
+  return { listing, photoId: photo?.id ?? null, publications, viewings: viewings.n, deals: deals.n, matching: matching.n };
 }
