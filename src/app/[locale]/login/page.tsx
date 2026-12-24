@@ -13,7 +13,8 @@ import { EMAIL_CODE_MINUTES } from "@/lib/services/staff-login";
 
 export default function LoginPage({ searchParams }: PageProps<"/[locale]/login">) {
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-10 bg-brand-700 p-4">
+      <Image src="/brand/logo-light.png" alt="Luxe Signature Real Estate" width={900} height={590} className="h-auto w-56 motion-safe:animate-rise-in sm:w-64" priority />
       <Suspense fallback={<div className="h-80 w-full max-w-sm animate-pulse rounded-lg bg-white shadow-sm" />}>
         <LoginPanel searchParams={searchParams} />
       </Suspense>
@@ -46,8 +47,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
     return (
       <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in">
         <div className="mb-6 text-center">
-          <BrandMark />
-          <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
+            <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         </div>
         <div className="stagger-in space-y-3">
           {error === "code" ? (
@@ -100,7 +100,6 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
   return (
     <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in">
       <div className="mb-6 text-center">
-        <BrandMark />
         <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         <p className="text-sm text-zinc-600">{m.auth.signInSubtitle}</p>
       </div>
@@ -162,11 +161,3 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
   );
 }
 
-/** The LS app icon above the sign-in card's title. */
-function BrandMark() {
-  return (
-    <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-brand-700">
-      <Image src="/brand/ls-light.png" alt="" width={482} height={498} className="h-7 w-auto" priority />
-    </span>
-  );
-}
