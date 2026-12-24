@@ -1017,6 +1017,8 @@ export interface ProjectCommissionRules {
 export interface Projects {
   communityId: string | null;
   constructionPct: Numeric | null;
+  coverKey: string | null;
+  coverMime: string | null;
   createdAt: Generated<Timestamp>;
   developerId: string;
   escrowAccountNumber: string | null;

@@ -5,12 +5,13 @@ import {
   addUnitAction,
   createPaymentPlanAction,
   importUnitsAction,
+  setProjectCoverAction,
   togglePaymentPlanAction,
   unitStatusAction,
   updateProjectAction,
 } from "@/actions/projects";
 import { FormDrawer } from "@/components/drawer";
-import { ActionForm, DateField, FieldGrid, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
+import { ActionForm, DateField, FieldGrid, FileField, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { DocumentsCard } from "@/components/records/documents-card";
 import { Badge, Card, DescriptionList, Empty, LinkButton, PageHeader, Table, Td, Th, cn } from "@/components/ui";
 import { fmt } from "@/i18n/config";
@@ -237,6 +238,26 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         </div>
 
         <div className="space-y-6">
+          <Card
+            title={m.projects.cover}
+            actions={
+              canManage ? (
+                <FormDrawer label={project.coverKey ? m.projects.changeCover : m.projects.addCover} size="md">
+                  <ActionForm action={setProjectCoverAction} submitLabel={m.common.upload}>
+                    <input type="hidden" name="projectId" value={id} />
+                    <FileField name="photo" label={m.projects.cover} accept="image/jpeg,image/png,image/webp" />
+                  </ActionForm>
+                </FormDrawer>
+              ) : null
+            }
+          >
+            {project.coverKey ? (
+              // eslint-disable-next-line @next/next/no-img-element -- served from our own route
+              <img src={`/api/projects/${id}/cover?v=${project.coverKey.slice(-8)}`} alt="" className="aspect-[16/9] w-full rounded-lg object-cover" />
+            ) : (
+              <p className="text-sm text-zinc-500">{m.projects.noCover}</p>
+            )}
+          </Card>
           <Card
             title={m.common.details}
             actions={

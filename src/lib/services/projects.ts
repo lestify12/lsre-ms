@@ -6,6 +6,7 @@ import { can, type CurrentUser } from "../auth/permissions";
 import { assertPlanTotals100 } from "../domain/payment-schedule";
 import { DomainError } from "../errors";
 import { todayInDubai } from "../format";
+import { putObject } from "../storage";
 
 function requireManage(user: CurrentUser) {
   if (!can(user, "manageProjects")) throw new DomainError("forbidden");
@@ -109,7 +110,7 @@ function projectValues(p: ProjectInput) {
   };
 }
 
-export async function listProjects(filters: { developerId?: string; q?: string } = {}) {
+export async function listProjects(filters: { developerId?: string; q?: string; inStock?: boolean } = {}) {
   let q = getDb()
     .selectFrom("projects")
     .innerJoin("developers", "developers.id", "projects.developerId")
@@ -124,8 +125,21 @@ export async function listProjects(filters: { developerId?: string; q?: string }
       "developers.name as developerName",
       "communities.name as communityName",
       "communities.nameAr as communityNameAr",
+      sql<boolean>`projects.cover_key is not null`.as("hasCover"),
     ])
     .select((eb) => [
+      eb
+        .selectFrom("projectUnits")
+        .select(eb.fn.countAll<string>().as("n"))
+        .whereRef("projectUnits.projectId", "=", "projects.id")
+        .where("projectUnits.status", "in", ["on_hold", "reserved", "booked"])
+        .as("reservedCount"),
+      eb
+        .selectFrom("projectUnits")
+        .select(eb.fn.countAll<string>().as("n"))
+        .whereRef("projectUnits.projectId", "=", "projects.id")
+        .where("projectUnits.status", "=", "sold")
+        .as("soldCount"),
       eb.selectFrom("projectUnits").select(eb.fn.countAll<string>().as("n")).whereRef("projectUnits.projectId", "=", "projects.id").as("unitCount"),
       eb
         .selectFrom("projectUnits")
@@ -141,7 +155,14 @@ export async function listProjects(filters: { developerId?: string; q?: string }
         .as("fromPrice"),
     ]);
   if (filters.developerId) q = q.where("projects.developerId", "=", filters.developerId);
-  if (filters.q) q = q.where("projects.name", "ilike", `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`);
+  if (filters.q) {
+    const like = `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`;
+    q = q.where((eb) => eb.or([eb("projects.name", "ilike", like), eb("projects.nameAr", "ilike", like), eb("developers.name", "ilike", like), eb("communities.name", "ilike", like)]));
+  }
+  if (filters.inStock)
+    q = q.where((eb) =>
+      eb.exists(eb.selectFrom("projectUnits").select("projectUnits.id").whereRef("projectUnits.projectId", "=", "projects.id").where("projectUnits.status", "=", "available")),
+    );
   return q.orderBy("projects.name").execute();
 }
 
@@ -456,4 +477,55 @@ export async function commissionTermsFor(projectId: string, date: string) {
     .executeTakeFirst();
   if (!dev?.defaultCommissionPct) return null;
   return { commissionPct: dev.defaultCommissionPct, extraIncentiveAmount: "0", eligibilityPct: dev.defaultEligibilityPct ?? "0" };
+}
+
+const COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_COVER_BYTES = 10 * 1024 * 1024;
+
+/** Sets (or replaces) a project's cover photo. */
+export async function setProjectCover(user: CurrentUser, projectId: string, file: File) {
+  if (!can(user, "manageProjects")) throw new DomainError("forbidden");
+  if (file.size === 0) throw new DomainError("file_required");
+  if (!COVER_TYPES.includes(file.type)) throw new DomainError("invalid_input", "photo type");
+  if (file.size > MAX_COVER_BYTES) throw new DomainError("file_too_large");
+  const key = await putObject(Buffer.from(await file.arrayBuffer()), { encrypt: false, contentType: file.type });
+  await withActor(user, async (trx) => {
+    const done = await trx.updateTable("projects").set({ coverKey: key, coverMime: file.type }).where("id", "=", projectId).executeTakeFirst();
+    if (!done.numUpdatedRows) throw new DomainError("not_found");
+    await audit(trx, user, "update", "projects", projectId, { new: { cover: true } });
+  });
+}
+
+export async function projectCover(projectId: string) {
+  return getDb().selectFrom("projects").select(["coverKey", "coverMime"]).where("id", "=", projectId).where("coverKey", "is not", null).executeTakeFirst();
+}
+
+/** Units of a project grouped by type: how many of each are available and the lowest available price. */
+export async function projectPreview(projectId: string) {
+  const project = await getProject(projectId);
+  if (!project) return null;
+  const db = getDb();
+  const [types, counts, plans] = await Promise.all([
+    db
+      .selectFrom("projectUnits")
+      .select(["propertyType", "bedrooms", sql<number>`count(*)::int`.as("n"), sql<string>`min(price)`.as("fromPrice")])
+      .where("projectId", "=", projectId)
+      .where("status", "=", "available")
+      .groupBy(["propertyType", "bedrooms"])
+      .orderBy("propertyType")
+      .orderBy("bedrooms")
+      .execute(),
+    db.selectFrom("projectUnits").select(["status", sql<number>`count(*)::int`.as("n")]).where("projectId", "=", projectId).groupBy("status").execute(),
+    db.selectFrom("paymentPlans").select(["id", "name"]).where("projectId", "=", projectId).where("isActive", "=", true).orderBy("name").execute(),
+  ]);
+  const by = Object.fromEntries(counts.map((c) => [c.status, c.n])) as Partial<Record<InventoryStatus, number>>;
+  return { project, types, plans, stock: unitStock(by) };
+}
+
+/** Available / reserved (held, reserved or booked) / sold, from counts by status. Withdrawn units are left out. */
+export function unitStock(by: Partial<Record<InventoryStatus, number>>) {
+  const available = by.available ?? 0;
+  const reserved = (by.on_hold ?? 0) + (by.reserved ?? 0) + (by.booked ?? 0);
+  const sold = by.sold ?? 0;
+  return { available, reserved, sold, total: available + reserved + sold };
 }

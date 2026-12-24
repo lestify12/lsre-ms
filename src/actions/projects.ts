@@ -7,6 +7,7 @@ import { isLocale } from "@/i18n/config";
 import { fmt } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
 import {
+  setProjectCover,
   addCommissionRule,
   createDeveloper,
   createPaymentPlan,
@@ -210,5 +211,12 @@ export const importDldProjectsAction = formAction(
       ...report.errors.slice(0, 10).map((e) => `Row ${e.row}: ${e.message}`),
     ];
     return { status: "success", message: lines.join("\n") };
+  },
+);
+
+export const setProjectCoverAction = formAction(
+  { permission: "manageProjects", schema: z.object({ projectId: id(), photo: z.instanceof(File) }) },
+  async (input, user) => {
+    await setProjectCover(user, input.projectId, input.photo);
   },
 );
