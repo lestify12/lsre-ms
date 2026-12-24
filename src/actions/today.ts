@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { formAction } from "@/lib/actions";
 import { DomainError } from "@/lib/errors";
-import { logActivity } from "@/lib/services/activities";
+import { logActivity, moveActivityToToday } from "@/lib/services/activities";
 import { canAccessLead } from "@/lib/services/leads";
 import { id, oneOf, optDate, optText } from "@/lib/validation";
 
@@ -27,3 +27,8 @@ export const quickLogAction = formAction(
     }
   },
 );
+
+/** "Move to today" on an overdue task: due at the next full hour. */
+export const moveToTodayAction = formAction({ schema: z.object({ activityId: id() }) }, async (input, user) => {
+  await moveActivityToToday(user, input.activityId);
+});

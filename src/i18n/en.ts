@@ -1240,6 +1240,10 @@ export const en = {
     waiting: "{n} waiting",
     leadsCount: "{n} due",
     ago: "{time} ago",
+    moveToday: "Move to today",
+    goneQuiet: "Gone quiet",
+    upNext: "Next",
+    nothingLeft: "Nothing else planned today.",
   },
   analytics: {
     title: "Analytics",

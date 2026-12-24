@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { completeActivityAction } from "@/actions/records";
-import { quickLogAction } from "@/actions/today";
+import { moveToTodayAction, quickLogAction } from "@/actions/today";
 import { FormDrawer } from "@/components/drawer";
 import { ActionForm, DateField, SelectField, TextAreaField, TextField } from "@/components/form";
-import { Badge, Card, Empty, PageHeader } from "@/components/ui";
+import { Badge, Card, cn, Empty, PageHeader } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
-import { addDays, formatAed, formatDateTime, todayInDubai } from "@/lib/format";
+import { addDays, formatAed, formatDateTime, formatNumber, todayInDubai } from "@/lib/format";
 import { agentToday, dialDigits } from "@/lib/services/today";
 
 /**
- * The agent's day: a greeting, today's schedule hour by hour (tasks and viewings, with anything overdue from
- * earlier days on top), and beside it the new leads waiting and the leads due a follow-up.
+ * The agent's day as a calendar: today's tasks and viewings placed on an hour-by-hour timeline with a line at the
+ * current time, and beside it anything overdue from earlier days, the new leads waiting and the leads gone quiet.
  */
 export default async function TodayPage() {
   const user = await requireUser();
@@ -24,62 +24,71 @@ export default async function TodayPage() {
   }
   const { tasks, newLeads, followUps, asOf: now } = await agentToday(user);
   const today = todayInDubai(new Date(now));
-  const nowHour = dubaiHour(new Date(now));
+  const nowMin = dubaiMinutes(new Date(now));
   const earlier = tasks.filter((t) => t.dueAt && todayInDubai(new Date(t.dueAt)) < today);
   const todays = tasks.filter((t) => !earlier.includes(t));
-  const hours = todays.map((t) => dubaiHour(new Date(t.dueAt!)));
-  const first = Math.min(9, nowHour, ...hours);
-  const last = Math.max(18, Math.min(nowHour, 22), ...hours);
-  const greeting = nowHour < 12 ? m.today.morning : nowHour < 17 ? m.today.afternoon : m.today.evening;
+  const greeting = nowMin < 12 * 60 ? m.today.morning : nowMin < 17 * 60 ? m.today.afternoon : m.today.evening;
   const name = user.fullName.split(" - ").pop()!.trim().split(/\s+/)[0];
+  const nextId = todays.find((t) => new Date(t.dueAt!).getTime() >= now)?.id;
   return (
     <>
-      <PageHeader
-        title={fmt(greeting, { name })}
-        subtitle={fmt(m.today.summary, { tasks: tasks.length, leads: newLeads.length, followUps: followUps.length })}
-      />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <Card title={m.today.schedule} actions={<span className="text-xs text-zinc-500">{formatDay(new Date(now), locale)}</span>}>
-          {earlier.length ? (
-            <div className="-mt-1 mb-2 border-b border-zinc-100 pb-3">
-              <div className="mb-2 text-xs font-medium tracking-wide text-red-700 uppercase">{m.today.overdueEarlier}</div>
-              <div className="space-y-2">
-                {earlier.map((t) => (
-                  <TaskBlock key={t.id} t={t} tone="overdue" locale={locale} m={m} label={formatDateTime(t.dueAt, locale)} />
-                ))}
-              </div>
-            </div>
-          ) : null}
-          <ol>
-            {Array.from({ length: last - first + 1 }, (_, i) => first + i).map((h) => {
-              const due = todays.filter((t) => dubaiHour(new Date(t.dueAt!)) === h);
-              return (
-                <li key={h} className={`${due.length || h === nowHour ? "flex" : "hidden lg:flex"} gap-3 border-t border-zinc-100 py-2 first:border-t-0`}>
-                  <div className="w-12 shrink-0 pt-0.5 text-xs text-zinc-500 tabular-nums">{String(h).padStart(2, "0")}:00</div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    {due.map((t) => (
-                      <TaskBlock
-                        key={t.id}
-                        t={t}
-                        tone={new Date(t.dueAt!).getTime() < now ? "overdue" : t.type === "viewing" ? "viewing" : "plain"}
-                        locale={locale}
-                        m={m}
-                        label={dubaiTime(new Date(t.dueAt!))}
-                      />
-                    ))}
-                  </div>
-                  {h === nowHour ? <div className="shrink-0 pt-0.5 text-xs font-medium text-red-700">● {m.today.now}</div> : null}
-                </li>
-              );
-            })}
-          </ol>
-          {tasks.length === 0 ? <p className="pt-2 text-sm text-zinc-500">{m.today.noTasks}</p> : null}
-        </Card>
+      <div className="mb-5">
+        <div className="text-sm text-zinc-500">{formatDay(new Date(now), locale)}</div>
+        <h1 className="mt-0.5 font-display text-2xl font-medium text-zinc-900">{fmt(greeting, { name })}</h1>
+        <p className="mt-0.5 text-sm text-zinc-500">
+          {fmt(m.today.summary, { tasks: tasks.length, leads: newLeads.length, followUps: followUps.length })}
+        </p>
+      </div>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <section className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-zinc-900">{m.today.schedule}</h2>
+            <span className="text-xs text-zinc-500 tabular-nums">{dubaiTime(new Date(now))}</span>
+          </div>
+          {todays.length === 0 ? <p className="mb-3 text-sm text-zinc-500">{m.today.noTasks}</p> : null}
+          {/* Phones: a plain list. Wider screens: the timeline. */}
+          <ul className="space-y-2 lg:hidden">
+            {todays.map((t) => (
+              <li key={t.id}>
+                <TaskBlock t={t} state={state(t, now, nextId)} locale={locale} m={m} wrap />
+              </li>
+            ))}
+          </ul>
+          <Timeline tasks={todays} now={now} nowMin={nowMin} nextId={nextId} locale={locale} m={m} />
+        </section>
 
         <div className="space-y-5">
+          {earlier.length ? (
+            <section className="rounded-xl border border-zinc-200 border-s-4 border-s-red-500 bg-white p-4">
+              <h2 className="text-sm font-semibold text-red-700">
+                {m.today.overdueEarlier} · {earlier.length}
+              </h2>
+              <ul className="mt-2 divide-y divide-zinc-100">
+                {earlier.map((t) => (
+                  <li key={t.id} className="py-2.5">
+                    <div className="text-sm font-medium text-zinc-900">
+                      <TaskTitle t={t} locale={locale} m={m} />
+                    </div>
+                    <div className="text-xs text-zinc-500">
+                      {[t.contactName, m.enums.activityType[t.type], formatDateTime(t.dueAt, locale)].filter(Boolean).join(" · ")}
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      <ContactButtons phone={t.primaryPhone} whatsapp={t.whatsappPhone} m={m} />
+                      <ActionForm action={completeActivityAction} inline submitVariant="secondary" submitLabel={m.today.done}>
+                        <input type="hidden" name="activityId" value={t.id} />
+                      </ActionForm>
+                      <ActionForm action={moveToTodayAction} inline submitVariant="secondary" submitLabel={m.today.moveToday}>
+                        <input type="hidden" name="activityId" value={t.id} />
+                      </ActionForm>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <LeadList
             title={m.today.newLeads}
-            badge={<Badge tone="green">{fmt(m.today.waiting, { n: newLeads.length })}</Badge>}
+            badge={<Badge tone="red">{formatNumber(newLeads.length, locale)}</Badge>}
             empty={m.today.noNewLeads}
             leads={newLeads}
             m={m}
@@ -87,8 +96,8 @@ export default async function TodayPage() {
             now={now}
           />
           <LeadList
-            title={m.today.followUps}
-            badge={<Badge tone="amber">{fmt(m.today.leadsCount, { n: followUps.length })}</Badge>}
+            title={m.today.goneQuiet}
+            badge={<Badge tone="amber">{formatNumber(followUps.length, locale)}</Badge>}
             empty={m.today.noFollowUps}
             leads={followUps}
             m={m}
@@ -102,41 +111,118 @@ export default async function TodayPage() {
 }
 
 type TodayTask = Awaited<ReturnType<typeof agentToday>>["tasks"][number];
+type TaskState = "late" | "next" | "plain";
 
-const TONES = {
-  overdue: "bg-red-50 text-zinc-900",
-  viewing: "bg-brand-700 text-white",
-  plain: "bg-brand-50 text-zinc-900",
-} as const;
+function state(t: TodayTask, now: number, nextId: string | undefined): TaskState {
+  return t.id === nextId ? "next" : new Date(t.dueAt!).getTime() < now ? "late" : "plain";
+}
 
-function TaskBlock({ t, tone, label, locale, m }: { t: TodayTask; tone: keyof typeof TONES; label: string; locale: Locale; m: Messages }) {
+const HOUR_PX = 64;
+const BLOCK_MIN = 50;
+
+/** Today's tasks on an hour grid. Tasks that overlap share the width side by side. */
+function Timeline({ tasks, now, nowMin, nextId, locale, m }: { tasks: TodayTask[]; now: number; nowMin: number; nextId?: string; locale: Locale; m: Messages }) {
+  const starts = tasks.map((t) => dubaiMinutes(new Date(t.dueAt!)));
+  const first = Math.min(9, Math.floor(nowMin / 60), ...starts.map((x) => Math.floor(x / 60)));
+  const last = Math.max(19, Math.min(Math.floor(nowMin / 60) + 1, 24), ...starts.map((x) => Math.floor(x / 60) + 1));
+  // Lanes: each task takes the first lane free at its start; a run of overlapping tasks shares its lane count.
+  const placed: { t: TodayTask; start: number; lane: number; lanes: number }[] = [];
+  let run: typeof placed = [];
+  let runEnd = -1;
+  const laneEnds: number[] = [];
+  const closeRun = () => {
+    const n = Math.max(1, ...run.map((p) => p.lane + 1));
+    for (const p of run) p.lanes = n;
+    run = [];
+    laneEnds.length = 0;
+  };
+  tasks.forEach((t, i) => {
+    const start = starts[i]!;
+    if (start >= runEnd) closeRun();
+    let lane = laneEnds.findIndex((end) => end <= start);
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = start + BLOCK_MIN;
+    runEnd = Math.max(runEnd, start + BLOCK_MIN);
+    const p = { t, start, lane, lanes: 1 };
+    placed.push(p);
+    run.push(p);
+  });
+  closeRun();
+  const top = (min: number) => ((min - first * 60) / 60) * HOUR_PX;
+  return (
+    <div className="relative hidden lg:block" style={{ height: (last - first) * HOUR_PX }}>
+      {Array.from({ length: last - first }, (_, i) => first + i).map((h) => (
+        <div key={h} className="absolute inset-x-0 border-t border-zinc-100" style={{ top: top(h * 60) }}>
+          <span className="block w-12 pt-1 text-xs text-zinc-400 tabular-nums">{String(h).padStart(2, "0")}:00</span>
+        </div>
+      ))}
+      <div className="absolute inset-y-0 start-14 end-0">
+        {placed.map(({ t, start, lane, lanes }) => (
+          <div
+            key={t.id}
+            className="absolute px-0.5"
+            style={{ top: top(start) + 2, height: (BLOCK_MIN / 60) * HOUR_PX - 4, insetInlineStart: `${(lane / lanes) * 100}%`, width: `${100 / lanes}%` }}
+          >
+            <TaskBlock t={t} state={state(t, now, nextId)} locale={locale} m={m} compact={lanes > 1} />
+          </div>
+        ))}
+      </div>
+      {nowMin >= first * 60 && nowMin <= last * 60 ? (
+        <div className="pointer-events-none absolute start-12 end-0 z-10 flex items-center" style={{ top: top(nowMin) - 4 }}>
+          <span className="size-2 rounded-full bg-red-600" />
+          <span className="h-0.5 flex-1 bg-red-600" />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+const TYPE_EDGE: Record<string, string> = {
+  viewing: "border-s-emerald-500",
+  meeting: "border-s-violet-500",
+  call: "border-s-blue-500",
+  whatsapp: "border-s-emerald-500",
+};
+
+function TaskTitle({ t, locale, m }: { t: TodayTask; locale: Locale; m: Messages }) {
   const href = t.leadId ? `/${locale}/leads/${t.leadId}` : t.dealId ? `/${locale}/deals/${t.dealId}` : t.contactId ? `/${locale}/contacts/${t.contactId}` : null;
   const title = t.subject ?? t.contactName ?? m.enums.activityType[t.type];
+  return href ? (
+    <Link href={href} className="hover:underline">
+      {title}
+    </Link>
+  ) : (
+    <>{title}</>
+  );
+}
+
+function TaskBlock({ t, state, locale, m, compact = false, wrap = false }: { t: TodayTask; state: TaskState; locale: Locale; m: Messages; compact?: boolean; wrap?: boolean }) {
+  const dark = state === "next";
   return (
-    <div className={`rounded-lg px-3 py-2 ${TONES[tone]}`}>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="text-sm font-medium">
-            <span className="tabular-nums">{label}</span> ·{" "}
-            {href ? (
-              <Link href={href} className="hover:underline">
-                {title}
-              </Link>
-            ) : (
-              title
-            )}
-          </div>
-          <div className={`text-xs ${tone === "viewing" ? "text-white/70" : "text-zinc-500"}`}>
-            {[t.contactName, m.enums.activityType[t.type], tone === "overdue" ? m.today.overdue : null].filter(Boolean).join(" · ")}
-          </div>
+    <div
+      className={cn(
+        "flex items-center gap-x-3 gap-y-2 rounded-lg border-s-[3px] px-3",
+        wrap ? "flex-wrap py-2.5" : "h-full overflow-hidden py-1.5",
+        TYPE_EDGE[t.type] ?? "border-s-zinc-400",
+        dark ? "bg-brand-700 text-white" : state === "late" ? "bg-red-50 text-zinc-900" : "bg-zinc-100 text-zinc-900",
+      )}
+    >
+      <div className={cn("min-w-0 flex-1", wrap && "basis-48")}>
+        <div className={cn("text-sm font-medium", !wrap && "truncate")}>
+          <span className="tabular-nums">{dubaiTime(new Date(t.dueAt!))}</span> · <TaskTitle t={t} locale={locale} m={m} />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <ContactButtons phone={t.primaryPhone} whatsapp={t.whatsappPhone} m={m} dark={tone === "viewing"} />
+        <div className={cn("truncate text-xs", dark ? "text-white/70" : "text-zinc-500")}>
+          {[dark ? m.today.upNext : null, m.enums.activityType[t.type], t.contactName, state === "late" ? m.today.overdue : null].filter(Boolean).join(" · ")}
+        </div>
+      </div>
+      {compact ? null : (
+        <div className="flex shrink-0 items-center gap-1.5">
+          <ContactButtons phone={t.primaryPhone} whatsapp={t.whatsappPhone} m={m} dark={dark} />
           <ActionForm action={completeActivityAction} inline submitVariant="secondary" submitLabel={m.today.done}>
             <input type="hidden" name="activityId" value={t.id} />
           </ActionForm>
         </div>
-      </div>
+      )}
     </div>
   );
 }
@@ -148,8 +234,10 @@ function dubaiTime(d: Date) {
   return hourFmt.format(d);
 }
 
-function dubaiHour(d: Date) {
-  return Number(hourFmt.format(d).slice(0, 2));
+/** Minutes since midnight, Dubai time. */
+function dubaiMinutes(d: Date) {
+  const [h, min] = hourFmt.format(d).split(":").map(Number);
+  return h! * 60 + min!;
 }
 
 function formatDay(d: Date, locale: Locale) {

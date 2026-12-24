@@ -72,6 +72,20 @@ export async function completeActivity(user: CurrentUser, activityId: string) {
     .execute();
 }
 
+/** An overdue task moved to today: due at the next full hour (Dubai), at the latest 21:00. */
+export async function moveActivityToToday(user: CurrentUser, activityId: string, now = new Date()) {
+  const dubai = new Date(now.getTime() + 4 * 3_600_000);
+  const hour = Math.min(dubai.getUTCHours() + 1, 21);
+  const day = dubai.toISOString().slice(0, 10);
+  await getDb()
+    .updateTable("activities")
+    .set({ dueAt: dubaiDateTime(`${day}T${String(hour).padStart(2, "0")}:00`) })
+    .where("id", "=", activityId)
+    .where("userId", "=", user.id)
+    .where("completedAt", "is", null)
+    .execute();
+}
+
 /** A date-time from a form. Without a zone (datetime-local fields) it is Dubai time (UTC+4, no daylight saving). */
 export function dubaiDateTime(value: string): Date {
   const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(value);

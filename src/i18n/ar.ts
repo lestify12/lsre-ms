@@ -1205,6 +1205,10 @@ export const ar: Messages = {
     waiting: "{n} بالانتظار",
     leadsCount: "{n} مستحقة",
     ago: "منذ {time}",
+    moveToday: "نقل إلى اليوم",
+    goneQuiet: "عملاء بلا تواصل",
+    upNext: "التالي",
+    nothingLeft: "لا شيء آخر مخطط اليوم.",
   },
   analytics: {
     title: "التحليلات",
