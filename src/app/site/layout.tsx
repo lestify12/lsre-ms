@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Geist, Inter, Jost, Noto_Sans_Arabic } from "next/font/google";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -10,7 +10,12 @@ import { MobileNav } from "./mobile-nav";
 import { NAV } from "./nav";
 import { Wordmark } from "./ui";
 
-const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+// Headings: stand-in for the brand's Arboria until its web font files are added.
+const jost = Jost({ variable: "--font-jost", subsets: ["latin"] });
+// The shared font lists name it; it is only downloaded if a page shows Arabic text.
+const arabic = Noto_Sans_Arabic({ variable: "--font-arabic", subsets: ["arabic"], preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Luxe Signature Real Estate · Dubai", template: "%s · Luxe Signature Real Estate" },
@@ -31,7 +36,7 @@ export const viewport: Viewport = { themeColor: "#ffffff" };
 /** The company website: its own pages and look, served at test.<domain> while it is a draft. */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={sans.variable}>
+    <html lang="en" className={`${geist.variable} ${inter.variable} ${jost.variable} ${arabic.variable} lsre-brand`}>
       <body className="min-h-screen bg-white font-sans text-zinc-900 antialiased">
         <div className="bg-amber-100 px-4 py-1 text-center text-[11px] text-amber-900">Draft site for testing</div>
         <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
@@ -56,10 +61,10 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </div>
         </header>
         <main>{children}</main>
-        <footer className="mt-24 bg-zinc-950 text-zinc-400">
+        <footer className="mt-24 bg-brand-700 text-zinc-400">
           <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 text-sm sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <Wordmark light />
+              <Wordmark stacked />
             </div>
             <ul className="space-y-2">
               {NAV.map((n) => (

@@ -45,10 +45,14 @@ export const listingPrice = (l: Pick<SiteListing, "price" | "purpose">) => `${pr
 
 export const beds = (n: number | null) => (n === null ? null : n === 0 ? "Studio" : `${n} bed`);
 
-export function Wordmark({ light = false }: { light?: boolean }) {
+/** The Luxe Signature Real Estate logo: wide (LS mark beside the name) for the header, stacked for the footer. */
+export function Wordmark({ light = false, stacked = false }: { light?: boolean; stacked?: boolean }) {
+  if (stacked)
+    // eslint-disable-next-line @next/next/no-img-element -- small static logo, no resizing needed
+    return <img src="/site/logo-stacked-light.png" alt="Luxe Signature Real Estate" width={900} height={590} className="h-24 w-auto" />;
   return (
     // eslint-disable-next-line @next/next/no-img-element -- small static logo, no resizing needed
-    <img src={light ? "/site/logo-light.webp" : "/site/logo.webp"} alt="Luxe Signature Real Estate" width={720} height={272} className="h-10 w-auto md:h-11" />
+    <img src={light ? "/site/logo-wide-light.png" : "/site/logo-wide-navy.png"} alt="Luxe Signature Real Estate" width={1000} height={169} className="h-7 w-auto md:h-8" />
   );
 }
 
