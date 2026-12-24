@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { intlLocale, type Locale } from "@/i18n/config";
 
 // ISO 3166-1 alpha-2
@@ -21,4 +22,17 @@ export function countryOptions(locale: Locale) {
   const options = CODES.map((code) => ({ value: code, label: names.of(code) ?? code }));
   options.sort((a, b) => (a.value === "AE" ? -1 : b.value === "AE" ? 1 : a.label.localeCompare(b.label, intlLocale(locale))));
   return options;
+}
+
+/** The country a phone number belongs to (ISO code), from its dialling code; local numbers count as UAE. */
+export function phoneCountry(phone: string | null | undefined): string | null {
+  if (!phone) return null;
+  const parsed = parsePhoneNumberFromString(phone, "AE");
+  if (!parsed) return null;
+  return parsed.country ?? parsed.getPossibleCountries()[0] ?? null;
+}
+
+/** The country's flag, e.g. 🇦🇪 for "AE". */
+export function countryFlag(code: string): string {
+  return String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
 }

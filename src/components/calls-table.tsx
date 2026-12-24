@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Messages } from "@/i18n/en";
 import type { Locale } from "@/i18n/config";
+import { countryFlag, countryName, phoneCountry } from "@/lib/countries";
 import { formatDateTime } from "@/lib/format";
 import { callAiServices } from "@/lib/services/call-ai";
 import type { CallRow } from "@/lib/services/calls";
@@ -65,9 +66,10 @@ export function CallsTable({
                 ) : (
                   <span className="text-zinc-500">{t.notFiled}</span>
                 )}
-                <div className="text-xs text-zinc-500" dir="ltr">
-                  {c.phone}
+                <div className="text-xs text-zinc-500">
+                  <span dir="ltr">{c.phone}</span>
                 </div>
+                <CallCountry phone={c.phone} locale={locale} />
               </Td>
             ) : null}
             {showAgent ? <Td className="whitespace-nowrap">{c.agentName}</Td> : null}
@@ -107,5 +109,18 @@ export function CallsTable({
         ))}
       </tbody>
     </Table>
+  );
+}
+
+function CallCountry({ phone, locale }: { phone: string; locale: Locale }) {
+  const code = phoneCountry(phone);
+  if (!code) return null;
+  return (
+    <div className="mt-0.5 text-xs text-zinc-600">
+      <span aria-hidden className="me-1">
+        {countryFlag(code)}
+      </span>
+      {countryName(code, locale)}
+    </div>
   );
 }
