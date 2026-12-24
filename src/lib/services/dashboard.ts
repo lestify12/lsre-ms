@@ -22,7 +22,11 @@ export async function dashboardData(user: CurrentUser) {
   const showListings = can(user, "manageListings");
   const yearStart = `${today.slice(0, 4)}-01-01`;
 
-  const [leadStats, poolCount, dealStats, stageCounts, commission, tasks, expiringIds, expiringListings, recentDeals] = await Promise.all([
+  // The last six months, this one included, for the commission chart.
+  const monthStart = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
+  const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() - 5 + i, 1)).toISOString().slice(0, 7));
+
+  const [leadStats, poolCount, dealStats, stageCounts, commission, tasks, expiringIds, expiringListings, recentDeals, received] = await Promise.all([
     showLeads
       ? db
           .selectFrom("leads")
@@ -53,7 +57,7 @@ export async function dashboardData(user: CurrentUser) {
       : null,
     showDeals
       ? visibleDeals(user)
-          .select(["deals.dealType", "deals.stage", (eb) => eb.fn.countAll<string>().as("n")])
+          .select(["deals.dealType", "deals.stage", (eb) => eb.fn.countAll<string>().as("n"), (eb) => eb.fn.sum<string | null>("deals.agreedPrice").as("value")])
           .where("deals.stage", "not in", TERMINAL_STAGES)
           .groupBy(["deals.dealType", "deals.stage"])
           .execute()
@@ -123,13 +127,26 @@ export async function dashboardData(user: CurrentUser) {
           .limit(8)
           .execute()
       : [],
+    showDeals
+      ? db
+          .selectFrom("commissions")
+          .select([sql<string>`to_char(received_on, 'YYYY-MM')`.as("month"), (eb) => eb.fn.sum<string | null>("commissions.receivedAmount").as("amount")])
+          .where("commissions.receivedOn", ">=", `${months[0]}-01`)
+          .where("commissions.dealId", "in", visibleDeals(user).select("deals.id"))
+          .groupBy(sql`to_char(received_on, 'YYYY-MM')`)
+          .execute()
+      : null,
   ]);
 
   return {
+    /** When the data was read, so the page can mark overdue tasks without reading the clock while rendering. */
+    asOf: Date.now(),
     leadStats,
     poolCount: poolCount ? Number(poolCount.n) : null,
     dealStats,
-    stageCounts: stageCounts as { dealType: "secondary" | "offplan"; stage: DealStage; n: string }[],
+    stageCounts: stageCounts as { dealType: "secondary" | "offplan"; stage: DealStage; n: string; value: string | null }[],
+    /** Commission received per month, oldest first ('YYYY-MM'); null when the user doesn't see deals. */
+    receivedByMonth: received ? months.map((month) => ({ month, amount: Number(received.find((r) => r.month === month)?.amount ?? 0) })) : null,
     commission,
     tasks,
     expiringIds,

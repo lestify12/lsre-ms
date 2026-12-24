@@ -511,6 +511,12 @@ export const en = {
     dealsByStage: "Open deals by stage",
     recentDeals: "Recently updated deals",
     nothingDue: "Nothing due. Good work.",
+    myWork: "My work",
+    business: "Business",
+    openToday: "Open Today",
+    expiring: "Expiring in 30 days",
+    receivedByMonth: "Commission received by month (AED)",
+    dealsCount: "Deals: {n}",
   },
   contacts: {
     title: "Contacts",

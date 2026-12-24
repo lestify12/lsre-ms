@@ -68,6 +68,13 @@ export function todayInDubai(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(now);
 }
 
+/** "14:30" in Dubai time. */
+export function formatTime(value: Date | string, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Dubai" }).format(
+    typeof value === "string" ? new Date(value) : value,
+  );
+}
+
 /** Adds days to a 'YYYY-MM-DD' date. */
 export function addDays(day: string, days: number): string {
   const d = new Date(`${day}T00:00:00Z`);

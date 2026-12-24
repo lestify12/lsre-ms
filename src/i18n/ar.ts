@@ -476,6 +476,12 @@ export const ar: Messages = {
     dealsByStage: "الصفقات المفتوحة حسب المرحلة",
     recentDeals: "صفقات حُدّثت مؤخراً",
     nothingDue: "لا شيء مستحق. عمل رائع.",
+    myWork: "عملي",
+    business: "الأعمال",
+    openToday: "فتح اليوم",
+    expiring: "تنتهي خلال 30 يوماً",
+    receivedByMonth: "العمولة المستلمة شهرياً (درهم)",
+    dealsCount: "الصفقات: {n}",
   },
   contacts: {
     title: "جهات الاتصال",

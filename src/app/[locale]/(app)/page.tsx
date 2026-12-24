@@ -1,67 +1,80 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { completeActivityAction } from "@/actions/records";
 import { ActionForm } from "@/components/form";
-import { Badge, Card, Empty, PageHeader, Stat, StatGroup } from "@/components/ui";
-import { fmt } from "@/i18n/config";
+import { Badge, Card, Empty, PageHeader, Stat } from "@/components/ui";
+import { fmt, type Locale } from "@/i18n/config";
+import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { STAGE_FLOW } from "@/lib/domain/deal-stages";
-import { formatAed, formatAedCompact, formatDateTime, formatDay } from "@/lib/format";
+import { formatAed, formatAedCompact, formatDateTime, formatDay, formatTime } from "@/lib/format";
 import { dashboardData } from "@/lib/services/dashboard";
 import { dealTone } from "@/lib/tones";
 
+/**
+ * Two halves: "My work" (the user's own leads, tasks due and documents about to expire) and "Business" (deal
+ * value, commission, commission received by month and the pipeline by stage). Roles without deals see only the
+ * first half, at full width.
+ */
 export default async function DashboardPage() {
   const user = await requireUser();
   const { locale, m } = await getI18n();
   const d = await dashboardData(user);
   const base = `/${locale}`;
-  const maxStage = Math.max(1, ...d.stageCounts.map((s) => Number(s.n)));
+  const business = !!d.dealStats;
+  const expiring = d.expiringIds.length + d.expiringListings.length;
 
   return (
     <>
       <PageHeader title={m.dashboard.title} subtitle={fmt(m.dashboard.greeting, { name: user.fullName })} />
-      <div className="space-y-6">
-        <div className="flex flex-wrap gap-3">
+      <div className={business ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]" : "mx-auto max-w-3xl"}>
+        <section className="space-y-4">
+          <SectionLabel>{m.dashboard.myWork}</SectionLabel>
           {d.leadStats ? (
-            <StatGroup title={m.dashboard.groupLeads} className="min-w-72 flex-[3]">
+            <div className="grid grid-cols-3 gap-3">
               <Stat label={m.dashboard.myOpenLeads} value={d.leadStats.open} href={`${base}/leads?view=mine`} />
               <Stat label={m.dashboard.leadsNeedingFollowUp} value={d.leadStats.idle} href={`${base}/leads?view=mine`} tone={Number(d.leadStats.idle) > 0 ? "amber" : undefined} />
               <Stat label={m.dashboard.poolLeads} value={d.poolCount ?? 0} href={`${base}/leads?view=pool`} />
-            </StatGroup>
+            </div>
           ) : null}
-          {d.dealStats ? (
-            <StatGroup title={m.dashboard.groupDeals} className="min-w-72 flex-[2]">
-              <Stat label={m.dashboard.openDeals} value={d.dealStats.open} href={`${base}/deals`} />
-              <Stat label={m.dashboard.pipelineValue} value={formatAedCompact(d.dealStats.value ?? 0, locale)} />
-            </StatGroup>
-          ) : null}
-          {d.commission ? (
-            <StatGroup title={m.dashboard.groupCommission} className="min-w-72 flex-[2]">
-              <Stat label={m.dashboard.expectedCommission} value={formatAedCompact(d.commission.expected ?? 0, locale)} />
-              <Stat label={m.dashboard.receivedCommission} value={formatAedCompact(d.commission.received ?? 0, locale)} />
-            </StatGroup>
-          ) : null}
-        </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card title={m.dashboard.tasksDue}>
+          <Card
+            title={m.dashboard.tasksDue}
+            actions={
+              can(user, "manageLeads") ? (
+                <Link href={`${base}/today`} className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-zinc-400">
+                  {m.dashboard.openToday}
+                </Link>
+              ) : null
+            }
+          >
             {d.tasks.length === 0 ? (
               <Empty>{m.dashboard.nothingDue}</Empty>
             ) : (
-              <ul className="divide-y divide-zinc-100 text-sm">
+              <ul className="-my-2 divide-y divide-zinc-100 text-sm">
                 {d.tasks.map((t) => {
                   const href = t.leadId ? `${base}/leads/${t.leadId}` : t.dealId ? `${base}/deals/${t.dealId}` : t.contactId ? `${base}/contacts/${t.contactId}` : null;
+                  const overdue = !!t.dueAt && t.dueAt < new Date(d.asOf);
                   return (
-                    <li key={t.id} className="flex items-center justify-between gap-2 py-2">
-                      <div className="min-w-0">
-                        {href ? <Link href={href} className="font-medium text-brand-700 hover:underline">{t.subject ?? m.enums.activityType[t.type]}</Link> : <span className="font-medium">{t.subject}</span>}
+                    <li key={t.id} className="flex items-center gap-3 py-2.5">
+                      <span className="w-12 shrink-0 text-xs text-zinc-500 tabular-nums">{t.dueAt ? formatTime(t.dueAt, locale) : ""}</span>
+                      <div className="min-w-0 flex-1">
+                        {href ? (
+                          <Link href={href} className="font-medium text-zinc-900 hover:underline">
+                            {t.subject ?? m.enums.activityType[t.type]}
+                          </Link>
+                        ) : (
+                          <span className="font-medium">{t.subject}</span>
+                        )}
                         <div className="text-xs text-zinc-500">
                           {m.enums.activityType[t.type]}
-                          {t.contactName ? ` · ${t.contactName}` : ""} ·{" "}
-                          <span className={t.dueAt && t.dueAt < new Date() ? "font-medium text-red-700" : ""}>{t.dueAt ? formatDateTime(t.dueAt, locale) : ""}</span>
+                          {t.contactName ? ` · ${t.contactName}` : ""}
+                          {t.dueAt && overdue ? ` · ${formatDateTime(t.dueAt, locale)}` : ""}
                         </div>
                       </div>
+                      {overdue ? <Badge tone="red">{m.today.overdue}</Badge> : null}
                       <ActionForm action={completeActivityAction} submitLabel={m.deals.markDone} submitVariant="ghost" inline>
                         <input type="hidden" name="activityId" value={t.id} />
                       </ActionForm>
@@ -72,91 +85,143 @@ export default async function DashboardPage() {
             )}
           </Card>
 
-          {d.dealStats ? (
-            <Card title={m.dashboard.dealsByStage}>
-              {d.stageCounts.length === 0 ? (
-                <Empty>{m.common.noResults}</Empty>
-              ) : (
-                <div className="space-y-4">
-                  {(["secondary", "offplan"] as const).map((type) => {
-                    const rows = STAGE_FLOW[type].map((stage) => ({ stage, n: Number(d.stageCounts.find((s) => s.dealType === type && s.stage === stage)?.n ?? 0) })).filter((r) => r.n > 0);
-                    if (rows.length === 0) return null;
-                    return (
-                      <div key={type}>
-                        <h3 className="mb-1 text-xs font-semibold uppercase text-zinc-500">{m.enums.dealType[type]}</h3>
-                        <ul className="space-y-1 text-sm">
-                          {rows.map((r) => (
-                            <li key={r.stage} className="flex items-center gap-2">
-                              <span className="w-44 shrink-0 truncate">{m.enums.dealStage[r.stage]}</span>
-                              <span className="h-2 rounded-full bg-brand-600" style={{ width: `${(r.n / maxStage) * 60}%` }} />
-                              <span className="text-zinc-600">{r.n}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {d.recentDeals.length > 0 ? (
-                <div className="mt-4 border-t border-zinc-100 pt-3">
-                  <h3 className="mb-2 text-xs font-semibold uppercase text-zinc-500">{m.dashboard.recentDeals}</h3>
-                  <ul className="space-y-1 text-sm">
-                    {d.recentDeals.map((deal) => (
-                      <li key={deal.id} className="flex items-center justify-between gap-2">
-                        <Link href={`${base}/deals/${deal.id}`} className="text-brand-700 hover:underline" dir="ltr">{deal.reference}</Link>
-                        <span className="flex items-center gap-2">
-                          <span className="text-zinc-600">{deal.agreedPrice ? formatAed(deal.agreedPrice, locale) : ""}</span>
-                          <Badge tone={dealTone(deal.stage)}>{m.enums.dealStage[deal.stage]}</Badge>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </Card>
-          ) : null}
-
-          <Card title={m.dashboard.expiringDocs}>
-            {d.expiringIds.length === 0 ? (
+          <Card title={m.dashboard.expiring} actions={expiring ? <Badge tone="amber">{expiring}</Badge> : null}>
+            {expiring === 0 ? (
               <Empty>{m.dashboard.nothingDue}</Empty>
             ) : (
-              <ul className="divide-y divide-zinc-100 text-sm">
+              <ul className="-my-2 divide-y divide-zinc-100 text-sm">
                 {d.expiringIds.map((doc) => (
-                  <li key={doc.id} className="flex justify-between gap-2 py-2">
-                    <Link href={`${base}/contacts/${doc.contactId}`} className="text-brand-700 hover:underline">{doc.fullName}</Link>
-                    <span className={doc.expiryDate && doc.expiryDate < d.today ? "font-medium text-red-700" : "text-amber-700"}>
-                      {m.enums.idDocType[doc.docType]} · {doc.expiryDate ? formatDay(doc.expiryDate, locale) : ""}
-                    </span>
+                  <li key={doc.id} className="flex items-center justify-between gap-2 py-2.5">
+                    <div className="min-w-0">
+                      <Link href={`${base}/contacts/${doc.contactId}`} className="font-medium text-zinc-900 hover:underline">
+                        {doc.fullName}
+                      </Link>
+                      <div className="text-xs text-zinc-500">{m.enums.idDocType[doc.docType]}</div>
+                    </div>
+                    <ExpiryBadge date={doc.expiryDate} today={d.today} locale={locale} />
                   </li>
                 ))}
+                {d.expiringListings.map((l) => {
+                  const permitFirst = !!l.permitExpiry && (!l.sellerAgreementExpiry || l.permitExpiry <= l.sellerAgreementExpiry);
+                  return (
+                    <li key={l.id} className="flex items-center justify-between gap-2 py-2.5">
+                      <div className="min-w-0">
+                        <Link href={`${base}/listings/${l.id}`} className="font-medium text-zinc-900 hover:underline">
+                          {[l.buildingName, l.unitNumber].filter(Boolean).join(" ") || <span dir="ltr">{l.reference}</span>}
+                        </Link>
+                        <div className="text-xs text-zinc-500">{permitFirst ? m.listings.permit : m.listings.formA}</div>
+                      </div>
+                      <ExpiryBadge date={permitFirst ? l.permitExpiry : l.sellerAgreementExpiry} today={d.today} locale={locale} />
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Card>
+        </section>
 
-          {can(user, "manageListings") ? (
-            <Card title={m.dashboard.expiringPermits}>
-              {d.expiringListings.length === 0 ? (
-                <Empty>{m.dashboard.nothingDue}</Empty>
-              ) : (
-                <ul className="divide-y divide-zinc-100 text-sm">
-                  {d.expiringListings.map((l) => (
-                    <li key={l.id} className="flex justify-between gap-2 py-2">
-                      <Link href={`${base}/listings/${l.id}`} className="text-brand-700 hover:underline">
-                        <span dir="ltr">{l.reference}</span> {[l.buildingName, l.unitNumber].filter(Boolean).join(" ")}
+        {business ? (
+          <section className="space-y-4">
+            <SectionLabel>{m.dashboard.business}</SectionLabel>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Stat label={m.dashboard.pipelineValue} value={formatAedCompact(d.dealStats!.value ?? 0, locale)} note={fmt(m.dashboard.dealsCount, { n: d.dealStats!.open })} href={`${base}/deals`} />
+              {d.commission ? (
+                <>
+                  <Stat label={m.dashboard.expectedCommission} value={formatAedCompact(d.commission.expected ?? 0, locale)} />
+                  <Stat label={m.dashboard.receivedCommission} value={formatAedCompact(d.commission.received ?? 0, locale)} />
+                </>
+              ) : null}
+            </div>
+
+            {d.receivedByMonth ? (
+              <Card title={m.dashboard.receivedByMonth}>
+                <MonthBars months={d.receivedByMonth} locale={locale} />
+              </Card>
+            ) : null}
+
+            <Card title={m.dashboard.dealsByStage} actions={<span className="text-xs text-zinc-500">{fmt(m.dashboard.dealsCount, { n: d.dealStats!.open })}</span>}>
+              <StageBars rows={d.stageCounts} m={m} locale={locale} />
+            </Card>
+
+            {d.recentDeals.length > 0 ? (
+              <Card title={m.dashboard.recentDeals}>
+                <ul className="-my-2 divide-y divide-zinc-100 text-sm">
+                  {d.recentDeals.map((deal) => (
+                    <li key={deal.id} className="flex items-center justify-between gap-2 py-2.5">
+                      <Link href={`${base}/deals/${deal.id}`} className="font-medium text-zinc-900 hover:underline" dir="ltr">
+                        {deal.reference}
                       </Link>
-                      <span className="text-xs text-amber-700">
-                        {l.permitExpiry ? `${m.listings.permit} ${formatDay(l.permitExpiry, locale)}` : ""}
-                        {l.sellerAgreementExpiry ? ` · ${m.listings.formA} ${formatDay(l.sellerAgreementExpiry, locale)}` : ""}
+                      <span className="flex items-center gap-2">
+                        <span className="text-zinc-600 tabular-nums">{deal.agreedPrice ? formatAedCompact(deal.agreedPrice, locale) : ""}</span>
+                        <Badge tone={dealTone(deal.stage)}>{m.enums.dealStage[deal.stage]}</Badge>
                       </span>
                     </li>
                   ))}
                 </ul>
-              )}
-            </Card>
-          ) : null}
-        </div>
+              </Card>
+            ) : null}
+          </section>
+        ) : null}
       </div>
     </>
+  );
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return <h2 className="text-xs font-medium tracking-[0.14em] text-zinc-500 uppercase">{children}</h2>;
+}
+
+function ExpiryBadge({ date, today, locale }: { date: string | null; today: string; locale: Locale }) {
+  if (!date) return null;
+  return <Badge tone={date < today ? "red" : "amber"}>{formatDay(date, locale)}</Badge>;
+}
+
+type Data = Awaited<ReturnType<typeof dashboardData>>;
+
+/** Commission received per month: one series, so one colour, with this month in navy and its value on each bar. */
+function MonthBars({ months, locale }: { months: NonNullable<Data["receivedByMonth"]>; locale: Locale }) {
+  const max = Math.max(1, ...months.map((x) => x.amount));
+  const label = new Intl.DateTimeFormat(locale === "ar" ? "ar-AE" : "en-GB", { month: "short", timeZone: "UTC" });
+  return (
+    <div className="flex h-44 items-end gap-3 pt-2">
+      {months.map((x, i) => (
+        <div key={x.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${x.month}: ${formatAed(x.amount, locale)}`}>
+          <span className="text-xs font-medium text-zinc-700 tabular-nums">{x.amount ? formatAedCompact(x.amount, locale).replace(/^AED\s?|\s?AED$/u, "") : "0"}</span>
+          <div
+            className={`w-full max-w-10 rounded-t ${i === months.length - 1 ? "bg-brand-700" : "bg-brand-300"}`}
+            style={{ height: `${Math.max((x.amount / max) * 100, x.amount ? 2 : 0)}%`, minHeight: x.amount ? 4 : 1 }}
+          />
+          <span className="text-xs text-zinc-500">{label.format(new Date(`${x.month}-01T00:00:00Z`))}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Open deals by stage, in the order deals move through them (secondary first, then off-plan), with count and value. */
+function StageBars({ rows, m, locale }: { rows: Data["stageCounts"]; m: Messages; locale: Locale }) {
+  const both = new Set(rows.map((r) => r.dealType)).size > 1;
+  const ordered = (["secondary", "offplan"] as const).flatMap((type) =>
+    STAGE_FLOW[type].flatMap((stage) => rows.filter((r) => r.dealType === type && r.stage === stage)),
+  );
+  if (ordered.length === 0) return <Empty>{m.common.noResults}</Empty>;
+  const max = Math.max(1, ...ordered.map((r) => Number(r.n)));
+  return (
+    <ul className="space-y-3 text-sm">
+      {ordered.map((r) => (
+        <li key={`${r.dealType}-${r.stage}`}>
+          <div className="mb-1 flex items-baseline justify-between gap-2">
+            <span className="min-w-0 truncate">
+              {m.enums.dealStage[r.stage]} <span className="text-zinc-500">· {r.n}</span>
+              {both ? <span className="text-xs text-zinc-400"> · {m.enums.dealType[r.dealType]}</span> : null}
+            </span>
+            <span className="shrink-0 font-medium tabular-nums">{formatAedCompact(r.value ?? 0, locale)}</span>
+          </div>
+          <div className="h-2 rounded-full bg-zinc-100">
+            <div className="h-2 rounded-full bg-brand-700" style={{ width: `${(Number(r.n) / max) * 100}%` }} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
