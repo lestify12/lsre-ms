@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { completeActivityAction } from "@/actions/records";
 import { ActionForm } from "@/components/form";
-import { Badge, Card, Empty, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
@@ -34,9 +34,21 @@ export default async function DashboardPage() {
           <SectionLabel>{m.dashboard.myWork}</SectionLabel>
           {d.leadStats ? (
             <div className="grid grid-cols-3 gap-3">
-              <Stat label={m.dashboard.myOpenLeads} value={d.leadStats.open} href={`${base}/leads?view=mine`} />
-              <Stat label={m.dashboard.leadsNeedingFollowUp} value={d.leadStats.idle} href={`${base}/leads?view=mine`} tone={Number(d.leadStats.idle) > 0 ? "amber" : undefined} />
-              <Stat label={m.dashboard.poolLeads} value={d.poolCount ?? 0} href={`${base}/leads?view=pool`} />
+              <WorkStat label={m.dashboard.myOpenLeads} value={d.leadStats.open} href={`${base}/leads?view=mine`} />
+              <WorkStat
+                label={m.dashboard.kpiFollowUp}
+                value={d.leadStats.idle}
+                href={`${base}/leads?view=mine`}
+                attention={Number(d.leadStats.idle) > 0}
+                note={
+                  Number(d.leadStats.idle) === 0
+                    ? m.dashboard.kpiFollowUpNone
+                    : Number(d.leadStats.idle) >= Number(d.leadStats.open)
+                      ? fmt(m.dashboard.kpiFollowUpAll, { n: d.leadStats.open })
+                      : fmt(m.dashboard.kpiFollowUpSome, { n: d.leadStats.idle, open: d.leadStats.open })
+                }
+              />
+              <WorkStat label={m.dashboard.kpiPool} value={d.poolCount ?? 0} href={`${base}/leads?view=pool`} note={m.dashboard.kpiPoolNote} />
             </div>
           ) : null}
 
@@ -124,11 +136,11 @@ export default async function DashboardPage() {
           <section className="space-y-4">
             <SectionLabel>{m.dashboard.business}</SectionLabel>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Stat label={m.dashboard.pipelineValue} value={formatAedCompact(d.dealStats!.value ?? 0, locale)} note={fmt(m.dashboard.dealsCount, { n: d.dealStats!.open })} href={`${base}/deals`} />
+              <NavyStat label={m.dashboard.pipelineValue} value={formatAedCompact(d.dealStats!.value ?? 0, locale)} note={fmt(m.dashboard.dealsCount, { n: d.dealStats!.open })} href={`${base}/deals`} />
               {d.commission ? (
                 <>
-                  <Stat label={m.dashboard.expectedCommission} value={formatAedCompact(d.commission.expected ?? 0, locale)} />
-                  <Stat label={m.dashboard.receivedCommission} value={formatAedCompact(d.commission.received ?? 0, locale)} />
+                  <NavyStat label={m.dashboard.expectedCommission} value={formatAedCompact(d.commission.expected ?? 0, locale)} note={m.dashboard.kpiExpectedNote} />
+                  <NavyStat label={m.dashboard.kpiReceived} value={formatAedCompact(d.commission.received ?? 0, locale)} note={m.dashboard.kpiReceivedNote} good />
                 </>
               ) : null}
             </div>
@@ -167,6 +179,49 @@ export default async function DashboardPage() {
   );
 }
 
+/** A "My work" number: white, turning soft amber with a dot when it needs the user's attention. */
+function WorkStat({ label, value, note, href, attention = false }: { label: string; value: ReactNode; note?: string; href?: string; attention?: boolean }) {
+  const body = (
+    <div
+      className={`flex h-full flex-col rounded-xl border p-4 transition-colors ${
+        attention ? "border-amber-200 bg-amber-50/60 hover:border-amber-300" : "border-zinc-200 bg-white hover:border-zinc-400"
+      }`}
+    >
+      <div className="flex items-center gap-1.5 truncate text-xs text-zinc-500">
+        {attention ? <span className="size-1.5 shrink-0 rounded-full bg-amber-500" /> : null}
+        {label}
+      </div>
+      <div className="font-display mt-2 text-[1.75rem] leading-tight font-medium text-zinc-900 tabular-nums">{value}</div>
+      <div className={`mt-0.5 min-h-4 truncate text-xs ${attention ? "text-amber-700" : "text-zinc-500"}`}>{note}</div>
+    </div>
+  );
+  return href ? (
+    <Link href={href} className="block">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
+}
+
+/** A "Business" number: brand navy, so money stands apart from the day-to-day counts. */
+function NavyStat({ label, value, note, href, good = false }: { label: string; value: ReactNode; note?: string; href?: string; good?: boolean }) {
+  const body = (
+    <div className="flex h-full flex-col rounded-xl bg-brand-700 p-4 text-[#f4eff1] transition-colors hover:bg-brand-600">
+      <div className="truncate text-xs text-brand-300">{label}</div>
+      <div className="font-display mt-2 text-[1.75rem] leading-tight font-medium tabular-nums">{value}</div>
+      <div className={`mt-0.5 min-h-4 truncate text-xs ${good ? "text-emerald-300" : "text-brand-300"}`}>{note}</div>
+    </div>
+  );
+  return href ? (
+    <Link href={href} className="block">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
+}
+
 function SectionLabel({ children }: { children: ReactNode }) {
   return <h2 className="text-xs font-medium tracking-[0.14em] text-zinc-500 uppercase">{children}</h2>;
 }
@@ -186,7 +241,7 @@ function MonthBars({ months, locale }: { months: NonNullable<Data["receivedByMon
     <div className="flex h-44 items-end gap-3 pt-2">
       {months.map((x, i) => (
         <div key={x.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={`${x.month}: ${formatAed(x.amount, locale)}`}>
-          <span className="text-xs font-medium text-zinc-700 tabular-nums">{x.amount ? formatAedCompact(x.amount, locale).replace(/^AED\s?|\s?AED$/u, "") : "0"}</span>
+          <span className="text-xs font-medium text-zinc-700 tabular-nums">{x.amount ? formatAedCompact(x.amount, locale).replace(/^AED\s?|\s?AED$|\s?د\.إ\.?$/u, "") : "0"}</span>
           <div
             className={`w-full max-w-10 rounded-t ${i === months.length - 1 ? "bg-brand-700" : "bg-brand-300"}`}
             style={{ height: `${Math.max((x.amount / max) * 100, x.amount ? 2 : 0)}%`, minHeight: x.amount ? 4 : 1 }}
