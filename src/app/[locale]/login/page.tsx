@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { configuredProviders, devLoginEnabled } from "@/auth";
@@ -45,6 +46,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
     return (
       <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in">
         <div className="mb-6 text-center">
+          <BrandMark />
           <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         </div>
         <div className="stagger-in space-y-3">
@@ -98,6 +100,7 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
   return (
     <div className="w-full max-w-sm rounded-lg border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in">
       <div className="mb-6 text-center">
+        <BrandMark />
         <h1 className="text-lg font-medium text-zinc-900">{m.auth.signInTitle}</h1>
         <p className="text-sm text-zinc-600">{m.auth.signInSubtitle}</p>
       </div>
@@ -156,5 +159,14 @@ async function LoginPanel({ searchParams }: { searchParams: Promise<Record<strin
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** The LS app icon above the sign-in card's title. */
+function BrandMark() {
+  return (
+    <span className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-brand-700">
+      <Image src="/brand/ls-light.png" alt="" width={482} height={498} className="h-7 w-auto" priority />
+    </span>
   );
 }

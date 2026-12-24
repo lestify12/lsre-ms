@@ -17,15 +17,15 @@
  */
 html[data-mail-theme="dark"] {
   color-scheme: dark;
-  --color-white: oklch(17.5% 0.005 285.8);
+  --color-white: oklch(17.5% 0.025 255);
   --color-black: #fff;
-  --color-zinc-50: oklch(20% 0.005 285.8);
-  --color-zinc-100: oklch(25% 0.006 286);
-  --color-zinc-200: oklch(30% 0.006 286);
-  --color-zinc-300: oklch(40% 0.013 285.8);
-  --color-zinc-400: oklch(55% 0.016 285.9);
-  --color-zinc-500: oklch(65% 0.016 285.9);
-  --color-zinc-600: oklch(75% 0.015 286);
+  --color-zinc-50: oklch(20.5% 0.025 255);
+  --color-zinc-100: oklch(25% 0.025 255);
+  --color-zinc-200: oklch(30% 0.024 255);
+  --color-zinc-300: oklch(40% 0.022 255);
+  --color-zinc-400: oklch(56% 0.018 255);
+  --color-zinc-500: oklch(66% 0.015 255);
+  --color-zinc-600: oklch(76% 0.012 255);
   --color-zinc-700: oklch(85% 0.006 286.3);
   --color-zinc-800: oklch(90% 0.004 286.3);
   --color-zinc-900: oklch(95% 0.002 286.4);

@@ -13,7 +13,7 @@ export async function GET() {
     start_url: root === "/" ? "/INBOX" : "/webmail/INBOX",
     scope: root,
     display: "standalone",
-    background_color: "#ffffff",
+    background_color: "#0b1522",
     theme_color: "#ffffff",
     icons: [
       { src: "/icons/mail-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

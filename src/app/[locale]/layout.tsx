@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Arabic } from "next/font/google";
+import { Geist, Geist_Mono, Inter, Jost, Noto_Sans_Arabic } from "next/font/google";
 import { notFound } from "next/navigation";
 import { locale as rootLocale } from "next/root-params";
 import { dirFor, isLocale, locales } from "@/i18n/config";
@@ -9,6 +9,8 @@ import "../globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const jost = Jost({ variable: "--font-jost", subsets: ["latin"] });
 const arabic = Noto_Sans_Arabic({ variable: "--font-arabic", subsets: ["arabic"] });
 
 export function generateStaticParams() {
@@ -22,11 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: m.app.fullName, template: `%s · ${m.app.name}` },
     robots: { index: false },
     appleWebApp: { capable: true, title: m.app.name, statusBarStyle: "default" },
-    icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+    icons: { icon: [{ url: "/icons/favicon-32.png", sizes: "32x32" }, { url: "/icons/icon-192.png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
   };
 }
 
-export const viewport: Viewport = { themeColor: "#0f766e", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0b1522", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: LayoutProps<"/[locale]">) {
   const locale = await rootLocale();
@@ -35,9 +37,9 @@ export default async function RootLayout({ children }: LayoutProps<"/[locale]">)
     <html
       lang={locale}
       dir={dirFor(locale)}
-      className={`${geistSans.variable} ${geistMono.variable} ${arabic.variable} h-full`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${jost.variable} ${arabic.variable} lsre-brand h-full`}
     >
-      <body className="min-h-full">
+      <body className="min-h-full bg-zinc-50 text-zinc-900 antialiased">
         <I18nProvider locale={locale} messages={getMessages(locale)}>
           {children}
         </I18nProvider>

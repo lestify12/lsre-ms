@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -43,11 +44,12 @@ function useLocaleSwitch() {
   return { otherLocale, switchHref: pathname.replace(/^\/(en|ar)(?=\/|$)/, `/${otherLocale}`) };
 }
 
-function Logo({ href, name }: { href: string; name: string }) {
+/** The LS monogram and app name; `dark` for the navy sidebar. */
+function Logo({ href, name, dark = false }: { href: string; name: string; dark?: boolean }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5">
-      <span className="grid size-7 place-items-center rounded-lg bg-zinc-900 text-sm font-bold text-white">{name.slice(0, 1)}</span>
-      <span className="text-[0.9375rem] font-semibold tracking-tight text-zinc-900">{name}</span>
+    <Link href={href} className="flex items-center gap-2.5" dir="ltr">
+      <Image src={dark ? "/brand/ls-light.png" : "/brand/ls-navy.png"} alt="" width={482} height={498} className="h-7 w-auto" priority />
+      <span className={cn("font-display text-base font-semibold tracking-[0.12em]", dark ? "text-white" : "text-brand-700")}>{name}</span>
     </Link>
   );
 }
@@ -83,7 +85,7 @@ export function SidebarNav({
         return (
           <div key={item.href}>
             {header ? (
-              <div className={cn("mb-1 px-2.5 text-[0.6875rem] font-medium tracking-wider text-zinc-400 uppercase", index > 0 && "mt-5")}>{header}</div>
+              <div className={cn("mb-1 px-2.5 font-display text-[0.6875rem] font-medium tracking-[0.14em] text-white/40 uppercase", index > 0 && "mt-5")}>{header}</div>
             ) : null}
             <Link
               href={item.href}
@@ -91,10 +93,10 @@ export function SidebarNav({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm",
-                active ? "bg-zinc-100 font-medium text-zinc-900" : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900",
+                active ? "bg-white/10 font-medium text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
               )}
             >
-              <Icon name={item.icon} className={cn("size-[1.125rem] shrink-0", active ? "text-zinc-900" : "text-zinc-400")} />
+              <Icon name={item.icon} className={cn("size-[1.125rem] shrink-0", active ? "text-white" : "text-white/45")} />
               <span className="truncate">{item.label}</span>
               {item.count ? <Count n={item.count} /> : null}
             </Link>
@@ -105,20 +107,20 @@ export function SidebarNav({
   );
 
   const footer = (
-    <div className="border-t border-zinc-200 p-3">
+    <div className="border-t border-white/10 p-3">
       <div className="flex items-center gap-2.5 px-1">
         <Avatar name={userName} className="size-8 rounded-full text-xs" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium text-zinc-900">{userName}</div>
-          <div className="truncate text-xs text-zinc-500">{roleLabel}</div>
+          <div className="truncate text-sm font-medium text-white">{userName}</div>
+          <div className="truncate text-xs text-white/50">{roleLabel}</div>
         </div>
         <form action={signOutAction}>
           <input type="hidden" name="locale" value={locale} />
-          <SignOutButton label={m.nav.signOut} pendingLabel={m.nav.signingOut} />
+          <SignOutButton label={m.nav.signOut} pendingLabel={m.nav.signingOut} dark />
         </form>
       </div>
-      <Link href={switchHref} lang={otherLocale} className="mt-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-zinc-600 hover:bg-zinc-50 lg:hidden">
-        <Icon name="globe" className="size-4 text-zinc-400" />
+      <Link href={switchHref} lang={otherLocale} className="mt-2 flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-white/70 hover:bg-white/5 lg:hidden">
+        <Icon name="globe" className="size-4 text-white/45" />
         {m.nav.language}
       </Link>
     </div>
@@ -142,12 +144,12 @@ export function SidebarNav({
       {open ? <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={() => setOpen(false)} /> : null}
       <aside
         className={cn(
-          "fixed inset-y-0 start-0 z-40 flex w-64 shrink-0 flex-col border-e border-zinc-200 bg-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:w-60",
+          "fixed inset-y-0 start-0 z-40 flex w-64 shrink-0 flex-col bg-brand-700 transition-transform lg:sticky lg:top-0 lg:h-screen lg:w-60",
           !open && "max-lg:ltr:-translate-x-full max-lg:rtl:translate-x-full",
         )}
       >
-        <div className="flex h-14 items-center border-b border-zinc-200 px-5">
-          <Logo href={`/${locale}`} name={m.app.name} />
+        <div className="flex h-14 items-center border-b border-white/10 px-5">
+          <Logo href={`/${locale}`} name={m.app.name} dark />
         </div>
         {nav}
         {footer}

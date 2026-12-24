@@ -16,7 +16,7 @@ import { unreadConversations } from "@/lib/services/marketing/inbox";
 export default function AppLayout({ children, drawer }: { children: React.ReactNode; drawer: React.ReactNode }) {
   return (
     <div className="lg:flex">
-      <Suspense fallback={<aside className="hidden h-screen w-60 shrink-0 border-e border-zinc-200 bg-white lg:block" />}>
+      <Suspense fallback={<aside className="hidden h-screen w-60 shrink-0 bg-brand-700 lg:block" />}>
         <Sidebar />
       </Suspense>
       <div className="min-w-0 flex-1">

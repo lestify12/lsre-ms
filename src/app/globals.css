@@ -1,22 +1,24 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-geist-sans), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Brand headings: Arboria (licensed files in public/fonts when added), then Jost, a close free match. */
+  --font-display: "Arboria", var(--font-jost), var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
 }
 
 /*
- * "brand" is the app's accent. It is a near-black neutral so the app reads formal and quiet: actions,
- * links and the selected item are dark ink, and colour is kept for status (badges, alerts, charts).
+ * "brand" is Luxe Signature navy (#0b1522, the brand guide's main colour): actions, links, the selected item and
+ * the sidebar. Colour beyond it is kept for status (badges, alerts, charts).
  */
 @theme {
-  --color-brand-50: #f4f4f5;
-  --color-brand-100: #e4e4e7;
-  --color-brand-300: #a1a1aa;
-  --color-brand-400: #71717a;
-  --color-brand-600: #3f3f46;
-  --color-brand-700: #18181b;
-  --color-brand-800: #09090b;
+  --color-brand-50: #eef1f5;
+  --color-brand-100: #dce2ea;
+  --color-brand-300: #9ba7b8;
+  --color-brand-400: #67758b;
+  --color-brand-600: #22324a;
+  --color-brand-700: #0b1522;
+  --color-brand-800: #070e17;
   --color-brand-900: #000000;
 
   /* The sign-in card: rises a little and scales up into place, with a soft settle (CRM and mail). */
@@ -65,7 +67,30 @@
 }
 
 html[lang="ar"] {
-  --font-sans: var(--font-arabic), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-arabic), "Arboria", var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * The CRM and mail in the brand palette. The apps are built from the zinc scale, so re-tinting it re-colours every
+ * page at once: dark steps are brand navy (#0b1522 is the ink), light steps lean to the brand off-white (#f4eff1).
+ */
+html.lsre-brand {
+  --color-zinc-50: #f8f5f6;
+  --color-zinc-100: #f1ecee;
+  --color-zinc-200: #e3dee2;
+  --color-zinc-300: #cbc8cf;
+  --color-zinc-400: #9a9ea9;
+  --color-zinc-500: #6a7180;
+  --color-zinc-600: #4b5363;
+  --color-zinc-700: #333c4c;
+  --color-zinc-800: #1c2534;
+  --color-zinc-900: #0b1522;
+  --color-zinc-950: #070e17;
+}
+html.lsre-brand :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 /*
