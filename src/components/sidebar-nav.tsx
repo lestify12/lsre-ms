@@ -84,7 +84,7 @@ export function SidebarNav({
   const isActive = (href: string) => href === current;
 
   const nav = (
-    <nav className="flex-1 overflow-y-auto px-3 py-3">
+    <nav className="nav-scroll flex-1 overflow-y-auto px-3 py-3">
       {items.map((item, index) => {
         const header = item.section !== items[index - 1]?.section ? item.section : undefined;
         const active = isActive(item.href);
