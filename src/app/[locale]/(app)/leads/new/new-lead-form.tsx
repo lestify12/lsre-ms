@@ -13,7 +13,7 @@ import { DuplicateConfirm } from "../../contacts/duplicate-confirm";
 import { RequirementFields } from "../requirement-fields";
 
 /** The new-lead form: on its own page, or in a drawer over the leads list. */
-export async function NewLeadForm({ contactId }: { contactId?: string }) {
+export async function NewLeadForm({ contactId, phone }: { contactId?: string; phone?: string }) {
   const { locale, m } = await getI18n();
   const user = await requirePermission("manageLeads");
   if (!user) return <NoAccess message={m.common.noAccess} />;
@@ -36,7 +36,7 @@ export async function NewLeadForm({ contactId }: { contactId?: string }) {
               <p className="text-sm font-medium text-zinc-700">{m.leads.orNewContact}</p>
               <FieldGrid cols={3}>
                 <TextField name="newFullName" label={m.contacts.fullName} />
-                <TextField name="newPhone" label={m.common.phone} type="tel" dir="ltr" placeholder="+971 5x xxx xxxx" />
+                <TextField name="newPhone" label={m.common.phone} type="tel" dir="ltr" placeholder="+971 5x xxx xxxx" defaultValue={phone} />
                 <TextField name="newEmail" label={m.common.email} type="email" dir="ltr" />
               </FieldGrid>
               <DuplicateConfirm />

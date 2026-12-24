@@ -1,4 +1,4 @@
-import type { Json } from "../db-types";
+import type { Json, LeadStatus } from "../db-types";
 import { conversationFromTranscript, detailsFromTranscript, summarizeCall, translateText, translateTurns, type CallDetails, type CallTurn } from "./call-ai";
 import { applySuggestion, suggestionKey, suggestionsFor, type CallSuggestion, type LeadWants } from "./call-suggestions";
 import "server-only";
@@ -436,6 +436,7 @@ export type CallRow = {
   conversation: CallTurn[] | null;
   leadId: string | null;
   leadName: string | null;
+  leadStatus: LeadStatus | null;
   agentId: string;
   agentName: string;
   canHear: boolean;
@@ -487,7 +488,12 @@ async function communitiesFor(details: (CallDetails | null)[]) {
 }
 
 /** Recent calls: on one lead, or everyone's this user may see (their own, their team's, or all). */
-export async function listCalls(user: CurrentUser, options: { leadId?: string; limit?: number } = {}): Promise<CallRow[]> {
+export async function listCalls(
+  user: CurrentUser,
+  options: { leadId?: string; limit?: number; q?: string; noLead?: boolean; mine?: boolean } = {},
+): Promise<CallRow[]> {
+  const q = options.q?.trim();
+  const digits = q?.replace(/\D/g, "") ?? "";
   const rows = await getDb()
     .selectFrom("callRecordings")
     .innerJoin("users", "users.id", "callRecordings.userId")
@@ -508,12 +514,23 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
       "callRecordings.leadId",
       ...LEAD_WANTS,
       "contacts.fullName as leadName",
+      "leads.status as leadStatus",
       "users.id as agentId",
       "users.fullName as agentName",
       "users.teamId as agentTeamId",
     ])
     .where("callRecordings.status", "!=", "uploading")
     .$if(Boolean(options.leadId), (qb) => qb.where("callRecordings.leadId", "=", options.leadId!))
+    .$if(Boolean(options.noLead), (qb) => qb.where("callRecordings.leadId", "is", null))
+    .$if(Boolean(options.mine), (qb) => qb.where("users.id", "=", user.id))
+    .$if(Boolean(q), (qb) =>
+      qb.where((eb) => {
+        const like = `%${q!.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+        const ors = [eb("contacts.fullName", "ilike", like), eb("callRecordings.summary", "ilike", like), eb("callRecordings.transcript", "ilike", like)];
+        if (digits.length >= 4) ors.push(eb("callRecordings.phone", "like", `%${digits}%`));
+        return eb.or(ors);
+      }),
+    )
     .$if(!options.leadId && user.role !== "admin" && user.role !== "management", (qb) =>
       user.role === "sales_manager" && user.teamId
         ? qb.where((eb) => eb.or([eb("users.teamId", "=", user.teamId), eb("users.id", "=", user.id)]))
