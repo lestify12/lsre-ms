@@ -20,16 +20,19 @@ function Count({ n }: { n: number }) {
   );
 }
 
-function BellLink({ href, unread, label }: { href: string; unread: number; label: string }) {
+function BellLink({ href, unread, label, dark = false }: { href: string; unread: number; label: string; dark?: boolean }) {
   return (
     <Link
       href={href}
-      className="relative grid size-11 place-items-center rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 lg:size-9"
+      className={cn(
+        "relative grid size-11 place-items-center rounded-lg border lg:size-9",
+        dark ? "border-white/15 bg-white/5 text-white/85 hover:bg-white/10 hover:text-white" : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50",
+      )}
       aria-label={unread > 0 ? `${label} (${unread})` : label}
     >
       <Icon name="bell" className="size-[1.125rem]" />
       {unread > 0 ? (
-        <span className="absolute -top-1.5 -end-1.5 min-w-4.5 rounded-full bg-orange-500 px-1 text-center text-[0.625rem] leading-4.5 font-semibold text-white tabular-nums ring-2 ring-white">
+        <span className={cn("absolute -top-1.5 -end-1.5 min-w-4.5 rounded-full bg-orange-500 px-1 text-center text-[0.625rem] leading-4.5 font-semibold text-white tabular-nums ring-2", dark ? "ring-brand-700" : "ring-white")}>
           {unread > 99 ? "99+" : unread}
         </span>
       ) : null}
@@ -164,21 +167,21 @@ export function SidebarNav({
   );
 }
 
-/** Desktop bar above the page: client search, language and notifications. */
+/** Desktop bar above the page, in navy to run on from the sidebar: client search, language and notifications. */
 export function TopBar({ unread, canSearch }: { unread: number; canSearch: boolean }) {
   const { m, locale } = useI18n();
   const { otherLocale, switchHref } = useLocaleSwitch();
   return (
-    <div className="sticky top-0 z-20 hidden h-14 items-center gap-3 border-b border-zinc-200 bg-white/95 px-6 backdrop-blur lg:flex">
+    <div className="sticky top-0 z-20 hidden h-14 items-center gap-3 border-b border-white/10 bg-brand-700 px-6 lg:flex">
       {canSearch ? (
       <form action={`/${locale}/contacts`} role="search" className="relative w-full max-w-md">
-        <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" />
+        <Icon name="search" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-white/50" />
         <input
           type="search"
           name="q"
           placeholder={m.nav.searchClients}
           aria-label={m.nav.searchClients}
-          className="h-9 w-full rounded-lg border border-transparent bg-transparent ps-9 pe-3 text-sm placeholder:text-zinc-400 hover:border-zinc-200 focus:border-zinc-300 focus:bg-white focus:outline-none"
+          className="h-9 w-full rounded-lg border border-white/10 bg-white/[0.07] ps-9 pe-3 text-sm text-white placeholder:text-white/50 hover:border-white/20 hover:bg-white/10 focus:border-white/30 focus:bg-white/[0.12] focus:outline-none [&::-webkit-search-cancel-button]:[filter:grayscale(1)_invert(1)]"
         />
       </form>
       ) : null}
@@ -186,12 +189,12 @@ export function TopBar({ unread, canSearch }: { unread: number; canSearch: boole
       <Link
         href={switchHref}
         lang={otherLocale}
-        className="flex h-9 items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-700 hover:bg-zinc-50"
+        className="flex h-9 items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 text-sm text-white/85 hover:bg-white/10 hover:text-white"
       >
-        <Icon name="globe" className="size-4 text-zinc-400" />
+        <Icon name="globe" className="size-4 text-white/50" />
         {m.nav.language}
       </Link>
-      <BellLink href={`/${locale}/notifications`} unread={unread} label={m.nav.notifications} />
+      <BellLink href={`/${locale}/notifications`} unread={unread} label={m.nav.notifications} dark />
     </div>
   );
 }
