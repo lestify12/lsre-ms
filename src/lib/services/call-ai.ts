@@ -145,11 +145,13 @@ function summarize(p: Provider, transcript: string) {
   return chat(p, SUMMARY_PROMPT, `Transcript:\n${transcript.slice(0, 40_000)}`);
 }
 
-/** One turn of the call as a chat: who spoke, and what they said. */
-export type CallTurn = { who: "agent" | "client"; text: string };
+/** One turn of the call as a chat: who spoke, what they said, and an English translation when they spoke another language. */
+export type CallTurn = { who: "agent" | "client"; text: string; en?: string };
 
 const turnsSchema = z.object({
-  turns: z.array(z.object({ who: z.enum(["agent", "client"]), text: z.string().trim().min(1).max(4000) })).max(400),
+  turns: z
+    .array(z.object({ who: z.enum(["agent", "client"]), text: z.string().trim().min(1).max(4000), en: z.string().trim().max(4000).optional() }))
+    .max(400),
 });
 
 function conversationPrompt(direction: string) {
@@ -159,8 +161,9 @@ The transcript has no speaker names. Split it into the turns of the conversation
 or "client" (the person looking to buy, rent or sell).
 ${direction === "inbound" ? "The client called the agent, so the agent usually speaks first." : "The agent called the client, so the client usually answers first (for example \"Hello?\")."}
 Keep the words as they were spoken and in the language spoken; do not translate or summarise. You may fix punctuation.
+If a turn is not in English, also give its English translation in "en"; leave "en" out for turns already in English.
 Replace bank account, card and ID numbers with [removed].
-Answer with JSON only, in this form: {"turns":[{"who":"agent","text":"..."},{"who":"client","text":"..."}]}`;
+Answer with JSON only, in this form: {"turns":[{"who":"agent","text":"..."},{"who":"client","text":"...","en":"..."}]}`;
 }
 
 /** The transcript as a chat, Agent and Client; null if the service can't manage it (the plain transcript still shows). */
@@ -174,6 +177,31 @@ async function toConversation(p: Provider, transcript: string, direction: string
     console.error(JSON.stringify({ level: "warn", message: "call conversation failed", error: e instanceof Error ? e.message : String(e) }));
     return null;
   }
+}
+
+const TRANSLATE_PROMPT = `You translate the turns of a phone call (Dubai real estate) into English.
+You get JSON {"turns":[{"text":"..."}]}. Answer with JSON only: {"turns":[{"en":"..."}]}, one entry per turn, in the same order.
+Translate naturally and keep the meaning; copy turns already in English as they are. Keep [removed] as it is.`;
+
+const translationSchema = z.object({ turns: z.array(z.object({ en: z.string().trim().max(4000) })) });
+
+/** English for each turn of a chat written before translations existed; null if no service manages it. */
+export async function translateTurns(turns: CallTurn[]): Promise<CallTurn[] | null> {
+  const ask = JSON.stringify({ turns: turns.map((t) => ({ text: t.text })) });
+  for (const p of providers()) {
+    try {
+      const text = await chat(p, TRANSLATE_PROMPT, ask, true);
+      const parsed = translationSchema.safeParse(JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")));
+      if (!parsed.success || parsed.data.turns.length !== turns.length) continue;
+      return turns.map((t, i) => {
+        const en = parsed.data.turns[i].en;
+        return en && en !== t.text ? { ...t, en } : { who: t.who, text: t.text };
+      });
+    } catch (e) {
+      console.error(JSON.stringify({ level: "warn", message: "call translation failed", error: e instanceof Error ? e.message : String(e) }));
+    }
+  }
+  return null;
 }
 
 /** For a call summarised before conversations existed: the chat from its saved transcript. */

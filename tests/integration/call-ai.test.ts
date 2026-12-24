@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db";
 import { summarizeCall, summarizePendingCalls } from "@/lib/services/call-ai";
-import { summarizeCallNow } from "@/lib/services/calls";
+import { summarizeCallNow, translateCall } from "@/lib/services/calls";
 import { putObject } from "@/lib/storage";
 import { errorCode, userByEmail } from "./helpers";
 
@@ -191,5 +191,24 @@ describe("call summaries", () => {
     expect(await summarizeCall(rec.id)).toBe("done");
     const row = await db.selectFrom("callRecordings").select(["summary", "transcript", "conversation"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
     expect(row).toEqual({ summary: "- Summary.", transcript: TRANSCRIPT, conversation: null });
+  });
+  it("Translate to English: adds English under the turns in another language", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-groq");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    const rec = await storedCall();
+    const turns = [
+      { who: "agent", text: "Hello, this is Alex." },
+      { who: "client", text: "مرحبا، أبحث عن شقة في دبي مارينا" },
+    ];
+    await db.updateTable("callRecordings").set({ summary: "- Summary.", conversation: JSON.stringify(turns) as never }).where("id", "=", rec.id).execute();
+    vi.stubGlobal("fetch", async () =>
+      reply({ choices: [{ message: { content: JSON.stringify({ turns: [{ en: "Hello, this is Alex." }, { en: "Hello, I'm looking for an apartment in Dubai Marina" }] }) } }] }),
+    );
+    const ivan = await userByEmail("agent.ivan@lsre.example");
+    expect(await errorCode(translateCall(ivan, rec.id))).toBe("forbidden");
+    const alex = await userByEmail("agent.alex@lsre.example");
+    expect(await translateCall(alex, rec.id)).toBe("done");
+    const row = await db.selectFrom("callRecordings").select("conversation").where("id", "=", rec.id).executeTakeFirstOrThrow();
+    expect(row.conversation).toEqual([turns[0], { ...turns[1], en: "Hello, I'm looking for an apartment in Dubai Marina" }]);
   });
 });

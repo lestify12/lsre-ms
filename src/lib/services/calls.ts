@@ -1,5 +1,5 @@
 import type { Json } from "../db-types";
-import { conversationFromTranscript, summarizeCall, type CallTurn } from "./call-ai";
+import { conversationFromTranscript, summarizeCall, translateTurns, type CallTurn } from "./call-ai";
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { sql } from "kysely";
@@ -508,6 +508,27 @@ export async function summarizeCallNow(user: CurrentUser, recordingId: string): 
   if (!row.summary) return summarizeCall(row.id, { now: true });
   if (row.conversation || !row.transcript) return "skipped";
   const turns = await conversationFromTranscript(row.transcript, row.direction);
+  if (!turns) return "failed";
+  await db
+    .updateTable("callRecordings")
+    .set({ conversation: JSON.stringify(turns) as unknown as Json })
+    .where("id", "=", row.id)
+    .execute();
+  return "done";
+}
+
+/** "Translate to English" on a call's chat, for someone allowed to hear it: adds English under each turn. */
+export async function translateCall(user: CurrentUser, recordingId: string): Promise<"done" | "failed"> {
+  const db = getDb();
+  const row = await db
+    .selectFrom("callRecordings")
+    .innerJoin("users", "users.id", "callRecordings.userId")
+    .select(["callRecordings.id", "callRecordings.status", "callRecordings.conversation", "users.id as agentId", "users.teamId"])
+    .where("callRecordings.id", "=", recordingId)
+    .executeTakeFirst();
+  if (!row || row.status !== "stored" || !row.conversation) throw new DomainError("not_found");
+  if (!canHear(user, row.agentId, row.teamId)) throw new DomainError("forbidden");
+  const turns = await translateTurns(row.conversation as unknown as CallTurn[]);
   if (!turns) return "failed";
   await db
     .updateTable("callRecordings")
