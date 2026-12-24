@@ -6,6 +6,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.Handler
@@ -44,6 +45,8 @@ class CallRecorderService : AccessibilityService() {
     private var currentSource = 0
     private var peak = 0
     private var restarts = 0
+    /** The call volume before we raised it, to put back after the call; null when we didn't change it. */
+    private var savedCallVolume: Int? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -76,6 +79,7 @@ class CallRecorderService : AccessibilityService() {
                 if (!prefs.paired || !prefs.recordCalls) return
                 inCall = true
                 restarts = 0
+                raiseCallVolume()
                 showOverlay()
                 RecordingNotice.start(this)
                 sourceQueue = sources(prefs.audioSource).toMutableList()
@@ -88,8 +92,34 @@ class CallRecorderService : AccessibilityService() {
                 stop()
                 hideOverlay()
                 RecordingNotice.stop(this)
+                restoreCallVolume()
             }
         }
+    }
+
+    /**
+     * The other person is recorded through the microphone from the earpiece, so a louder earpiece means a clearer
+     * recording. Full call volume for the call; the agent's own level comes back when it ends.
+     */
+    private fun raiseCallVolume() {
+        runCatching {
+            val am = getSystemService(AudioManager::class.java)
+            val stream = AudioManager.STREAM_VOICE_CALL
+            val max = am.getStreamMaxVolume(stream)
+            val now = am.getStreamVolume(stream)
+            if (now < max) {
+                savedCallVolume = now
+                am.setStreamVolume(stream, max, 0)
+                // Some phones apply the in-call level only once the call audio is up: set it again a moment later.
+                main.postDelayed({ runCatching { if (inCall) am.setStreamVolume(stream, max, 0) } }, 1_000)
+            }
+        }
+    }
+
+    private fun restoreCallVolume() {
+        val v = savedCallVolume ?: return
+        savedCallVolume = null
+        runCatching { getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_VOICE_CALL, v, 0) }
     }
 
     /** A small label on top during the call: Android only lets an accessibility service record while it shows one. */
@@ -218,6 +248,7 @@ class CallRecorderService : AccessibilityService() {
         main.removeCallbacksAndMessages(null)
         stop()
         hideOverlay()
+        restoreCallVolume()
         val tm = getSystemService(TelephonyManager::class.java)
         runCatching {
             val cb = telephonyCallback
