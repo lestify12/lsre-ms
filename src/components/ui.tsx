@@ -233,7 +233,7 @@ export function StatGroup({ title, hint, children, className }: { title: ReactNo
 }
 
 /** Round initials badge for a person. */
-export function Avatar({ name, className }: { name: string; className?: string }) {
+export function Avatar({ name, size = "sm", className }: { name: string; size?: "sm" | "lg"; className?: string }) {
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -243,7 +243,11 @@ export function Avatar({ name, className }: { name: string; className?: string }
   return (
     <span
       title={name}
-      className={cn("inline-grid size-6 shrink-0 place-items-center rounded-md bg-zinc-100 text-[0.6875rem] font-semibold text-zinc-700 ring-2 ring-white", className)}
+      className={cn(
+        "inline-grid shrink-0 place-items-center bg-zinc-100 font-semibold text-zinc-700 ring-2 ring-white",
+        size === "lg" ? "size-10 rounded-full text-sm" : "size-6 rounded-md text-[0.6875rem]",
+        className,
+      )}
     >
       {initials}
     </span>

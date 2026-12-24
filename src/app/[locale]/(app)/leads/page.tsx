@@ -162,9 +162,9 @@ export default async function LeadsPage({ searchParams }: PageProps<"/[locale]/l
                         href={href({ lead: l.id, page: page > 1 ? String(page) : undefined })}
                         scroll={false}
                         aria-current={isSel ? "true" : undefined}
-                        className={`flex gap-3 px-3 py-2.5 hover:bg-zinc-50 ${isSel ? "bg-brand-50 shadow-[inset_3px_0_0_var(--color-brand-700)] rtl:shadow-[inset_-3px_0_0_var(--color-brand-700)]" : ""}`}
+                        className={`flex items-center gap-3 px-3 py-2.5 hover:bg-zinc-50 ${isSel ? "bg-brand-50 shadow-[inset_3px_0_0_var(--color-brand-700)] rtl:shadow-[inset_-3px_0_0_var(--color-brand-700)]" : ""}`}
                       >
-                        <Avatar name={name} />
+                        <Avatar name={name} size="lg" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
                             <span className="truncate text-sm font-medium text-zinc-900">{name}</span>
