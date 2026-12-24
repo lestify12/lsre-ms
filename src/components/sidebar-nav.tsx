@@ -44,12 +44,18 @@ function useLocaleSwitch() {
   return { otherLocale, switchHref: pathname.replace(/^\/(en|ar)(?=\/|$)/, `/${otherLocale}`) };
 }
 
-/** The LS monogram and app name; `dark` for the navy sidebar. */
+/** The Luxe Signature Real Estate logo; `dark` for the navy sidebar (off-white logo), else navy. */
 function Logo({ href, name, dark = false }: { href: string; name: string; dark?: boolean }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5" dir="ltr">
-      <Image src={dark ? "/brand/ls-light.png" : "/brand/ls-navy.png"} alt="" width={482} height={498} className="h-7 w-auto" priority />
-      <span className={cn("font-display text-base font-semibold tracking-[0.12em]", dark ? "text-white" : "text-brand-700")}>{name}</span>
+    <Link href={href} className="flex items-center" dir="ltr" aria-label={name}>
+      <Image
+        src={dark ? "/brand/logo-wide-light.png" : "/brand/logo-wide-navy.png"}
+        alt="Luxe Signature Real Estate"
+        width={1000}
+        height={169}
+        className="h-7 w-auto"
+        priority
+      />
     </Link>
   );
 }
