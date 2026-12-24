@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   robots: { index: false },
   manifest: "/webmail/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Mail", statusBarStyle: "default" },
-  icons: { icon: "/icons/mail-192.png", apple: "/icons/mail-apple-touch-icon.png" },
+  icons: { icon: [{ url: "/icons/favicon-32.png", sizes: "32x32" }, { url: "/icons/favicon-64.png", sizes: "64x64" }], apple: "/icons/mail-apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
