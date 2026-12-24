@@ -22,7 +22,7 @@ export default function MailAppLayout({ children }: { children: ReactNode }) {
 function FrameSkeleton() {
   return (
     <div className="flex h-dvh flex-col">
-      <div className="hidden h-12 shrink-0 bg-zinc-900 md:block" />
+      <div className="hidden h-14 shrink-0 bg-brand-700 md:block" />
       <div className="flex min-h-0 flex-1">
       <div className="hidden w-56 border-e border-zinc-200 bg-zinc-50 lg:block" />
       <div className="w-full border-e border-zinc-200 p-3 md:w-80 lg:w-96">

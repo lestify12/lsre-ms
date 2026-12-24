@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { AccountSwitcher } from "./sign-out";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -74,15 +75,14 @@ export function TopBar() {
     return () => document.removeEventListener("mousedown", close);
   }, [open]);
   return (
-    <header className="hidden h-12 shrink-0 items-center gap-3 bg-zinc-900 px-3 text-white md:flex">
+    <header className="hidden h-14 shrink-0 items-center gap-3 bg-brand-700 px-3 text-white md:flex">
       <button type="button" aria-label="Folders" onClick={() => setMenuOpen(true)} className="grid size-9 place-items-center rounded-md hover:bg-white/10 lg:hidden">
         <Icon d={ICON.menu} className="size-5" />
       </button>
-      <div className="flex w-52 shrink-0 items-center gap-2 ps-1 text-[15px] font-semibold tracking-tight">
-        <span className="grid size-7 place-items-center rounded-md bg-white text-zinc-900">
-          <Icon d={ICON.unread} className="size-4" />
-        </span>
-        Mail
+      <div className="flex w-52 shrink-0 items-center gap-2.5 ps-1" dir="ltr">
+        <Image src="/brand/ls-light.png" alt="Luxe Signature" width={482} height={498} className="h-7 w-auto" priority />
+        <span className="h-5 w-px bg-white/20" aria-hidden />
+        <span className="font-display text-[15px] font-medium tracking-[0.14em] uppercase">Mail</span>
       </div>
       <SearchBox className="mx-auto w-full max-w-xl" />
       <div ref={ref} className="relative ms-auto shrink-0">
@@ -92,10 +92,10 @@ export function TopBar() {
           title={othersUnread ? `${othersUnread} unread in your other accounts` : undefined}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="relative grid size-8 shrink-0 place-items-center rounded-full bg-white text-sm font-semibold text-zinc-900 ring-white/30 hover:ring-4"
+          className="relative grid size-8 shrink-0 place-items-center rounded-full bg-[#f4eff1] text-sm font-semibold text-brand-700 ring-white/30 hover:ring-4"
         >
           {initials(email)}
-          {othersUnread ? <span aria-hidden className="absolute -end-0.5 -top-0.5 size-3 rounded-full bg-sky-400 ring-2 ring-zinc-900" /> : null}
+          {othersUnread ? <span aria-hidden className="absolute -end-0.5 -top-0.5 size-3 rounded-full bg-sky-400 ring-2 ring-brand-700" /> : null}
         </button>
         {open ? (
           <div className="absolute end-0 top-10 z-30 w-72 rounded-lg border border-zinc-200 bg-white p-3 text-zinc-900 shadow-lg">

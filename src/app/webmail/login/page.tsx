@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { mailLoginAction } from "@/actions/webmail";
@@ -19,7 +20,8 @@ const ERRORS: Record<string, string> = {
 
 export default function MailLoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-50 p-4">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 bg-brand-700 p-4">
+      <Image src="/brand/logo-light.png" alt="Luxe Signature Real Estate" width={900} height={590} className="h-auto w-56 motion-safe:animate-rise-in sm:w-64" priority />
       <Suspense fallback={<div className="h-96 w-full max-w-sm animate-pulse rounded-2xl bg-white shadow-sm" />}>
         <LoginForm searchParams={searchParams} />
       </Suspense>
@@ -40,11 +42,6 @@ async function LoginForm({ searchParams }: { searchParams: Promise<Record<string
   return (
     <div className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm motion-safe:animate-pop-in sm:p-8">
       <div className="stagger-in mb-6 flex flex-col items-center text-center">
-        <div className="mb-3 grid size-12 place-items-center rounded-xl bg-zinc-900 text-white">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="size-6" aria-hidden>
-            <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
-          </svg>
-        </div>
         <h1 className="text-lg font-semibold">{adding ? "Add another account" : "Sign in to Mail"}</h1>
         <p className="mt-1 text-sm text-zinc-500">
           {adding ? "Sign in to one more company mailbox. You can switch between them from the account menu." : "Use your company email address and its password."}
