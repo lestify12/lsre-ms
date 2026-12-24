@@ -1323,6 +1323,13 @@ export const ar: Messages = {
     boardNote: "تعرض اللوحة العملاء المفتوحين. استخدم القائمة للعملاء المحوّلين والمفقودين.",
   },
   pipeline: {
+    expectedOpen: "عمولة لم تُحصَّل · الصفقات المفتوحة",
+    fromDeals: "{value} في الصفقات المفتوحة ({n})",
+    receivedYear: "{amount} مستلمة هذا العام",
+    closingMonth: "تُغلق هذا الشهر",
+    closingNote: "عمولة {amount}",
+    needAttention: "تحتاج متابعة",
+    attentionNote: "متوقفة {n}+ يوماً أو مهمة متأخرة",
     title: "مسار الصفقات",
     board: "لوحة",
     progress: "التقدم",

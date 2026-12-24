@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Board, BoardColumn, COLUMN_ACCENTS, MetaRow, monthDelta, SearchInput, Segmented } from "@/components/board";
+import { Board, BoardColumn, COLUMN_ACCENTS, MetaRow, SearchInput, Segmented } from "@/components/board";
 import { Icon } from "@/components/icons";
 import { Pager } from "@/components/pager";
-import { Avatar, Badge, Card, cn, Empty, LinkButton, PageHeader, Stat, StatGroup, Table, Td, Th } from "@/components/ui";
+import { Avatar, Badge, Card, cn, Empty, LinkButton, PageHeader, Table, Td, Th } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { getI18n } from "@/i18n/server";
@@ -12,7 +12,7 @@ import type { DealType, LeadSource } from "@/lib/db-types";
 import { formatAed, formatAedCompact, formatDay, formatNumber } from "@/lib/format";
 import { searchParam } from "@/lib/search-params";
 import { listDeals, type DealListView } from "@/lib/services/deals";
-import { listPipeline, pipelineOverview, PIPELINE_COLUMNS, PROGRESS_STEPS, progressIndex, type PipelineCard } from "@/lib/services/pipeline";
+import { listPipeline, pipelineOverview, PIPELINE_COLUMNS, PROGRESS_STEPS, progressIndex, STUCK_DAYS, type PipelineCard } from "@/lib/services/pipeline";
 import { dealTone } from "@/lib/tones";
 
 export default async function DealsPage({ searchParams }: PageProps<"/[locale]/deals">) {
@@ -41,7 +41,6 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
   ]);
 
   const now = new Date();
-  const deltaTexts = { vsLastMonth: (pct: number) => fmt(m.pipeline.vsLastMonth, { pct: formatNumber(pct, locale) }), noLastMonth: m.pipeline.noLastMonth };
 
   return (
     <>
@@ -61,27 +60,35 @@ export default async function DealsPage({ searchParams }: PageProps<"/[locale]/d
         }
       />
 
-      <div className="mb-6 grid gap-3 lg:grid-cols-3">
-        <StatGroup title={m.pipeline.value} hint={m.pipeline.valueHint}>
-          <Stat label={m.pipeline.openValue} value={formatAedCompact(overview.pipelineValue, locale)} note={fmt(m.pipeline.openCount, { n: formatNumber(overview.openCount, locale) })} />
-          <Stat label={m.pipeline.commission} value={formatAedCompact(overview.expectedCommission, locale)} note={m.pipeline.commissionNote} />
-        </StatGroup>
-        <StatGroup title={m.pipeline.activity} hint={m.pipeline.activityHint}>
-          <Stat label={m.pipeline.viewings} value={formatNumber(overview.viewings.current, locale)} delta={monthDelta(overview.viewings.change, deltaTexts)} />
-          <Stat label={m.pipeline.offers} value={formatNumber(overview.offers.current, locale)} delta={monthDelta(overview.offers.change, deltaTexts)} />
-        </StatGroup>
-        <StatGroup title={m.pipeline.speed} hint={m.pipeline.speedHint}>
-          <Stat
-            label={m.pipeline.medianDays}
-            value={overview.medianDaysToClose === null ? "—" : formatNumber(overview.medianDaysToClose, locale)}
-            note={overview.finishedCount ? m.pipeline.last12 : m.pipeline.noneYet}
-          />
-          <Stat
-            label={m.pipeline.winRate}
-            value={overview.winRate === null ? "—" : `${formatNumber(overview.winRate, locale)}%`}
-            note={overview.finishedCount ? m.pipeline.last12 : m.pipeline.noneYet}
-          />
-        </StatGroup>
+      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className="col-span-3 rounded-xl bg-brand-700 p-5 text-white lg:col-span-1">
+          <div className="text-[11px] font-medium tracking-[0.14em] text-white/60 uppercase">{m.pipeline.expectedOpen}</div>
+          <div className="mt-1.5 font-display text-3xl font-medium tabular-nums">{formatAedCompact(overview.expectedCommission, locale)}</div>
+          <div className="mt-1 text-sm text-white/70">
+            {fmt(m.pipeline.fromDeals, { n: formatNumber(overview.openCount, locale), value: formatAedCompact(overview.pipelineValue, locale) })}
+          </div>
+          <div className="mt-4 h-1.5 rounded-full bg-white/15" aria-hidden>
+            <div
+              className="h-1.5 rounded-full bg-white"
+              style={{
+                width: `${overview.receivedThisYear + overview.expectedCommission > 0 ? Math.round((overview.receivedThisYear / (overview.receivedThisYear + overview.expectedCommission)) * 100) : 0}%`,
+              }}
+            />
+          </div>
+          <div className="mt-1.5 text-xs text-white/60">{fmt(m.pipeline.receivedYear, { amount: formatAedCompact(overview.receivedThisYear, locale) })}</div>
+        </div>
+        <Figure label={m.pipeline.closingMonth} value={formatNumber(overview.closingCount, locale)} note={fmt(m.pipeline.closingNote, { amount: formatAedCompact(overview.closingCommission, locale) })} />
+        <Figure
+          label={m.pipeline.needAttention}
+          value={formatNumber(overview.attentionCount, locale)}
+          note={fmt(m.pipeline.attentionNote, { n: formatNumber(STUCK_DAYS, locale) })}
+          alert={overview.attentionCount > 0}
+        />
+        <Figure
+          label={m.pipeline.winRate}
+          value={overview.winRate === null ? "—" : `${formatNumber(overview.winRate, locale)}%`}
+          note={overview.finishedCount ? m.pipeline.last12 : m.pipeline.noneYet}
+        />
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -228,7 +235,21 @@ function DealCard({ deal, href, m, locale }: { deal: PipelineCard; href: string;
   );
 }
 
-const STUCK_DAYS = 14;
+/** One headline figure; red edge and number when it needs action. */
+function Figure({ label, value, note, alert }: { label: string; value: string; note: string; alert?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "min-w-0 rounded-xl border border-zinc-200 bg-white p-3 sm:p-5",
+        alert && "border-s-[3px] border-s-red-600",
+      )}
+    >
+      <div className="truncate text-xs text-zinc-500">{label}</div>
+      <div className={alert ? "mt-1 font-display text-2xl font-medium text-red-700 tabular-nums sm:mt-1.5 sm:text-3xl" : "mt-1 font-display text-2xl font-medium text-zinc-900 tabular-nums sm:mt-1.5 sm:text-3xl"}>{value}</div>
+      <div className="mt-1 text-[11px] leading-snug text-zinc-500 sm:text-xs">{note}</div>
+    </div>
+  );
+}
 
 /** Each open deal as one row with its own progress bar, money and next step; the ones that need attention first. */
 function ProgressRows({ rows, base, m, locale, now }: { rows: PipelineCard[]; base: string; m: Messages; locale: Locale; now: number }) {

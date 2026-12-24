@@ -27,6 +27,8 @@ const buyerSelect = sql<string | null>`(select string_agg(c.full_name, ', ' orde
 const agentsSelect = sql<string[]>`coalesce((select array_agg(u.full_name order by da.is_primary desc, u.full_name) from deal_agents da join users u on u.id = da.user_id where da.deal_id = deals.id), '{}')`;
 const photoSelect = sql<string | null>`(select lm.id from listing_media lm where lm.listing_id = deals.listing_id and lm.kind = 'photo' order by lm.sort_order, lm.id limit 1)`;
 const sourceSelect = sql<string | null>`(select l.source::text from leads l where l.id = deals.lead_id)`;
+/** Days in one stage after which an open deal is shown as stuck. */
+export const STUCK_DAYS = 14;
 const stageSinceSelect = sql<Date>`coalesce((select max(h.changed_at) from deal_stage_history h where h.deal_id = deals.id), deals.created_at)`;
 const documentsSelect = sql<number>`(select count(*)::int from documents d where d.owner_type = 'deal' and d.owner_id = deals.id)`;
 const activitiesSelect = sql<number>`(select count(*)::int from activities a where a.deal_id = deals.id)`;
@@ -101,6 +103,15 @@ export async function pipelineOverview(user: CurrentUser) {
       sql<string>`coalesce(sum((select sum(c.amount - c.received_amount) from commissions c where c.deal_id = deals.id and c.status in ('expected','eligible','invoiced'))), 0)`.as(
         "commission",
       ),
+      // Closing this month: expected to close before the month is out (or already past due and still open).
+      sql<number>`count(*) filter (where deals.expected_close_date < (date_trunc('month', now() at time zone 'Asia/Dubai') + interval '1 month')::date)::int`.as("closingCount"),
+      sql<string>`coalesce(sum((select sum(c.amount - c.received_amount) from commissions c where c.deal_id = deals.id and c.status in ('expected','eligible','invoiced'))) filter (where deals.expected_close_date < (date_trunc('month', now() at time zone 'Asia/Dubai') + interval '1 month')::date), 0)`.as(
+        "closingCommission",
+      ),
+      // Need attention: in the same stage for ${STUCK_DAYS}+ days, or the next task is overdue (as the progress rows mark them).
+      sql<number>`count(*) filter (where ${stageSinceSelect} < now() - make_interval(days => ${STUCK_DAYS}) or exists (select 1 from activities a where a.deal_id = deals.id and a.completed_at is null and a.due_at < now()))::int`.as(
+        "attentionCount",
+      ),
     ])
     .executeTakeFirstOrThrow();
 
@@ -132,6 +143,12 @@ export async function pipelineOverview(user: CurrentUser) {
     ])
     .executeTakeFirstOrThrow();
 
+  const received = await visibleDeals(user)
+    .innerJoin("commissions as c", "c.dealId", "deals.id")
+    .where(sql<boolean>`c.received_on >= date_trunc('year', now() at time zone 'Asia/Dubai')::date`)
+    .select(sql<string>`coalesce(sum(c.received_amount), 0)`.as("amount"))
+    .executeTakeFirstOrThrow();
+
   const finished = await visibleDeals(user)
     .where("deals.stage", "in", TERMINAL_STAGES)
     .where(sql<boolean>`coalesce(deals.closed_at, deals.updated_at) >= now() - interval '12 months'`)
@@ -148,6 +165,10 @@ export async function pipelineOverview(user: CurrentUser) {
     openCount: open.count,
     pipelineValue: Number(open.value),
     expectedCommission: Number(open.commission),
+    closingCount: open.closingCount,
+    closingCommission: Number(open.closingCommission),
+    attentionCount: open.attentionCount,
+    receivedThisYear: Number(received.amount),
     viewings: { current: viewings.current, change: change(viewings.current, viewings.previous) },
     offers: { current: offers.current, change: change(offers.current, offers.previous) },
     medianDaysToClose: finished.medianDays === null ? null : Math.round(Number(finished.medianDays)),

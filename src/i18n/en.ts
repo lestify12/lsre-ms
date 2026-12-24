@@ -1358,6 +1358,13 @@ export const en = {
     boardNote: "The board shows open leads. Use the list for converted and lost leads.",
   },
   pipeline: {
+    expectedOpen: "Commission to collect · open deals",
+    fromDeals: "{value} in open deals ({n})",
+    receivedYear: "{amount} received this year",
+    closingMonth: "Closing this month",
+    closingNote: "{amount} commission",
+    needAttention: "Need attention",
+    attentionNote: "Stuck {n}+ days or task overdue",
     title: "Deals pipeline",
     board: "Board",
     list: "List",
