@@ -99,7 +99,7 @@ export const socialEn = {
   assignedTo: "Agent: {name}",
   openLead: "Open lead",
   windowOpen: "You can type freely until {time}.",
-  windowClosed: "The client hasn't written in the last 24 hours. Start with a template; once they reply you can type freely.",
+  windowClosed: "The 24-hour messaging window has expired. Send a template to resume the conversation. Free-form messaging unlocks once the client replies.",
   readOnly: "You can read this chat. Only the lead's agent writes here.",
   message: "Message",
   send: "Send",

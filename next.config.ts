@@ -70,14 +70,14 @@ const nextConfig: NextConfig = {
       beforeFiles: [
         {
           // Everything on the mail address is the mail app, except its shared files and APIs.
-          source: "/:path((?!api/|_next/|icons/|webmail(?:/|$)|sw\\.js$|offline\\.html$|favicon\\.ico$).+)",
+          source: "/:path((?!api/|_next/|icons/|brand/|webmail(?:/|$)|sw\\.js$|offline\\.html$|favicon\\.ico$).+)",
           has: [{ type: "host", value: MAIL_HOST }],
           destination: "/webmail/:path",
         },
         // The website address shows the website, except shared files and APIs (listing photos, robots.txt).
         { source: "/", has: [{ type: "host", value: SITE_HOST }], destination: "/site" },
         {
-          source: "/:path((?!api/|_next/|icons/|site(?:/|$)|robots\\.txt$|favicon\\.ico$).+)",
+          source: "/:path((?!api/|_next/|icons/|brand/|site(?:/|$)|robots\\.txt$|favicon\\.ico$).+)",
           has: [{ type: "host", value: SITE_HOST }],
           destination: "/site/:path",
         },
