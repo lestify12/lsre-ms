@@ -1,5 +1,5 @@
 import type { Json } from "../db-types";
-import { conversationFromTranscript, summarizeCall, translateTurns, type CallTurn } from "./call-ai";
+import { conversationFromTranscript, summarizeCall, translateText, translateTurns, type CallTurn } from "./call-ai";
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { sql } from "kysely";
@@ -428,6 +428,8 @@ export type CallRow = {
   summary: string | null;
   /** Only for someone allowed to hear the call. */
   transcript: string | null;
+  /** The transcript in English, once someone asked for it. */
+  transcriptEn: string | null;
   /** The call as a chat, Agent and Client; only for someone allowed to hear the call. */
   conversation: CallTurn[] | null;
   leadId: string | null;
@@ -454,6 +456,7 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
       "callRecordings.summary",
       "callRecordings.transcript",
       "callRecordings.conversation",
+      "callRecordings.transcriptEn",
       "callRecordings.leadId",
       "contacts.fullName as leadName",
       "users.id as agentId",
@@ -470,13 +473,14 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
     .orderBy("callRecordings.startedAt", "desc")
     .limit(options.limit ?? 100)
     .execute();
-  return rows.map(({ agentTeamId, transcript, conversation, ...r }) => {
+  return rows.map(({ agentTeamId, transcript, transcriptEn, conversation, ...r }) => {
     const hear = r.status === "stored" && canHear(user, r.agentId, agentTeamId);
     return {
       ...r,
       startedAt: String(r.startedAt),
       canHear: hear,
       transcript: hear ? transcript : null,
+      transcriptEn: hear ? transcriptEn : null,
       conversation: hear ? ((conversation as unknown as CallTurn[] | null) ?? null) : null,
     };
   });
@@ -517,17 +521,23 @@ export async function summarizeCallNow(user: CurrentUser, recordingId: string): 
   return "done";
 }
 
-/** "Translate to English" on a call's chat, for someone allowed to hear it: adds English under each turn. */
+/** "Translate to English" on a call's chat or plain transcript, for someone allowed to hear it. */
 export async function translateCall(user: CurrentUser, recordingId: string): Promise<"done" | "failed"> {
   const db = getDb();
   const row = await db
     .selectFrom("callRecordings")
     .innerJoin("users", "users.id", "callRecordings.userId")
-    .select(["callRecordings.id", "callRecordings.status", "callRecordings.conversation", "users.id as agentId", "users.teamId"])
+    .select(["callRecordings.id", "callRecordings.status", "callRecordings.conversation", "callRecordings.transcript", "users.id as agentId", "users.teamId"])
     .where("callRecordings.id", "=", recordingId)
     .executeTakeFirst();
-  if (!row || row.status !== "stored" || !row.conversation) throw new DomainError("not_found");
+  if (!row || row.status !== "stored" || (!row.conversation && !row.transcript)) throw new DomainError("not_found");
   if (!canHear(user, row.agentId, row.teamId)) throw new DomainError("forbidden");
+  if (!row.conversation) {
+    const en = await translateText(row.transcript!);
+    if (!en) return "failed";
+    await db.updateTable("callRecordings").set({ transcriptEn: en }).where("id", "=", row.id).execute();
+    return "done";
+  }
   const turns = await translateTurns(row.conversation as unknown as CallTurn[]);
   if (!turns) return "failed";
   await db

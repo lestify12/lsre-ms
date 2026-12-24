@@ -204,6 +204,22 @@ export async function translateTurns(turns: CallTurn[]): Promise<CallTurn[] | nu
   return null;
 }
 
+const TRANSLATE_TEXT_PROMPT = `You translate the transcript of a phone call (Dubai real estate) into English.
+Translate naturally and keep the meaning; keep parts already in English as they are, and keep [removed] as it is.
+Answer with the English text only.`;
+
+/** English for a plain transcript; null if no service manages it. */
+export async function translateText(text: string): Promise<string | null> {
+  for (const p of providers()) {
+    try {
+      return await chat(p, TRANSLATE_TEXT_PROMPT, text.slice(0, 40_000));
+    } catch (e) {
+      console.error(JSON.stringify({ level: "warn", message: "call translation failed", error: e instanceof Error ? e.message : String(e) }));
+    }
+  }
+  return null;
+}
+
 /** For a call summarised before conversations existed: the chat from its saved transcript. */
 export async function conversationFromTranscript(transcript: string, direction: string): Promise<CallTurn[] | null> {
   for (const p of providers()) {

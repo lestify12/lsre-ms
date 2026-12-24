@@ -63,7 +63,7 @@ export const callsAr: typeof callsEn = {
   showOriginal: "عرض النص الأصلي",
   makeConversation: "عرض كمحادثة",
   converting: "جارٍ التحضير…",
-  conversationNote: "تحديد المتحدث يتم بالذكاء الاصطناعي وقد يكون غير دقيق.",
+  conversationNote: "تحديد المتحدثين يتم بالذكاء الاصطناعي وقد لا يكون دقيقًا.",
   summarizing: "جارٍ التلخيص…",
   summarized: "تمت إضافة الملخص.",
   aiTitle: "ملخصات المكالمات",

@@ -61,7 +61,7 @@ export const callsEn = {
   showOriginal: "Show original",
   makeConversation: "Show as conversation",
   converting: "Preparing…",
-  conversationNote: "Who said what is worked out by AI and may be wrong.",
+  conversationNote: "Speaker identification is AI-generated and may be inaccurate.",
   summarizing: "Summarizing…",
   summarized: "Summary added.",
   aiTitle: "Call summaries",

@@ -6,7 +6,7 @@ import { formatDateTime } from "@/lib/format";
 import { callAiServices } from "@/lib/services/call-ai";
 import type { CallRow } from "@/lib/services/calls";
 import { deleteCallAction, summarizeCallAction } from "@/actions/calls";
-import { CallConversation } from "./call-conversation";
+import { CallConversation, CallTranscript } from "./call-conversation";
 import { CallPlayer } from "./call-player";
 import { ActionForm } from "./form";
 import { Badge, Empty, Table, Td, Th } from "./ui";
@@ -95,9 +95,7 @@ export function CallsTable({
               ) : c.transcript ? (
                 <details className="mt-1 max-w-prose text-xs">
                   <summary className="cursor-pointer text-zinc-500 hover:text-zinc-800">{t.transcript}</summary>
-                  <p className="mt-1 whitespace-pre-line leading-5 text-zinc-600" dir="auto">
-                    {c.transcript}
-                  </p>
+                  <CallTranscript recordingId={c.id} text={c.transcript} en={c.transcriptEn} />
                 </details>
               ) : null}
               {summariesOn && c.status === "stored" && c.canHear && (!c.summary || (c.transcript && !c.conversation)) ? (

@@ -211,4 +211,15 @@ describe("call summaries", () => {
     const row = await db.selectFrom("callRecordings").select("conversation").where("id", "=", rec.id).executeTakeFirstOrThrow();
     expect(row.conversation).toEqual([turns[0], { ...turns[1], en: "Hello, I'm looking for an apartment in Dubai Marina" }]);
   });
+  it("Translate to English on a plain transcript (no chat)", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-groq");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    const rec = await storedCall();
+    await db.updateTable("callRecordings").set({ summary: "- Summary.", transcript: "مرحبا، أبحث عن شقة" }).where("id", "=", rec.id).execute();
+    vi.stubGlobal("fetch", async () => reply({ choices: [{ message: { content: "Hello, I'm looking for an apartment" } }] }));
+    const alex = await userByEmail("agent.alex@lsre.example");
+    expect(await translateCall(alex, rec.id)).toBe("done");
+    const row = await db.selectFrom("callRecordings").select(["transcript", "transcriptEn"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
+    expect(row).toEqual({ transcript: "مرحبا، أبحث عن شقة", transcriptEn: "Hello, I'm looking for an apartment" });
+  });
 });

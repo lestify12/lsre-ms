@@ -283,6 +283,7 @@ export interface CallRecordings {
   transcript: string | null;
   userId: string;
   conversation: Json | null;
+  transcriptEn: string | null;
 }
 
 export interface CampaignAnalytics {
