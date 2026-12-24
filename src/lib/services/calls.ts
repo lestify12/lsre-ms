@@ -1,3 +1,4 @@
+import { summarizeCall } from "./call-ai";
 import "server-only";
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { sql } from "kysely";
@@ -469,6 +470,19 @@ export async function listCalls(user: CurrentUser, options: { leadId?: string; l
     const hear = r.status === "stored" && canHear(user, r.agentId, agentTeamId);
     return { ...r, startedAt: String(r.startedAt), canHear: hear, transcript: hear ? transcript : null };
   });
+}
+
+/** "Summarize" on a call without a summary: writes it now, for someone allowed to hear the call. */
+export async function summarizeCallNow(user: CurrentUser, recordingId: string): Promise<"done" | "failed" | "skipped"> {
+  const row = await getDb()
+    .selectFrom("callRecordings")
+    .innerJoin("users", "users.id", "callRecordings.userId")
+    .select(["callRecordings.id", "callRecordings.status", "users.id as agentId", "users.teamId"])
+    .where("callRecordings.id", "=", recordingId)
+    .executeTakeFirst();
+  if (!row || row.status !== "stored") throw new DomainError("not_found");
+  if (!canHear(user, row.agentId, row.teamId)) throw new DomainError("forbidden");
+  return summarizeCall(row.id, { now: true });
 }
 
 /** The recording file, for someone allowed to hear it. */

@@ -231,6 +231,8 @@ export const en = {
     post_needs_content: "Add a caption or at least one image before submitting.",
     budget_total_below_daily: "The total budget must be at least the daily budget.",
     decision_comment_required: "Add a comment explaining the decision.",
+    summary_failed: "The AI couldn't summarize this call. Try again in a few minutes.",
+    summary_unavailable: "This call can't be summarized (too long, or AI summaries are off).",
   } satisfies Record<ErrorCode, string>,
   validation: {
     required: "Required",

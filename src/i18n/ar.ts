@@ -196,6 +196,8 @@ export const ar: Messages = {
     post_needs_content: "أضف نصاً أو صورة واحدة على الأقل قبل الإرسال.",
     budget_total_below_daily: "يجب ألا تقل الميزانية الإجمالية عن الميزانية اليومية.",
     decision_comment_required: "أضف تعليقاً يوضح القرار.",
+    summary_failed: "تعذّر على الذكاء الاصطناعي تلخيص هذه المكالمة. حاول مرة أخرى بعد دقائق.",
+    summary_unavailable: "لا يمكن تلخيص هذه المكالمة (طويلة جدًا أو الملخصات متوقفة).",
   },
   validation: {
     required: "مطلوب",

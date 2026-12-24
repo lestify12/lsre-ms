@@ -32,6 +32,7 @@ export function ActionForm({
   action,
   children,
   submitLabel,
+  pendingLabel,
   submitVariant = "primary",
   className,
   resetOnSuccess = false,
@@ -42,6 +43,8 @@ export function ActionForm({
   action: FormActionFn;
   children?: ReactNode;
   submitLabel?: string;
+  /** Button text while it runs; "Saving…" if not given. */
+  pendingLabel?: string;
   submitVariant?: "primary" | "secondary" | "danger" | "ghost";
   className?: string;
   resetOnSuccess?: boolean;
@@ -116,7 +119,7 @@ export function ActionForm({
             )}
           >
             <button type="submit" disabled={pending} className={buttonClass(submitVariant, inline ? "sm" : "md")}>
-              {pending ? m.common.saving : submitLabel}
+              {pending ? (pendingLabel ?? m.common.saving) : submitLabel}
             </button>
           </div>
         ) : null}

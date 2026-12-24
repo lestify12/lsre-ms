@@ -4,7 +4,7 @@ import type { Locale } from "@/i18n/config";
 import { formatDateTime } from "@/lib/format";
 import { callAiServices } from "@/lib/services/call-ai";
 import type { CallRow } from "@/lib/services/calls";
-import { deleteCallAction } from "@/actions/calls";
+import { deleteCallAction, summarizeCallAction } from "@/actions/calls";
 import { CallPlayer } from "./call-player";
 import { ActionForm } from "./form";
 import { Badge, Empty, Table, Td, Th } from "./ui";
@@ -88,8 +88,12 @@ export function CallsTable({
                     {c.transcript}
                   </p>
                 </details>
-              ) : summariesOn && c.status === "stored" && !c.summary && c.canHear ? (
-                <p className="mt-1 text-xs text-zinc-400">{t.summaryPending}</p>
+              ) : null}
+              {summariesOn && c.status === "stored" && !c.summary && c.canHear ? (
+                <ActionForm action={summarizeCallAction} inline submitLabel={t.summarize} pendingLabel={t.summarizing} submitVariant="secondary" className="mt-2">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="recordingId" value={c.id} />
+                </ActionForm>
               ) : null}
             </Td>
             {canDelete ? (

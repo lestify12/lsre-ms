@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db";
 import { summarizeCall, summarizePendingCalls } from "@/lib/services/call-ai";
+import { summarizeCallNow } from "@/lib/services/calls";
 import { putObject } from "@/lib/storage";
-import { userByEmail } from "./helpers";
+import { errorCode, userByEmail } from "./helpers";
 
 const db = getDb();
 
@@ -120,5 +121,25 @@ describe("call summaries", () => {
     expect(res.done).toBeGreaterThanOrEqual(1);
     const after = await db.selectFrom("callRecordings").select("summary").where("id", "=", rec.id).executeTakeFirstOrThrow();
     expect(after.summary).toBe("- Later summary.");
+  });
+  it("Summarize button: an older call, even after failed tries, for someone allowed to hear it", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-groq");
+    vi.stubEnv("OPENAI_API_KEY", "");
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url.endsWith("/audio/transcriptions")) return reply({ text: TRANSCRIPT });
+      return reply({ choices: [{ message: { content: "- Wants a 2-bed in Dubai Marina." } }] });
+    });
+    const rec = await storedCall();
+    // Earlier tries all failed and the next one isn't due: the background job would skip it.
+    await db.updateTable("callRecordings").set({ aiAttempts: 6, aiNextAt: new Date(Date.now() + 86_400_000) }).where("id", "=", rec.id).execute();
+    expect(await summarizeCall(rec.id)).toBe("skipped");
+
+    const other = await userByEmail("agent.ivan@lsre.example");
+    expect(await errorCode(summarizeCallNow(other, rec.id))).toBe("forbidden");
+
+    const alex = await userByEmail("agent.alex@lsre.example");
+    expect(await summarizeCallNow(alex, rec.id)).toBe("done");
+    const row = await db.selectFrom("callRecordings").select(["summary", "aiProvider"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
+    expect(row).toMatchObject({ summary: "- Wants a 2-bed in Dubai Marina.", aiProvider: "groq" });
   });
 });

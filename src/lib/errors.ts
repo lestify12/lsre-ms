@@ -58,6 +58,8 @@ export const ERROR_CODES = [
   "post_needs_content",
   "budget_total_below_daily",
   "decision_comment_required",
+  "summary_failed",
+  "summary_unavailable",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

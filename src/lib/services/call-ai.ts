@@ -158,9 +158,20 @@ export async function transcribeAndSummarize(audio: Buffer, mimeType: string) {
  * Summarises one stored call if it is due. The row is claimed first (attempts + 1, next try pushed back), so two
  * runs never work on the same call. Returns what happened, for the job report.
  */
-export async function summarizeCall(recordingId: string): Promise<"done" | "failed" | "skipped"> {
+export async function summarizeCall(recordingId: string, options: { now?: boolean } = {}): Promise<"done" | "failed" | "skipped"> {
   if (providers().length === 0) return "skipped";
   const db = getDb();
+  // "Summarize" pressed on the Calls page: try now, even if earlier tries failed or the next try isn't due yet.
+  if (options.now) {
+    await db
+      .updateTable("callRecordings")
+      .set({ aiAttempts: 0, aiNextAt: null })
+      .where("id", "=", recordingId)
+      .where("status", "=", "stored")
+      .where("summary", "is", null)
+      .where((eb) => eb.or([eb("aiProvider", "is", null), eb("aiProvider", "!=", "too_large")]))
+      .execute();
+  }
   const row = await db
     .updateTable("callRecordings")
     .set({
