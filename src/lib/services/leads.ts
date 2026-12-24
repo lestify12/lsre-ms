@@ -68,17 +68,34 @@ export type LeadView = "mine" | "pool" | "all";
 
 export async function listLeads(
   user: CurrentUser,
-  filters: { view: LeadView; status?: LeadStatus; q?: string; page?: number },
+  filters: { view: LeadView; status?: LeadStatus; q?: string; page?: number; openOnly?: boolean },
 ) {
   const page = Math.max(1, filters.page ?? 1);
   let q = visibleLeads(user)
     .innerJoin("contacts", "contacts.id", "leads.contactId")
     .leftJoin("users as owner", "owner.id", "leads.ownerUserId")
     .leftJoin("teams", "teams.id", "leads.teamId")
-    .select([...leadColumns, "contacts.fullName", "contacts.fullNameAr", "contacts.primaryPhone", "owner.fullName as ownerName", "teams.name as teamName"]);
+    .select([
+      ...leadColumns,
+      "contacts.fullName",
+      "contacts.fullNameAr",
+      "contacts.primaryPhone",
+      "owner.fullName as ownerName",
+      "teams.name as teamName",
+      // First wanted community, and the next open task: for the one-line summary in the list.
+      sql<string | null>`(select c.name from communities c where c.id = leads.community_ids[1])`.as("areaName"),
+      sql<string | null>`(select c.name_ar from communities c where c.id = leads.community_ids[1])`.as("areaNameAr"),
+      sql<string | null>`(select coalesce(a.subject, a.type::text) from activities a where a.lead_id = leads.id and a.completed_at is null and a.due_at is not null order by a.due_at limit 1)`.as(
+        "nextTask",
+      ),
+      sql<Date | null>`(select a.due_at from activities a where a.lead_id = leads.id and a.completed_at is null and a.due_at is not null order by a.due_at limit 1)`.as(
+        "nextTaskAt",
+      ),
+    ]);
   if (filters.view === "mine") q = q.where("leads.ownerUserId", "=", user.id);
   if (filters.view === "pool") q = q.where("leads.status", "=", "in_pool");
   if (filters.status) q = q.where("leads.status", "=", filters.status);
+  else if (filters.openOnly) q = q.where("leads.status", "not in", ["converted", "lost"]);
   if (filters.q) {
     const term = `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`;
     q = q.where((eb) => eb.or([eb("contacts.fullName", "ilike", term), eb("contacts.primaryPhone", "ilike", term), eb("contacts.email", "ilike", term)]));

@@ -112,38 +112,7 @@ export function CallsTable({
                   <input type="hidden" name="recordingId" value={c.id} />
                 </ActionForm>
               ) : null}
-              {c.suggestions.length ? (
-                <div className="mt-2 max-w-prose rounded-lg border border-brand-100 bg-brand-50/50 p-2">
-                  <div className="mb-1.5 text-[11px] font-medium text-zinc-600">{t.suggestTitle}</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {c.suggestions.map((sg) => (
-                      <ActionForm
-                        key={suggestionKey(sg)}
-                        action={applyCallSuggestionAction}
-                        inline
-                        submitVariant="secondary"
-                        submitLabel={suggestionLabel(sg, m, locale)}
-                        pendingLabel={t.suggestSaving}
-                      >
-                        <input type="hidden" name="recordingId" value={c.id} />
-                        <input type="hidden" name="key" value={suggestionKey(sg)} />
-                      </ActionForm>
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-[11px] text-zinc-400">{t.suggestNote}</p>
-                </div>
-              ) : summariesOn && c.canFindDetails ? (
-                <ActionForm
-                  action={findCallDetailsAction}
-                  inline
-                  submitLabel={t.suggestFind}
-                  pendingLabel={t.suggestFinding}
-                  submitVariant="ghost"
-                  className="mt-1"
-                >
-                  <input type="hidden" name="recordingId" value={c.id} />
-                </ActionForm>
-              ) : null}
+              <CallSuggestions call={c} m={m} locale={locale} summariesOn={summariesOn} />
             </Td>
             {canDelete ? (
               <Td>
@@ -156,6 +125,47 @@ export function CallsTable({
         ))}
       </tbody>
     </Table>
+  );
+}
+
+/** Under a call: one-click buttons for what the client asked for, or a button to look for it in an older call. */
+export function CallSuggestions({ call: c, m, locale, summariesOn }: { call: CallRow; m: Messages; locale: Locale; summariesOn: boolean }) {
+  const t = m.calls;
+  return (
+    <>
+      {c.suggestions.length ? (
+        <div className="mt-2 max-w-prose rounded-lg border border-brand-100 bg-brand-50/50 p-2">
+          <div className="mb-1.5 text-[11px] font-medium text-zinc-600">{t.suggestTitle}</div>
+          <div className="flex flex-wrap gap-1.5">
+            {c.suggestions.map((sg) => (
+              <ActionForm
+                key={suggestionKey(sg)}
+                action={applyCallSuggestionAction}
+                inline
+                submitVariant="secondary"
+                submitLabel={suggestionLabel(sg, m, locale)}
+                pendingLabel={t.suggestSaving}
+              >
+                <input type="hidden" name="recordingId" value={c.id} />
+                <input type="hidden" name="key" value={suggestionKey(sg)} />
+              </ActionForm>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11px] text-zinc-400">{t.suggestNote}</p>
+        </div>
+      ) : summariesOn && c.canFindDetails ? (
+        <ActionForm
+          action={findCallDetailsAction}
+          inline
+          submitLabel={t.suggestFind}
+          pendingLabel={t.suggestFinding}
+          submitVariant="ghost"
+          className="mt-1"
+        >
+          <input type="hidden" name="recordingId" value={c.id} />
+        </ActionForm>
+      ) : null}
+    </>
   );
 }
 

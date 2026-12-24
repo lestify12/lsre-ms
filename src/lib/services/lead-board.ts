@@ -11,6 +11,23 @@ export type LeadBoardColumn = (typeof LEAD_BOARD_COLUMNS)[number];
 
 const BOARD_LIMIT = 300;
 
+/** How many open leads sit at each stage, for the pipeline strip; same view and search as the list. */
+export async function leadStageCounts(user: CurrentUser, filters: { view: LeadView; q?: string }) {
+  let q = visibleLeads(user)
+    .innerJoin("contacts", "contacts.id", "leads.contactId")
+    .where("leads.status", "in", [...LEAD_BOARD_COLUMNS])
+    .select(["leads.status", sql<number>`count(*)::int`.as("n")])
+    .groupBy("leads.status");
+  if (filters.view === "mine") q = q.where("leads.ownerUserId", "=", user.id);
+  if (filters.view === "pool") q = q.where("leads.status", "=", "in_pool");
+  if (filters.q) {
+    const term = `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`;
+    q = q.where((eb) => eb.or([eb("contacts.fullName", "ilike", term), eb("contacts.primaryPhone", "ilike", term), eb("contacts.email", "ilike", term)]));
+  }
+  const rows = await q.execute();
+  return Object.fromEntries(LEAD_BOARD_COLUMNS.map((c) => [c, rows.find((r) => r.status === c)?.n ?? 0])) as Record<LeadBoardColumn, number>;
+}
+
 const activitiesSelect = sql<number>`(select count(*)::int from activities a where a.lead_id = leads.id)`;
 const lastTouchSelect = sql<Date>`coalesce(leads.last_activity_at, leads.assigned_at, leads.created_at)`;
 
