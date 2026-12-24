@@ -9,7 +9,7 @@ import { POST as report } from "@/app/api/calls/recordings/route";
 import { PUT as uploadFile } from "@/app/api/calls/recordings/[id]/file/route";
 import { POST as complete } from "@/app/api/calls/recordings/[id]/complete/route";
 import { getDb } from "@/lib/db";
-import { createPairingCode, createUnlockCode, listCalls, listDevices, renameDevice, purgeOldCalls, recordingForPlayback, revokeDevice } from "@/lib/services/calls";
+import { createPairingCode, createUnlockCode, deleteCall, listCalls, listDevices, renameDevice, purgeOldCalls, recordingForPlayback, revokeDevice } from "@/lib/services/calls";
 import { createLead } from "@/lib/services/leads";
 import { getObject } from "@/lib/storage";
 import { errorCode, userByEmail } from "./helpers";
@@ -119,6 +119,13 @@ describe("phone calls from the LSRE Calls app", () => {
     expect(onLead[0].canHear).toBe(false);
     expect((await listCalls(alex)).some((c) => c.id === rec.id && c.canHear)).toBe(true);
     expect((await listCalls(await userByEmail("agent.priya@lsre.example"))).some((c) => c.id === rec.id)).toBe(false);
+
+    // Only admins delete a call; the recording and its timeline entry go with it.
+    expect(await errorCode(deleteCall(await userByEmail("ceo@lsre.example"), rec.id))).toBe("forbidden");
+    await deleteCall(await userByEmail("admin@lsre.example"), rec.id);
+    expect(await db.selectFrom("callRecordings").select("id").where("id", "=", rec.id).execute()).toHaveLength(0);
+    expect(await db.selectFrom("activities").select("id").where("id", "=", rec.activityId!).execute()).toHaveLength(0);
+    expect(await errorCode(getObject(file.key, { encrypted: false }))).not.toBeNull();
   });
 
   it("turns an unknown number into a lead of the agent on the call, and logs calls with no recording", async () => {

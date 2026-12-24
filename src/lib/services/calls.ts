@@ -179,6 +179,24 @@ export async function revokeDevice(user: CurrentUser, deviceId: string) {
   });
 }
 
+/** Deletes a call: its recording file, its entry on the client's timeline and the call itself. Admins only. */
+export async function deleteCall(user: CurrentUser, recordingId: string) {
+  requireAdmin(user);
+  const key = await withActor(user, async (trx) => {
+    const row = await trx
+      .selectFrom("callRecordings")
+      .select(["id", "storageKey", "activityId", "phone", "startedAt"])
+      .where("id", "=", recordingId)
+      .executeTakeFirst();
+    if (!row) throw new DomainError("not_found");
+    await trx.deleteFrom("callRecordings").where("id", "=", row.id).execute();
+    if (row.activityId) await trx.deleteFrom("activities").where("id", "=", row.activityId).execute();
+    await audit(trx, user, "delete", "call_recording", row.id, { old: { phone: row.phone, startedAt: row.startedAt } });
+    return row.storageKey;
+  });
+  if (key) await deleteObject(key).catch(() => undefined);
+}
+
 // ---- Receiving calls ----------------------------------------------------------------------------------------
 
 export const callReportSchema = z.object({

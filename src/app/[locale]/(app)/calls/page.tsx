@@ -28,7 +28,7 @@ export default async function CallsPage() {
         }
       />
       <Card title={seesAll ? t.recentAll : seesTeam ? t.recentTeam : t.recent}>
-        <CallsTable calls={calls} locale={locale} m={m} showAgent={seesAll || seesTeam} />
+        <CallsTable calls={calls} locale={locale} m={m} showAgent={seesAll || seesTeam} canDelete={user.role === "admin"} />
       </Card>
     </>
   );

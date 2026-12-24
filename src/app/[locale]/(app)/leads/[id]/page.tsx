@@ -129,7 +129,7 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
           </Card>
           {calls.length > 0 ? (
             <Card title={m.calls.leadCalls}>
-              <CallsTable calls={calls} locale={locale} m={m} showClient={false} />
+              <CallsTable calls={calls} locale={locale} m={m} showClient={false} canDelete={user.role === "admin"} />
             </Card>
           ) : null}
           <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} whatsappPhone={lead.whatsappPhone ?? lead.primaryPhone} />

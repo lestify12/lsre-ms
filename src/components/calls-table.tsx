@@ -4,6 +4,9 @@ import type { Locale } from "@/i18n/config";
 import { formatDateTime } from "@/lib/format";
 import { callAiServices } from "@/lib/services/call-ai";
 import type { CallRow } from "@/lib/services/calls";
+import { deleteCallAction } from "@/actions/calls";
+import { CallPlayer } from "./call-player";
+import { ActionForm } from "./form";
 import { Badge, Empty, Table, Td, Th } from "./ui";
 
 function duration(sec: number) {
@@ -18,12 +21,15 @@ export function CallsTable({
   m,
   showClient = true,
   showAgent = true,
+  canDelete = false,
 }: {
   calls: CallRow[];
   locale: Locale;
   m: Messages;
   showClient?: boolean;
   showAgent?: boolean;
+  /** Admins: a Delete button on each call. */
+  canDelete?: boolean;
 }) {
   const t = m.calls;
   if (calls.length === 0) return <Empty>{t.none}</Empty>;
@@ -38,6 +44,7 @@ export function CallsTable({
           {showAgent ? <Th>{t.agent}</Th> : null}
           <Th>{t.length}</Th>
           <Th className="min-w-64">{t.recording}</Th>
+          {canDelete ? <Th className="w-0" /> : null}
         </tr>
       </thead>
       <tbody>
@@ -69,7 +76,7 @@ export function CallsTable({
               {c.status === "no_recording" ? (
                 <span className="text-xs text-zinc-500">{t.notRecorded}</span>
               ) : c.canHear ? (
-                <audio controls preload="none" src={`/api/calls/recordings/${c.id}/audio`} className="h-9 w-full max-w-80" />
+                <CallPlayer src={`/api/calls/recordings/${c.id}/audio`} louderLabel={t.louder} />
               ) : (
                 <span className="text-xs text-zinc-500">{t.noAccess}</span>
               )}
@@ -85,6 +92,13 @@ export function CallsTable({
                 <p className="mt-1 text-xs text-zinc-400">{t.summaryPending}</p>
               ) : null}
             </Td>
+            {canDelete ? (
+              <Td>
+                <ActionForm action={deleteCallAction} inline submitLabel={t.deleteCall} submitVariant="ghost" confirm={t.deleteCallConfirm}>
+                  <input type="hidden" name="recordingId" value={c.id} />
+                </ActionForm>
+              </Td>
+            ) : null}
           </tr>
         ))}
       </tbody>
