@@ -542,6 +542,13 @@ export const en = {
     dealsCount: "Deals: {n}",
   },
   contacts: {
+    checkId: "Emirates ID or passport",
+    checkDone: "Done",
+    checkNotInvited: "Not invited",
+    beforeDeal: "Before a deal",
+    clientSince: "Client since",
+    call: "Call",
+    sameAsPhone: "Same as phone",
     title: "Contacts",
     new: "New contact",
     kind: "Contact type",

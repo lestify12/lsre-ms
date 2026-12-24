@@ -507,6 +507,13 @@ export const ar: Messages = {
     dealsCount: "الصفقات: {n}",
   },
   contacts: {
+    checkId: "الهوية الإماراتية أو جواز السفر",
+    checkDone: "مكتمل",
+    checkNotInvited: "لم تتم الدعوة",
+    beforeDeal: "قبل الصفقة",
+    clientSince: "عميل منذ",
+    call: "اتصال",
+    sameAsPhone: "نفس رقم الهاتف",
     title: "جهات الاتصال",
     new: "جهة اتصال جديدة",
     kind: "نوع جهة الاتصال",
