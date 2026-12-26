@@ -13,6 +13,7 @@ import {
   createDeveloper,
   createPaymentPlan,
   createProject,
+  deleteDeveloper,
   parseUnitRows,
   setPaymentPlanActive,
   setUnitStatus,
@@ -229,6 +230,14 @@ export async function uploadProjectPhotoAction(formData: FormData): Promise<{ ok
     return { ok: false, error: toErrorCode(err)?.code ?? "unexpected" };
   }
 }
+
+export const deleteDeveloperAction = formAction(
+  { permission: "manageSettings", schema: z.object({ locale: optText(), developerId: id() }) },
+  async ({ locale, developerId }, user) => {
+    await deleteDeveloper(user, developerId);
+    redirect(`/${localeOf(locale)}/developers`);
+  },
+);
 
 export const setProjectCoverAction = formAction(
   { permission: "manageProjects", schema: z.object({ projectId: id(), photo: z.instanceof(File) }) },

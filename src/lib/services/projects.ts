@@ -92,6 +92,64 @@ export async function updateDeveloper(user: CurrentUser, id: string, input: Deve
   });
 }
 
+/**
+ * Deletes a developer with its projects, their units, payment plans and commission rules. Admins only.
+ * Refused while anything that must be kept depends on it: deals on its units or plans, commissions it pays, or
+ * documents filed under it or its projects. Marketing campaigns, marketing leads and buildings that only point at it
+ * lose the link and stay.
+ */
+export async function deleteDeveloper(user: CurrentUser, id: string) {
+  if (!can(user, "manageSettings")) throw new DomainError("forbidden");
+  await withActor(user, async (trx) => {
+    const dev = await trx.selectFrom("developers").selectAll().where("id", "=", id).executeTakeFirst();
+    if (!dev) throw new DomainError("not_found");
+    const projectIds = (await trx.selectFrom("projects").select("id").where("developerId", "=", id).execute()).map((p) => p.id);
+    const count = async (q: Promise<{ n: string | number | bigint } | undefined>) => Number((await q)?.n ?? 0);
+    const has = projectIds.length > 0;
+    const deals = has
+      ? await count(
+          trx
+            .selectFrom("deals")
+            .select((eb) => eb.fn.countAll().as("n"))
+            .where((eb) =>
+              eb.or([
+                eb("projectUnitId", "in", eb.selectFrom("projectUnits").select("id").where("projectId", "in", projectIds)),
+                eb("paymentPlanId", "in", eb.selectFrom("paymentPlans").select("id").where("projectId", "in", projectIds)),
+              ]),
+            )
+            .executeTakeFirst() as Promise<{ n: string } | undefined>,
+        )
+      : 0;
+    const commissions = await count(trx.selectFrom("commissions").select((eb) => eb.fn.countAll().as("n")).where("payerDeveloperId", "=", id).executeTakeFirst() as Promise<{ n: string } | undefined>);
+    const documents = await count(
+      trx
+        .selectFrom("documents")
+        .select((eb) => eb.fn.countAll().as("n"))
+        .where((eb) =>
+          eb.or([
+            eb.and([eb("ownerType", "=", "developer"), eb("ownerId", "=", id)]),
+            ...(has ? [eb.and([eb("ownerType", "=", "project"), eb("ownerId", "in", projectIds)])] : []),
+          ]),
+        )
+        .executeTakeFirst() as Promise<{ n: string } | undefined>,
+    );
+    const blockers = [deals && `${deals} deals`, commissions && `${commissions} commissions`, documents && `${documents} documents`].filter(Boolean);
+    if (blockers.length) throw new DomainError("developer_in_use", blockers.join(", "));
+
+    if (has) {
+      await trx.updateTable("marketingCampaigns").set({ projectId: null }).where("projectId", "in", projectIds).execute();
+      await trx.updateTable("marketingLeads").set({ projectId: null }).where("projectId", "in", projectIds).execute();
+      await trx.deleteFrom("paymentPlans").where("projectId", "in", projectIds).execute();
+      await trx.deleteFrom("projectUnits").where("projectId", "in", projectIds).execute();
+      await trx.deleteFrom("projectCommissionRules").where("projectId", "in", projectIds).execute();
+      await trx.deleteFrom("projects").where("id", "in", projectIds).execute();
+    }
+    await trx.updateTable("buildings").set({ developerId: null }).where("developerId", "=", id).execute();
+    await trx.deleteFrom("developers").where("id", "=", id).execute();
+    await audit(trx, user, "delete", "developer", id, { old: { ...dev, projects: projectIds.length } });
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Projects
 // ---------------------------------------------------------------------------

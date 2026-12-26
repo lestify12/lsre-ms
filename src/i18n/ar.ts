@@ -156,6 +156,7 @@ export const ar: Messages = {
     expired_id: "وثيقة هوية أحد الأطراف منتهية. ارفع وثيقة سارية أولاً.",
     commission_required: "أضف العمولة قبل إغلاق الصفقة.",
     unit_has_live_deal: "توجد صفقة مفتوحة على هذه الوحدة.",
+    developer_in_use: "لا يمكن حذف هذا المطوّر لأن هناك سجلات أخرى مرتبطة به",
     lead_has_deal: "لهذا العميل المحتمل صفقة، لذا لا يمكن حذفه. ضع حالته «مفقود» بدلاً من ذلك.",
     unit_not_available: "هذه الوحدة غير متاحة.",
     listing_needs_form_a_and_permit: "لا يمكن تفعيل العرض إلا بنموذج A موقّع وتصريح إعلان من دائرة الأراضي والأملاك.",
@@ -722,6 +723,9 @@ export const ar: Messages = {
     sellerHidden: "عميل لوسيط آخر",
   },
   developers: {
+    delete: "حذف المطوّر",
+    deleteConfirm: "حذف {name}؟ لا يمكن التراجع عن ذلك.",
+    deleteConfirmProjects: "حذف {name} ومشاريعه ({n}) مع وحداتها وخطط الدفع؟ لا يمكن التراجع عن ذلك.",
     searchHint: "ابحث عن مطوّر أو رقم تسجيل",
     all: "الكل",
     registration: "تسجيلنا",

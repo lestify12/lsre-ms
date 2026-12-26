@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { updateDeveloperAction } from "@/actions/projects";
+import { deleteDeveloperAction, updateDeveloperAction } from "@/actions/projects";
 import { FormDrawer } from "@/components/drawer";
 import { ActionForm } from "@/components/form";
 import { DocumentsCard } from "@/components/records/documents-card";
 import { Badge, Card, DescriptionList, Empty, LinkButton, PageHeader } from "@/components/ui";
+import { fmt } from "@/i18n/config";
 import { getI18n } from "@/i18n/server";
 import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
@@ -26,7 +27,23 @@ export default async function DeveloperPage({ params }: PageProps<"/[locale]/dev
     <>
       <PageHeader
         title={name}
-        actions={canManage ? <LinkButton href={`/${locale}/projects/new?developerId=${id}`}>{m.projects.new}</LinkButton> : null}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {can(user, "manageSettings") ? (
+              <ActionForm
+                action={deleteDeveloperAction}
+                inline
+                submitLabel={m.developers.delete}
+                submitVariant="danger"
+                confirm={fmt(projects.length ? m.developers.deleteConfirmProjects : m.developers.deleteConfirm, { name: developer.name, n: String(projects.length) })}
+              >
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="developerId" value={id} />
+              </ActionForm>
+            ) : null}
+            {canManage ? <LinkButton href={`/${locale}/projects/new?developerId=${id}`}>{m.projects.new}</LinkButton> : null}
+          </div>
+        }
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

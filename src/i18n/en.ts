@@ -191,6 +191,7 @@ export const en = {
     expired_id: "A buyer or seller has an expired ID document. Upload a valid one first.",
     commission_required: "Add the commission before closing the deal.",
     unit_has_live_deal: "This unit already has an open deal.",
+    developer_in_use: "This developer can't be deleted because other records depend on it",
     lead_has_deal: "This lead has a deal, so it can't be deleted. Mark it as lost instead.",
     unit_not_available: "This unit is not available.",
     listing_needs_form_a_and_permit: "A listing can only be active with a signed Form A and a DLD advertising permit.",
@@ -757,6 +758,9 @@ export const en = {
     sellerHidden: "Another agent's client",
   },
   developers: {
+    delete: "Delete developer",
+    deleteConfirm: "Delete {name}? This can't be undone.",
+    deleteConfirmProjects: "Delete {name} and its projects ({n}), with their units and payment plans? This can't be undone.",
     searchHint: "Search developer or registration ID",
     all: "All",
     registration: "Our registration",
