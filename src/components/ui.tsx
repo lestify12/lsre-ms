@@ -33,15 +33,42 @@ export function PageHeader({
   subtitle,
   actions,
   badges,
+  breadcrumbs,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   badges?: ReactNode;
+  /** Trail above the title, e.g. Developers → Binghatti; items with an href are links. */
+  breadcrumbs?: { label: ReactNode; href?: string }[];
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0">
+        {breadcrumbs?.length ? (
+          <nav aria-label="Breadcrumb" className="mb-1.5">
+            <ol className="flex flex-wrap items-center gap-1.5 text-sm text-zinc-500">
+              {breadcrumbs.map((b, i) => (
+                <li key={i} className="flex items-center gap-1.5">
+                  {i > 0 ? (
+                    <span aria-hidden className="text-zinc-300 rtl:rotate-180">
+                      →
+                    </span>
+                  ) : null}
+                  {b.href ? (
+                    <a href={b.href} className="font-medium text-brand-700 hover:underline">
+                      {b.label}
+                    </a>
+                  ) : (
+                    <span aria-current="page" className="text-zinc-700">
+                      {b.label}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900 lg:text-[1.75rem]">{title}</h1>
           {badges}

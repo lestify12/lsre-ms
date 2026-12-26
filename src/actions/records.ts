@@ -5,7 +5,7 @@ import { formAction } from "@/lib/actions";
 import { DomainError } from "@/lib/errors";
 import { canActOnOwner, canWriteOwner } from "@/lib/services/access";
 import { completeActivity, logActivity } from "@/lib/services/activities";
-import { DOCUMENT_TYPES, uploadDocument } from "@/lib/services/documents";
+import { DOCUMENT_TYPES, deleteDocument, documentOwner, uploadDocument } from "@/lib/services/documents";
 import { canAccessLead } from "@/lib/services/leads";
 import { checkbox, file, id, oneOf, optDate, optId, optText } from "@/lib/validation";
 
@@ -27,6 +27,13 @@ export const uploadDocumentAction = formAction(
     await uploadDocument(user, input);
   },
 );
+
+export const deleteDocumentAction = formAction({ schema: z.object({ documentId: id() }) }, async ({ documentId }, user) => {
+  const owner = await documentOwner(documentId);
+  if (!owner) throw new DomainError("not_found");
+  if (!(await canWriteOwner(user, owner.ownerType, owner.ownerId))) throw new DomainError("forbidden");
+  await deleteDocument(user, documentId);
+});
 
 const activityTypes = ["call", "whatsapp", "email", "meeting", "viewing", "note", "task"] as const;
 

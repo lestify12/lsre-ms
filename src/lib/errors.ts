@@ -63,6 +63,8 @@ export const ERROR_CODES = [
   "phones_not_set_up",
   "phones_google",
   "developer_in_use",
+  "document_retained",
+  "document_in_use",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

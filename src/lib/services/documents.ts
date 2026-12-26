@@ -3,7 +3,7 @@ import { addDays, todayInDubai } from "../format";
 import { audit, getDb, withActor, type Trx } from "../db";
 import type { AccessMode, CurrentUser } from "../auth/permissions";
 import { DomainError } from "../errors";
-import { maxEncryptedBytes, putObject } from "../storage";
+import { deleteObject, maxEncryptedBytes, putObject } from "../storage";
 import { feeRuleOr } from "./fee-rules";
 
 export const DOCUMENT_TYPES = [
@@ -81,6 +81,40 @@ export async function storeDocument(
     new: { ownerType: input.ownerType, ownerId: input.ownerId, docType: input.docType, isSensitive },
   });
   return doc.id;
+}
+
+/** Files kept as anti-money-laundering records: those on clients and deals can't be deleted before their retention date. */
+const RETAINED_OWNERS: DocumentOwnerType[] = ["contact", "deal"];
+
+/**
+ * Deletes a document and its stored file. The caller checks the user may change the record it belongs to.
+ * Refused for client and deal files still inside their retention period, and for files a form or listing points at.
+ */
+export async function deleteDocument(user: CurrentUser, documentId: string) {
+  const key = await withActor(user, async (trx) => {
+    const doc = await trx.selectFrom("documents").selectAll().where("id", "=", documentId).executeTakeFirst();
+    if (!doc) throw new DomainError("not_found");
+    if (RETAINED_OWNERS.includes(doc.ownerType as DocumentOwnerType) && doc.retainUntil && doc.retainUntil > todayInDubai())
+      throw new DomainError("document_retained", doc.retainUntil);
+    const linked = await Promise.all([
+      trx.selectFrom("contactIdentityDocuments").select("documentId").where("documentId", "=", documentId).executeTakeFirst(),
+      trx.selectFrom("listings").select("id").where("sellerAgreementDocumentId", "=", documentId).executeTakeFirst(),
+      trx.selectFrom("dealForms").select("documentId").where("documentId", "=", documentId).executeTakeFirst(),
+    ]);
+    if (linked.some(Boolean)) throw new DomainError("document_in_use");
+    await trx.deleteFrom("documents").where("id", "=", documentId).execute();
+    await audit(trx, user, "delete", "document", documentId, {
+      old: { ownerType: doc.ownerType, ownerId: doc.ownerId, docType: doc.docType, fileName: doc.fileName, sha256: doc.sha256 },
+    });
+    return doc.storageKey;
+  });
+  // The record is gone; a file left behind by a failed delete is harmless and unreachable.
+  await deleteObject(key).catch(() => undefined);
+}
+
+/** The record a document belongs to, for permission checks. */
+export async function documentOwner(documentId: string) {
+  return getDb().selectFrom("documents").select(["ownerType", "ownerId"]).where("id", "=", documentId).executeTakeFirst();
 }
 
 export async function uploadDocument(

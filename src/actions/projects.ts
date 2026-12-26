@@ -14,6 +14,7 @@ import {
   createPaymentPlan,
   createProject,
   deleteDeveloper,
+  updateDeveloperRegistration,
   parseUnitRows,
   setPaymentPlanActive,
   setUnitStatus,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/services/projects";
 import { DomainError, toErrorCode } from "@/lib/errors";
 import { importDldProjects } from "@/lib/services/dld-projects";
-import { checkbox, date, id, money, oneOf, optDate, optId, optInt, optMoney, optNum, optPct, optText, pct, text } from "@/lib/validation";
+import { checkbox, date, id, money, oneOf, optDate, optEmail, optId, optInt, optMoney, optNum, optPct, optText, pct, text } from "@/lib/validation";
 
 const propertyTypes = ["apartment", "villa", "townhouse", "penthouse", "duplex", "plot", "office", "retail", "warehouse", "other"] as const;
 const projectStatuses = ["pre_launch", "launched", "under_construction", "completed", "on_hold", "cancelled"] as const;
@@ -35,8 +36,6 @@ const developerFields = {
   name: text(),
   nameAr: optText(),
   trn: optText(),
-  agencyRegistrationId: optText(),
-  agencyAgreementExpiry: optDate(),
   defaultCommissionPct: optPct(),
   defaultEligibilityPct: optPct(),
   paymentTermsDays: optInt(),
@@ -230,6 +229,29 @@ export async function uploadProjectPhotoAction(formData: FormData): Promise<{ ok
     return { ok: false, error: toErrorCode(err)?.code ?? "unexpected" };
   }
 }
+
+export const updateDeveloperRegistrationAction = formAction(
+  {
+    permission: "manageProjects",
+    schema: z.object({
+      developerId: id(),
+      isRegistered: checkbox(),
+      agencyRegistrationId: optText(),
+      agencyAgreementExpiry: optDate(),
+      registeredOn: optDate(),
+      registeredEmail: optEmail(),
+      registeredContactName: optText(),
+      registeredPhone: optText(),
+      developerContactName: optText(),
+      developerContactEmail: optEmail(),
+      developerContactPhone: optText(),
+      registrationNotes: optText(),
+    }),
+  },
+  async ({ developerId, ...input }, user) => {
+    await updateDeveloperRegistration(user, developerId, input);
+  },
+);
 
 export const deleteDeveloperAction = formAction(
   { permission: "manageSettings", schema: z.object({ locale: optText(), developerId: id() }) },

@@ -564,6 +564,15 @@ export interface Developers {
   notes: string | null;
   paymentTermsDays: number | null;
   trn: string | null;
+  isRegistered: Generated<boolean>;
+  registeredOn: string | null;
+  registeredEmail: string | null;
+  registeredContactName: string | null;
+  registeredPhone: string | null;
+  developerContactName: string | null;
+  developerContactEmail: string | null;
+  developerContactPhone: string | null;
+  registrationNotes: string | null;
 }
 
 export interface Documents {

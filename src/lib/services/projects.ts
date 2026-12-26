@@ -20,8 +20,6 @@ export type DeveloperInput = {
   name: string;
   nameAr?: string;
   trn?: string;
-  agencyRegistrationId?: string;
-  agencyAgreementExpiry?: string;
   defaultCommissionPct?: number;
   defaultEligibilityPct?: number;
   paymentTermsDays?: number;
@@ -33,8 +31,6 @@ function developerValues(d: DeveloperInput) {
     name: d.name,
     nameAr: d.nameAr ?? null,
     trn: d.trn ?? null,
-    agencyRegistrationId: d.agencyRegistrationId ?? null,
-    agencyAgreementExpiry: d.agencyAgreementExpiry ?? null,
     defaultCommissionPct: d.defaultCommissionPct === undefined ? null : String(d.defaultCommissionPct),
     defaultEligibilityPct: d.defaultEligibilityPct === undefined ? null : String(d.defaultEligibilityPct),
     paymentTermsDays: d.paymentTermsDays ?? null,
@@ -42,9 +38,47 @@ function developerValues(d: DeveloperInput) {
   };
 }
 
+/** Our agency's registration with a developer, edited in its own box on the developer page. */
+export type DeveloperRegistrationInput = {
+  isRegistered: boolean;
+  agencyRegistrationId?: string;
+  agencyAgreementExpiry?: string;
+  registeredOn?: string;
+  registeredEmail?: string;
+  registeredContactName?: string;
+  registeredPhone?: string;
+  developerContactName?: string;
+  developerContactEmail?: string;
+  developerContactPhone?: string;
+  registrationNotes?: string;
+};
+
+export async function updateDeveloperRegistration(user: CurrentUser, id: string, r: DeveloperRegistrationInput) {
+  requireManage(user);
+  const values = {
+    isRegistered: r.isRegistered,
+    agencyRegistrationId: r.agencyRegistrationId ?? null,
+    agencyAgreementExpiry: r.agencyAgreementExpiry ?? null,
+    registeredOn: r.registeredOn ?? null,
+    registeredEmail: r.registeredEmail ?? null,
+    registeredContactName: r.registeredContactName ?? null,
+    registeredPhone: r.registeredPhone ?? null,
+    developerContactName: r.developerContactName ?? null,
+    developerContactEmail: r.developerContactEmail ?? null,
+    developerContactPhone: r.developerContactPhone ?? null,
+    registrationNotes: r.registrationNotes ?? null,
+  };
+  await withActor(user, async (trx) => {
+    const old = await trx.selectFrom("developers").selectAll().where("id", "=", id).executeTakeFirst();
+    if (!old) throw new DomainError("not_found");
+    await trx.updateTable("developers").set(values).where("id", "=", id).execute();
+    await audit(trx, user, "update", "developer", id, { new: { registration: values } });
+  });
+}
+
 /**
- * Developers, with how many projects each has. `registered`: "yes" for those we hold an agency registration with
- * (a registration ID is entered), "no" for the rest.
+ * Developers, with how many projects each has. `registered`: "yes" for those we are registered with (marked
+ * registered, or a registration ID is entered), "no" for the rest.
  */
 export async function listDevelopers(filters: { q?: string; registered?: "yes" | "no" } = {}) {
   let q = getDb()
@@ -57,14 +91,15 @@ export async function listDevelopers(filters: { q?: string; registered?: "yes" |
     const like = `%${filters.q.replace(/[%_\\]/g, "\\$&")}%`;
     q = q.where((eb) => eb.or([eb("name", "ilike", like), eb("nameAr", "ilike", like), eb("agencyRegistrationId", "ilike", like)]));
   }
-  if (filters.registered === "yes") q = q.where(sql<boolean>`nullif(trim(agency_registration_id), '') is not null`);
-  if (filters.registered === "no") q = q.where(sql<boolean>`nullif(trim(agency_registration_id), '') is null`);
+  const registered = sql<boolean>`(is_registered or nullif(trim(agency_registration_id), '') is not null)`;
+  if (filters.registered === "yes") q = q.where(registered);
+  if (filters.registered === "no") q = q.where(sql<boolean>`not ${registered}`);
   return q.orderBy("name").execute();
 }
 
 /** Our standing with a developer: registered (with no expiry or one still ahead), registration expired, or not registered. */
-export function registrationStatus(d: { agencyRegistrationId: string | null; agencyAgreementExpiry: string | null }, today: string) {
-  if (!d.agencyRegistrationId?.trim()) return "none" as const;
+export function registrationStatus(d: { isRegistered: boolean; agencyRegistrationId: string | null; agencyAgreementExpiry: string | null }, today: string) {
+  if (!d.isRegistered && !d.agencyRegistrationId?.trim()) return "none" as const;
   if (d.agencyAgreementExpiry && d.agencyAgreementExpiry < today) return "expired" as const;
   return "registered" as const;
 }

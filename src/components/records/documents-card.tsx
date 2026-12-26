@@ -1,9 +1,10 @@
 import { shareDocumentAction } from "@/actions/portal";
-import { uploadDocumentAction } from "@/actions/records";
+import { deleteDocumentAction, uploadDocumentAction } from "@/actions/records";
 import { FormDrawer } from "@/components/drawer";
 import { ActionForm, CheckboxField, DateField, FileField, SelectField } from "@/components/form";
+import { Icon } from "@/components/icons";
 import { Badge, Card, Empty } from "@/components/ui";
-import type { Locale } from "@/i18n/config";
+import { fmt, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { formatDay, formatDateTime } from "@/lib/format";
 import { listDocuments, type DocumentOwnerType, type DocumentType } from "@/lib/services/documents";
@@ -75,6 +76,17 @@ export async function DocumentsCard({
                   <ActionForm action={shareDocumentAction} inline submitVariant="ghost" submitLabel={d.sharedWithClient ? m.documents.unshare : m.documents.share}>
                     <input type="hidden" name="documentId" value={d.id} />
                     <input type="hidden" name="shared" value={d.sharedWithClient ? "false" : "true"} />
+                  </ActionForm>
+                ) : null}
+                {canUpload ? (
+                  <ActionForm
+                    action={deleteDocumentAction}
+                    inline
+                    submitLabel={m.documents.delete}
+                    submitIcon={<Icon name="trash" />}
+                    confirm={fmt(m.documents.deleteConfirm, { name: d.fileName })}
+                  >
+                    <input type="hidden" name="documentId" value={d.id} />
                   </ActionForm>
                 ) : null}
               </div>

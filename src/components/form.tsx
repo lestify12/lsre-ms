@@ -39,6 +39,7 @@ export function ActionForm({
   successMessage,
   confirm,
   inline = false,
+  submitIcon,
 }: {
   action: FormActionFn;
   children?: ReactNode;
@@ -53,6 +54,8 @@ export function ActionForm({
   confirm?: string;
   /** Lay out fields and button in one row. */
   inline?: boolean;
+  /** Show this icon as the button, with submitLabel as its tooltip and accessible name. */
+  submitIcon?: ReactNode;
 }) {
   const { m } = useI18n();
   const [state, formAction, submitting] = useActionState(action, idleState);
@@ -118,9 +121,21 @@ export function ActionForm({
               drawer && !inline && "sticky -bottom-5 z-10 -mx-5 -mb-5 border-t border-zinc-200 bg-white px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
             )}
           >
-            <button type="submit" disabled={pending} className={buttonClass(submitVariant, inline ? "sm" : "md")}>
-              {pending ? (pendingLabel ?? m.common.saving) : submitLabel}
-            </button>
+            {submitIcon ? (
+              <button
+                type="submit"
+                disabled={pending}
+                aria-label={submitLabel}
+                title={submitLabel}
+                className="grid size-8 place-items-center rounded-md text-zinc-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+              >
+                {submitIcon}
+              </button>
+            ) : (
+              <button type="submit" disabled={pending} className={buttonClass(submitVariant, inline ? "sm" : "md")}>
+                {pending ? (pendingLabel ?? m.common.saving) : submitLabel}
+              </button>
+            )}
           </div>
         ) : null}
         {state.status === "error" && inline ? (
