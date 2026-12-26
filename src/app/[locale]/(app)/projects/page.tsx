@@ -9,7 +9,7 @@ import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { formatAedCompact, formatDay, formatNumber, formatPct } from "@/lib/format";
 import { searchParam } from "@/lib/search-params";
-import { listProjects, projectPreview, unitStock } from "@/lib/services/projects";
+import { coverPosition, listProjects, projectPreview, unitStock } from "@/lib/services/projects";
 
 type Stock = ReturnType<typeof unitStock>;
 
@@ -25,10 +25,10 @@ function StockBar({ stock, className }: { stock: Stock; className?: string }) {
   );
 }
 
-function Cover({ id, has, className }: { id: string; has: boolean; className: string }) {
+function Cover({ id, has, className, position }: { id: string; has: boolean; className: string; position: string }) {
   return has ? (
     // eslint-disable-next-line @next/next/no-img-element -- served from our own route
-    <img src={`/api/projects/${id}/cover`} alt="" loading="lazy" className={cn("bg-zinc-100 object-cover object-bottom", className)} />
+    <img src={`/api/projects/${id}/cover`} alt="" loading="lazy" className={cn("bg-zinc-100 object-cover", className)} style={{ objectPosition: position }} />
   ) : (
     <div className={cn("grid place-items-center bg-[repeating-linear-gradient(135deg,var(--color-zinc-50)_0_8px,var(--color-zinc-100)_8px_9px)] text-zinc-300", className)}>
       <Icon name="building" className="size-6" />
@@ -118,7 +118,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
                 const ho = handover(p.expectedHandover, locale);
                 const row = (
                   <>
-                    <Cover id={p.id} has={p.hasCover} className="h-14 w-20 shrink-0 rounded-lg" />
+                    <Cover id={p.id} has={p.hasCover} position={coverPosition(p)} className="h-14 w-20 shrink-0 rounded-lg" />
                     <div className="min-w-0 flex-1">
                       <bdi className="block truncate text-sm font-semibold text-zinc-900">{name}</bdi>
                       <div className="truncate text-xs text-zinc-500">
@@ -189,7 +189,7 @@ function Preview({ data, m, locale }: { data: NonNullable<Awaited<ReturnType<typ
       : `${m.enums.propertyType[x.propertyType]}${x.bedrooms ? ` · ${fmt(m.listings.bedsShort, { n: formatNumber(x.bedrooms, locale) })}` : ""}`;
   return (
     <>
-      <Cover id={p.id} has={Boolean(p.coverKey)} className="aspect-[16/9] w-full" />
+      <Cover id={p.id} has={Boolean(p.coverKey)} position={coverPosition(p)} className="aspect-[16/9] w-full" />
       <div className="space-y-5 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">

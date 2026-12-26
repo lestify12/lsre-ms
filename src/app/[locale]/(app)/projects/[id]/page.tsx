@@ -9,6 +9,8 @@ import {
   togglePaymentPlanAction,
   unitStatusAction,
   updateProjectAction,
+  deleteProjectAction,
+  setProjectCoverFocusAction,
 } from "@/actions/projects";
 import { FormDrawer } from "@/components/drawer";
 import { ActionForm, DateField, FieldGrid, FileField, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
@@ -22,10 +24,11 @@ import type { InventoryStatus } from "@/lib/db-types";
 import { formatAed, formatDateTime, formatDay, formatNumber, formatPct } from "@/lib/format";
 import { searchParam } from "@/lib/search-params";
 import { listCommunities } from "@/lib/services/locations";
-import { commissionTermsFor, getProject, listCommissionRules, listDevelopers, listPaymentPlans, listUnits } from "@/lib/services/projects";
+import { commissionTermsFor, coverPosition, getProject, listCommissionRules, listDevelopers, listPaymentPlans, listUnits } from "@/lib/services/projects";
 import { todayInDubai } from "@/lib/format";
 import { inventoryTone } from "@/lib/tones";
 import { ProjectFields } from "../project-fields";
+import { CoverFramer } from "./cover-framer";
 
 const MILESTONE_ROWS = 8;
 
@@ -72,6 +75,18 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         badges={<Badge>{m.enums.projectStatus[project.status]}</Badge>}
         actions={
           <>
+            {can(user, "manageSettings") ? (
+              <ActionForm
+                action={deleteProjectAction}
+                inline
+                submitLabel={m.projects.deleteProject}
+                submitVariant="danger"
+                confirm={fmt(m.projects.deleteProjectConfirm, { name: project.name })}
+              >
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="projectId" value={id} />
+              </ActionForm>
+            ) : null}
             {canManage ? (
               <FormDrawer label={m.projects.editProject} title={`${m.projects.editProject} · ${name}`} size="xl" variant="secondary">
                 <ActionForm action={updateProjectAction} submitLabel={m.common.save}>
@@ -266,18 +281,33 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
             title={m.projects.cover}
             actions={
               canManage ? (
+                <div className="flex gap-2">
+                {project.coverKey ? (
+                  <FormDrawer label={m.projects.frameCover} title={m.projects.frameCover} size="lg" variant="secondary">
+                    <ActionForm action={setProjectCoverFocusAction} submitLabel={m.common.save}>
+                      <input type="hidden" name="projectId" value={id} />
+                      <CoverFramer
+                        src={`/api/projects/${id}/cover?v=${project.coverKey.slice(-8)}`}
+                        x={project.coverFocusX ?? 50}
+                        y={project.coverFocusY ?? 100}
+                        hint={m.projects.frameCoverHint}
+                      />
+                    </ActionForm>
+                  </FormDrawer>
+                ) : null}
                 <FormDrawer label={project.coverKey ? m.projects.changeCover : m.projects.addCover} size="md">
                   <ActionForm action={setProjectCoverAction} submitLabel={m.common.upload}>
                     <input type="hidden" name="projectId" value={id} />
                     <FileField name="photo" label={m.projects.cover} accept="image/jpeg,image/png,image/webp" />
                   </ActionForm>
                 </FormDrawer>
+                </div>
               ) : null
             }
           >
             {project.coverKey ? (
               // eslint-disable-next-line @next/next/no-img-element -- served from our own route
-              <img src={`/api/projects/${id}/cover?v=${project.coverKey.slice(-8)}`} alt="" className="aspect-[16/9] w-full rounded-lg object-cover object-bottom" />
+              <img src={`/api/projects/${id}/cover?v=${project.coverKey.slice(-8)}`} alt="" className="aspect-[16/9] w-full rounded-lg object-cover" style={{ objectPosition: coverPosition(project) }} />
             ) : (
               <p className="text-sm text-zinc-500">{m.projects.noCover}</p>
             )}

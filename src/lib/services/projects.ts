@@ -6,7 +6,7 @@ import { can, type CurrentUser } from "../auth/permissions";
 import { assertPlanTotals100 } from "../domain/payment-schedule";
 import { DomainError } from "../errors";
 import { todayInDubai } from "../format";
-import { putObject } from "../storage";
+import { deleteObject, putObject } from "../storage";
 
 function requireManage(user: CurrentUser) {
   if (!can(user, "manageProjects")) throw new DomainError("forbidden");
@@ -133,6 +133,50 @@ export async function updateDeveloper(user: CurrentUser, id: string, input: Deve
  * documents filed under it or its projects. Marketing campaigns, marketing leads and buildings that only point at it
  * lose the link and stay.
  */
+/**
+ * Deletes one project with its units, payment plans and commission rules (admins only). Refused while deals
+ * use its units or plans, or documents are filed under it. Campaigns and marketing leads keep their record and
+ * lose the link.
+ */
+export async function deleteProject(user: CurrentUser, id: string) {
+  if (!can(user, "manageSettings")) throw new DomainError("forbidden");
+  const coverKey = await withActor(user, async (trx) => {
+    const project = await trx.selectFrom("projects").selectAll().where("id", "=", id).executeTakeFirst();
+    if (!project) throw new DomainError("not_found");
+    const count = async (q: Promise<{ n: string | number | bigint } | undefined>) => Number((await q)?.n ?? 0);
+    const deals = await count(
+      trx
+        .selectFrom("deals")
+        .select((eb) => eb.fn.countAll().as("n"))
+        .where((eb) =>
+          eb.or([
+            eb("projectUnitId", "in", eb.selectFrom("projectUnits").select("id").where("projectId", "=", id)),
+            eb("paymentPlanId", "in", eb.selectFrom("paymentPlans").select("id").where("projectId", "=", id)),
+          ]),
+        )
+        .executeTakeFirst() as Promise<{ n: string } | undefined>,
+    );
+    const documents = await count(
+      trx.selectFrom("documents").select((eb) => eb.fn.countAll().as("n")).where("ownerType", "=", "project").where("ownerId", "=", id).executeTakeFirst() as Promise<{ n: string } | undefined>,
+    );
+    const blockers = [deals && `${deals} deals`, documents && `${documents} documents`].filter(Boolean);
+    if (blockers.length) throw new DomainError("project_in_use", blockers.join(", "));
+    const units = await count(trx.selectFrom("projectUnits").select((eb) => eb.fn.countAll().as("n")).where("projectId", "=", id).executeTakeFirst() as Promise<{ n: string } | undefined>);
+
+    await trx.updateTable("marketingCampaigns").set({ projectId: null }).where("projectId", "=", id).execute();
+    await trx.updateTable("marketingLeads").set({ projectId: null }).where("projectId", "=", id).execute();
+    await trx.deleteFrom("paymentPlans").where("projectId", "=", id).execute();
+    await trx.deleteFrom("projectUnits").where("projectId", "=", id).execute();
+    await trx.deleteFrom("projectCommissionRules").where("projectId", "=", id).execute();
+    await trx.deleteFrom("projects").where("id", "=", id).execute();
+    const { coverKey: key, ...rest } = project;
+    await audit(trx, user, "delete", "project", id, { old: { ...rest, units } });
+    return key;
+  });
+  // The record is gone; a cover file left behind by a failed delete is unreachable.
+  if (coverKey) await deleteObject(coverKey).catch(() => undefined);
+}
+
 export async function deleteDeveloper(user: CurrentUser, id: string) {
   if (!can(user, "manageSettings")) throw new DomainError("forbidden");
   await withActor(user, async (trx) => {
@@ -238,6 +282,8 @@ export async function listProjects(filters: { developerId?: string; q?: string; 
       "communities.name as communityName",
       "communities.nameAr as communityNameAr",
       sql<boolean>`projects.cover_key is not null`.as("hasCover"),
+      "projects.coverFocusX",
+      "projects.coverFocusY",
     ])
     .select((eb) => [
       eb
@@ -602,9 +648,26 @@ export async function setProjectCover(user: CurrentUser, projectId: string, file
   if (file.size > MAX_COVER_BYTES) throw new DomainError("file_too_large");
   const key = await putObject(Buffer.from(await file.arrayBuffer()), { encrypt: false, contentType: file.type });
   await withActor(user, async (trx) => {
-    const done = await trx.updateTable("projects").set({ coverKey: key, coverMime: file.type }).where("id", "=", projectId).executeTakeFirst();
+    const done = await trx.updateTable("projects").set({ coverKey: key, coverMime: file.type, coverFocusX: null, coverFocusY: null }).where("id", "=", projectId).executeTakeFirst();
     if (!done.numUpdatedRows) throw new DomainError("not_found");
     await audit(trx, user, "update", "projects", projectId, { new: { cover: true } });
+  });
+}
+
+/** CSS object-position for a cover photo; the default keeps the bottom (a tower's base) in view. */
+export function coverPosition(p: { coverFocusX?: number | null; coverFocusY?: number | null }) {
+  return `${p.coverFocusX ?? 50}% ${p.coverFocusY ?? 100}%`;
+}
+
+/** Saves which part of the cover photo stays in view when it is cropped. */
+export async function setProjectCoverFocus(user: CurrentUser, projectId: string, x: number, y: number) {
+  if (!can(user, "manageProjects")) throw new DomainError("forbidden");
+  const fx = Math.round(Math.min(100, Math.max(0, x)));
+  const fy = Math.round(Math.min(100, Math.max(0, y)));
+  await withActor(user, async (trx) => {
+    const done = await trx.updateTable("projects").set({ coverFocusX: fx, coverFocusY: fy }).where("id", "=", projectId).executeTakeFirst();
+    if (!done.numUpdatedRows) throw new DomainError("not_found");
+    await audit(trx, user, "update", "projects", projectId, { new: { coverFocus: [fx, fy] } });
   });
 }
 

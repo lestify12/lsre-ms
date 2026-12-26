@@ -46,6 +46,33 @@ const norm = (s: string) =>
     .replace(/[^a-z0-9]/g, "");
 
 /** The part of a file name that names the project: no folder, extension, "cover", or trailing copy numbers. */
+/** Size words and other filler that sites and phones add at the end of a file name. */
+const FILLER = new Set(["xs", "sm", "md", "lg", "xl", "xxl", "xxxl", "thumb", "thumbnail", "small", "medium", "large", "big", "full", "hd", "fhd", "uhd", "4k", "hq", "lq", "web", "min", "final", "copy", "edit", "edited", "img", "scaled", "resized", "compressed", "original", "orig"]);
+
+/**
+ * True for a trailing piece of a file name that is not part of the project's name: filler words, numbers,
+ * and random codes such as "eEubS", "rXL5x" or "7hdk0" (letters mixed with digits, or capitals inside a word).
+ */
+function isNoise(token: string) {
+  const t = token.toLowerCase();
+  if (FILLER.has(t)) return true;
+  if (/^\d+$/.test(t)) return true;
+  if (/\d/.test(token) && /[a-z]/i.test(token) && !/^\d+(st|nd|rd|th|br|bed|beds)$/i.test(token)) return true;
+  if (/[A-Z]/.test(token.slice(1)) && /[a-z]/.test(token) && token.length <= 8) return true;
+  return false;
+}
+
+/** The name with trailing noise pieces removed one at a time: every shorter form to try, longest first. */
+function trimmedForms(name: string): string[] {
+  const parts = name.split(/[\s_.-]+/).filter(Boolean);
+  const out: string[] = [];
+  while (parts.length > 1 && isNoise(parts[parts.length - 1])) {
+    parts.pop();
+    out.push(parts.join(" "));
+  }
+  return out;
+}
+
 function baseName(path: string) {
   const file = path.split(/[\\/]/).pop() ?? path;
   return file
@@ -99,7 +126,9 @@ export function BulkPhotos({ projects, t }: { projects: PhotoProject[]; t: BulkP
   const options = useMemo(() => projects.map((p) => ({ value: p.id, label: p.name, hint: p.developerName })), [projects]);
 
   function match(path: string): Pick<Row, "projectId" | "reason"> {
-    for (const raw of [baseName(path), folderName(path)]) {
+    const base = baseName(path);
+    const folder = folderName(path);
+    for (const raw of [base, ...trimmedForms(base), folder, ...trimmedForms(folder)]) {
       const n = norm(raw);
       if (!n) continue;
       const full = index.byFull.get(n);

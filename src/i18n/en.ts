@@ -205,6 +205,7 @@ export const en = {
     unit_has_live_deal: "This unit already has an open deal.",
     document_retained: "This client or deal file is kept as a legal record and can't be deleted before this date",
     document_in_use: "This file is attached to a form or listing, so it can't be deleted",
+    project_in_use: "This project can't be deleted because other records depend on it",
     developer_in_use: "This developer can't be deleted because other records depend on it",
     lead_has_deal: "This lead has a deal, so it can't be deleted. Mark it as lost instead.",
     unit_not_available: "This unit is not available.",
@@ -807,6 +808,10 @@ export const en = {
     projects: "Projects",
   },
   projects: {
+    frameCover: "Adjust framing",
+    frameCoverHint: "Drag the bright window, or click a spot, to choose the part of the photo that shows in the list and on this page.",
+    deleteProject: "Delete project",
+    deleteProjectConfirm: "Delete {name} with its units and payment plans? This can't be undone.",
     editProject: "Edit project",
     cover: "Cover photo",
     addCover: "Add photo",

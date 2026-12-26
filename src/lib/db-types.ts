@@ -1040,6 +1040,8 @@ export interface Projects {
   nameAr: string | null;
   reraProjectNumber: string | null;
   status: Generated<ProjectStatus>;
+  coverFocusX: number | null;
+  coverFocusY: number | null;
 }
 
 export interface ProjectUnits {

@@ -14,6 +14,8 @@ import {
   createPaymentPlan,
   createProject,
   deleteDeveloper,
+  deleteProject,
+  setProjectCoverFocus,
   updateDeveloperRegistration,
   parseUnitRows,
   setPaymentPlanActive,
@@ -253,11 +255,26 @@ export const updateDeveloperRegistrationAction = formAction(
   },
 );
 
+export const deleteProjectAction = formAction(
+  { permission: "manageSettings", schema: z.object({ locale: optText(), projectId: id() }) },
+  async ({ locale, projectId }, user) => {
+    await deleteProject(user, projectId);
+    redirect(`/${localeOf(locale)}/projects`);
+  },
+);
+
 export const deleteDeveloperAction = formAction(
   { permission: "manageSettings", schema: z.object({ locale: optText(), developerId: id() }) },
   async ({ locale, developerId }, user) => {
     await deleteDeveloper(user, developerId);
     redirect(`/${localeOf(locale)}/developers`);
+  },
+);
+
+export const setProjectCoverFocusAction = formAction(
+  { permission: "manageProjects", schema: z.object({ projectId: id(), x: z.coerce.number().min(0).max(100), y: z.coerce.number().min(0).max(100) }) },
+  async ({ projectId, x, y }, user) => {
+    await setProjectCoverFocus(user, projectId, x, y);
   },
 );
 
