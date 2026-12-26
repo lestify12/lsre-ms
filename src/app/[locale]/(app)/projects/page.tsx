@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { LiveSearchInput } from "@/components/live-search";
 import { Badge, cn, Empty, LinkButton } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
@@ -71,6 +72,11 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
               {t.dldImport}
             </LinkButton>
           ) : null}
+          {can(user, "manageProjects") ? (
+            <LinkButton href={`${base}/photos`} variant="secondary">
+              {t.bulkPhotos}
+            </LinkButton>
+          ) : null}
           {can(user, "manageProjects") ? <LinkButton href={`${base}/new`}>+ {t.new}</LinkButton> : null}
         </div>
       </div>
@@ -80,9 +86,9 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
           <div className="flex flex-wrap items-center gap-2.5 border-b border-zinc-100 p-3">
             <form action={base} className="min-w-56 flex-1">
               {inStock ? <input type="hidden" name="stock" value="1" /> : null}
-              <input
-                name="q"
+              <LiveSearchInput
                 defaultValue={q ?? ""}
+                reset={["p"]}
                 placeholder={t.searchHint}
                 aria-label={m.common.search}
                 className="block h-9 w-full rounded-lg border border-zinc-200 px-3 text-sm placeholder:text-zinc-400 focus:border-brand-600 focus:outline-none"

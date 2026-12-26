@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { formAction } from "@/lib/actions";
+import { requireActionUser } from "@/lib/auth/session";
 import { isLocale } from "@/i18n/config";
 import { fmt } from "@/i18n/config";
 import { getMessages } from "@/i18n/messages";
@@ -20,7 +21,7 @@ import {
   upsertUnits,
   type MilestoneInput,
 } from "@/lib/services/projects";
-import { DomainError } from "@/lib/errors";
+import { DomainError, toErrorCode } from "@/lib/errors";
 import { importDldProjects } from "@/lib/services/dld-projects";
 import { checkbox, date, id, money, oneOf, optDate, optId, optInt, optMoney, optNum, optPct, optText, pct, text } from "@/lib/validation";
 
@@ -214,6 +215,20 @@ export const importDldProjectsAction = formAction(
     return { status: "success", message: lines.join("\n") };
   },
 );
+
+/** One photo from the bulk photo upload: sets it as the project's cover. Called once per file by the browser. */
+export async function uploadProjectPhotoAction(formData: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const user = await requireActionUser("manageProjects");
+    const projectId = id().safeParse(formData.get("projectId"));
+    const photo = formData.get("photo");
+    if (!projectId.success || !(photo instanceof File)) return { ok: false, error: "invalid_input" };
+    await setProjectCover(user, projectId.data, photo);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: toErrorCode(err)?.code ?? "unexpected" };
+  }
+}
 
 export const setProjectCoverAction = formAction(
   { permission: "manageProjects", schema: z.object({ projectId: id(), photo: z.instanceof(File) }) },

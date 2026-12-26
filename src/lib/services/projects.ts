@@ -503,6 +503,16 @@ export async function projectCover(projectId: string) {
   return getDb().selectFrom("projects").select(["coverKey", "coverMime"]).where("id", "=", projectId).where("coverKey", "is not", null).executeTakeFirst();
 }
 
+/** Every project with its developer and whether it has a cover photo, for matching photo files to projects. */
+export async function projectsForPhotos() {
+  return getDb()
+    .selectFrom("projects")
+    .innerJoin("developers", "developers.id", "projects.developerId")
+    .select(["projects.id", "projects.name", "developers.name as developerName", sql<boolean>`projects.cover_key is not null`.as("hasCover")])
+    .orderBy("projects.name")
+    .execute();
+}
+
 /** Units of a project grouped by type: how many of each are available and the lowest available price. */
 export async function projectPreview(projectId: string) {
   const project = await getProject(projectId);
