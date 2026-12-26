@@ -35,7 +35,10 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   const { locale, m } = await getI18n();
   const project = await getProject(id);
   if (!project) notFound();
-  const rawStatus = searchParam(await searchParams, "status");
+  const sp = await searchParams;
+  const rawStatus = searchParam(sp, "status");
+  // Opened from a developer's page: the trail goes back through that developer.
+  const fromDeveloper = searchParam(sp, "from") === "developer";
   const status = rawStatus && rawStatus in m.enums.inventoryStatus ? (rawStatus as InventoryStatus) : undefined;
   const canManage = can(user, "manageProjects");
   const canHold = can(user, "manageDeals") || canManage;
@@ -55,6 +58,15 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
   return (
     <>
       <PageHeader
+        breadcrumbs={
+          fromDeveloper
+            ? [
+                { label: m.developers.title, href: `/${locale}/developers` },
+                { label: project.developerName, href: `/${locale}/developers/${project.developerId}` },
+                { label: name },
+              ]
+            : [{ label: m.projects.title, href: `/${locale}/projects` }, { label: name }]
+        }
         title={name}
         subtitle={`${project.developerName}${project.communityName ? ` · ${locale === "ar" && project.communityNameAr ? project.communityNameAr : project.communityName}` : ""}`}
         badges={<Badge>{m.enums.projectStatus[project.status]}</Badge>}
@@ -96,7 +108,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
               {statusFilters.map((s) => (
                 <Link
                   key={s ?? "all"}
-                  href={s ? `${base}?status=${s}` : base}
+                  href={`${base}?${new URLSearchParams({ ...(s ? { status: s } : {}), ...(fromDeveloper ? { from: "developer" } : {}) })}`}
                   className={cn("rounded-md px-2.5 py-1", s === status ? "bg-brand-50 font-medium text-brand-800" : "text-zinc-600 hover:bg-zinc-100")}
                 >
                   {s ? m.enums.inventoryStatus[s] : m.common.all}

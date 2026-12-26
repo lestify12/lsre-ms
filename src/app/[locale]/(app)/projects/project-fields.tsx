@@ -1,3 +1,4 @@
+import { SearchSelectField } from "@/components/search-select";
 import { DateField, FieldGrid, NumberField, SelectField, TextField } from "@/components/form";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
@@ -22,7 +23,7 @@ export function ProjectFields({
 }) {
   return (
     <FieldGrid cols={3}>
-      <SelectField
+      <SearchSelectField
         name="developerId"
         label={m.projects.developer}
         required
@@ -32,7 +33,7 @@ export function ProjectFields({
       />
       <TextField name="name" label={m.common.name} required defaultValue={p?.name ?? ""} />
       <TextField name="nameAr" label={m.common.nameAr} dir="rtl" defaultValue={p?.nameAr ?? ""} />
-      <SelectField
+      <SearchSelectField
         name="communityId"
         label={m.projects.community}
         placeholder={m.common.select}

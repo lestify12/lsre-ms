@@ -55,8 +55,8 @@ export async function DocumentsCard({
       ) : (
         <ul className="divide-y divide-zinc-100 text-sm">
           {docs.map((d) => (
-            <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-              <div className="min-w-0">
+            <li key={d.id} className="flex items-center justify-between gap-2 py-2">
+              <div className="min-w-0 flex-1">
                 <a href={`/api/documents/${d.id}`} className="font-medium text-brand-700 hover:underline">
                   {m.documents.types[d.docType as DocumentType] ?? d.docType}
                 </a>
@@ -64,7 +64,7 @@ export async function DocumentsCard({
                   {d.fileName} · {d.uploadedByName} · {formatDateTime(d.uploadedAt, locale)}
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {d.expiryDate ? (
                   <span className="text-xs text-zinc-600">
                     {m.common.expires} {formatDay(d.expiryDate, locale)}

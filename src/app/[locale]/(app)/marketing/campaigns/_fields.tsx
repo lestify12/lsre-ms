@@ -1,3 +1,4 @@
+import { SearchSelectField } from "@/components/search-select";
 import { DateField, FieldGrid, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { CAMPAIGN_OBJECTIVES, CAMPAIGN_PLATFORMS } from "@/lib/services/marketing/campaigns";
 import type { Messages } from "../_ui";
@@ -33,7 +34,7 @@ export function CampaignFields({ m, options, values = {} }: { m: Messages; optio
         <SelectField name="platform" label={t.platform} required defaultValue={values.platform ?? "instagram_facebook"} options={CAMPAIGN_PLATFORMS.map((v) => ({ value: v, label: e.campaignPlatform[v] }))} />
         <TextField name="targetProperty" label={t.targetProperty} defaultValue={values.targetProperty ?? ""} />
         <SelectField name="listingId" label={t.targetListing} placeholder="—" defaultValue={values.listingId ?? ""} options={options.listings.map((l) => ({ value: l.id, label: `${l.reference}${l.titleEn ? ` · ${l.titleEn}` : ""}` }))} />
-        <SelectField name="projectId" label={t.targetProject} placeholder="—" defaultValue={values.projectId ?? ""} options={options.projects.map((p) => ({ value: p.id, label: p.name }))} />
+        <SearchSelectField name="projectId" label={t.targetProject} placeholder="—" defaultValue={values.projectId ?? ""} options={options.projects.map((p) => ({ value: p.id, label: p.name }))} />
       </FieldGrid>
       <TextAreaField name="audience" label={t.audience} hint={t.audienceHint} rows={2} defaultValue={values.audience ?? ""} />
       <FieldGrid cols={4}>

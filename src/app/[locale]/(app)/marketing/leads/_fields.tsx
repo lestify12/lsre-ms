@@ -1,3 +1,4 @@
+import { SearchSelectField } from "@/components/search-select";
 import { FieldGrid, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { MARKETING_PRIORITIES, PURCHASE_TIMELINES } from "@/lib/services/marketing/leads";
 import { toDubaiInput, type Messages } from "../_ui";
@@ -53,7 +54,7 @@ export function LeadFields({ m, options, values = {}, followUp = true }: { m: Me
           <TextField name="propertyLocation" label={t.location} defaultValue={values.propertyLocation ?? ""} />
           <SelectField name="campaignId" label={t.campaign} placeholder={t.noCampaign} defaultValue={values.campaignId ?? ""} options={options.campaigns.map((c) => ({ value: c.id, label: `${c.reference} · ${c.name}` }))} />
           <SelectField name="listingId" label={t.listing} placeholder={t.noListing} defaultValue={values.listingId ?? ""} options={options.listings.map((l) => ({ value: l.id, label: `${l.reference}${l.titleEn ? ` · ${l.titleEn}` : ""}` }))} />
-          <SelectField name="projectId" label={t.project} placeholder={t.noListing} defaultValue={values.projectId ?? ""} options={options.projects.map((p) => ({ value: p.id, label: p.name }))} />
+          <SearchSelectField name="projectId" label={t.project} placeholder={t.noListing} defaultValue={values.projectId ?? ""} options={options.projects.map((p) => ({ value: p.id, label: p.name }))} />
           <SelectField name="timeline" label={t.timeline} placeholder="—" defaultValue={values.timeline ?? ""} options={PURCHASE_TIMELINES.map((v) => ({ value: v, label: e.timeline[v] }))} />
           <NumberField name="budgetMin" label={t.budgetMin} defaultValue={num(values.budgetMin)} />
           <NumberField name="budgetMax" label={t.budgetMax} defaultValue={num(values.budgetMax)} />

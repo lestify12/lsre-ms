@@ -57,7 +57,7 @@ export default async function DeveloperPage({ params }: PageProps<"/[locale]/dev
               <ul className="divide-y divide-zinc-100 text-sm">
                 {projects.map((p) => (
                   <li key={p.id} className="flex items-center justify-between py-2">
-                    <Link href={`/${locale}/projects/${p.id}`} className="font-medium text-brand-700 hover:underline">
+                    <Link href={`/${locale}/projects/${p.id}?from=developer`} className="font-medium text-brand-700 hover:underline">
                       {locale === "ar" && p.nameAr ? p.nameAr : p.name}
                     </Link>
                     <Badge>{m.enums.projectStatus[p.status]}</Badge>

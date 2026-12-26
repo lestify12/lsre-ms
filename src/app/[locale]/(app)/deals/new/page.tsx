@@ -1,3 +1,4 @@
+import { SearchSelect } from "@/components/search-select";
 import { createDealAction } from "@/actions/deals";
 import { ContactPicker } from "@/components/contact-picker";
 import { ActionForm, DateField, FieldGrid, NumberField, SelectField, TextField } from "@/components/form";
@@ -61,15 +62,15 @@ export default async function NewDealPage({ searchParams }: PageProps<"/[locale]
           <form action={base} className="flex flex-wrap items-end gap-3">
             <input type="hidden" name="type" value="offplan" />
             {leadId ? <input type="hidden" name="leadId" value={leadId} /> : null}
-            <label className="text-sm">
+            <div className="text-sm">
               <span className="mb-1 block font-medium text-zinc-700">{m.deals.project}</span>
-              <select name="projectId" defaultValue={projectId ?? ""} className="h-9 min-w-64 rounded-md border border-zinc-300 px-2 text-sm">
-                <option value="">{m.common.select}</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name} · {p.developerName} ({p.availableCount})</option>
-                ))}
-              </select>
-            </label>
+              <SearchSelect
+                name="projectId"
+                className="w-80"
+                defaultValue={projectId ?? ""}
+                options={projects.map((p) => ({ value: p.id, label: p.name, hint: `${p.developerName} · ${p.availableCount}` }))}
+              />
+            </div>
             <button className="h-9 rounded-md border border-zinc-300 bg-white px-3 text-sm">{m.deals.chooseProject}</button>
           </form>
         </Card>
