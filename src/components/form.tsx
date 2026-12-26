@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { useI18n } from "@/i18n/client";
+import { DatePicker } from "./date-picker";
 import { SAVED_EVENT, useDrawer } from "./drawer";
 import { idleState, type ActionState, type FormActionFn } from "@/lib/action-state";
 import { Alert, buttonClass, cn } from "./ui";
@@ -204,15 +205,16 @@ export function Field({
   const errorKey = name && state.status === "error" ? state.fieldErrors?.[name] : undefined;
   const error = errorKey ? (m.validation[errorKey as keyof typeof m.validation] ?? m.validation.invalid) : undefined;
   return (
-    <div className={cn("min-w-0", className)}>
-      <label htmlFor={id} className="mb-1 block text-sm font-medium text-zinc-700">
+    <div className={cn("group/field min-w-0", className)} data-invalid={error ? "" : undefined}>
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-zinc-700">
         {label}
-        {required ? <span className="text-red-600"> *</span> : null}
+        {required ? <span className="text-red-500"> *</span> : null}
       </label>
       {children(id)}
-      {hint && !error ? <p className="mt-1 text-xs text-zinc-500">{hint}</p> : null}
+      {hint && !error ? <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">{hint}</p> : null}
       {error ? (
-        <p className="mt-1 text-xs text-red-700" role="alert">
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-600" role="alert">
+          <svg aria-hidden viewBox="0 0 20 20" className="size-3.5 shrink-0" fill="currentColor"><path d="M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4a1 1 0 0 1 1 1v3.5a1 1 0 1 1-2 0V7a1 1 0 0 1 1-1Zm0 8.5a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Z" /></svg>
           {error}
         </p>
       ) : null}
@@ -220,8 +222,24 @@ export function Field({
   );
 }
 
-const inputClass =
-  "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600 disabled:bg-zinc-100";
+export const inputClass =
+  "block w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-900 shadow-xs transition placeholder:text-zinc-400 hover:border-zinc-300 focus:border-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-700/10 disabled:bg-zinc-100 disabled:text-zinc-400 group-data-[invalid]/field:border-red-400 group-data-[invalid]/field:ring-4 group-data-[invalid]/field:ring-red-400/10";
+
+const FIELD_ICONS: Record<string, ReactNode> = {
+  email: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="m4 7 8 6 8-6" />
+    </>
+  ),
+  tel: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />,
+  url: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </>
+  ),
+};
 
 type InputProps = Omit<ComponentProps<"input">, "name" | "id"> & {
   name: string;
@@ -230,20 +248,46 @@ type InputProps = Omit<ComponentProps<"input">, "name" | "id"> & {
   fieldClassName?: string;
 };
 
-export function TextField({ name, label, hint, required, fieldClassName, className, ...rest }: InputProps) {
+export function TextField({ name, label, hint, required, fieldClassName, className, prefix, ...rest }: InputProps & { /** Short text inside the box before the value, e.g. "AED". */ prefix?: string }) {
+  const icon = rest.type ? FIELD_ICONS[rest.type] : undefined;
   return (
     <Field name={name} label={label} hint={hint} required={required} className={fieldClassName}>
-      {(id) => <input id={id} name={name} className={cn(inputClass, className)} {...rest} />}
+      {(id) => (
+        <div className="relative">
+          {icon ? (
+            <svg aria-hidden viewBox="0 0 24 24" className="pointer-events-none absolute start-3.5 top-1/2 size-[17px] -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+              {icon}
+            </svg>
+          ) : prefix ? (
+            <span className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-zinc-400">{prefix}</span>
+          ) : null}
+          <input id={id} name={name} className={cn(inputClass, "h-11", icon ? "ps-10" : null, prefix ? "ps-13" : null, className)} required={required} {...rest} />
+        </div>
+      )}
     </Field>
   );
 }
 
-export function NumberField(props: InputProps) {
+export function NumberField(props: InputProps & { prefix?: string }) {
   return <TextField inputMode="decimal" type="text" dir="ltr" {...props} />;
 }
 
-export function DateField(props: InputProps) {
-  return <TextField type="date" {...props} />;
+export function DateField({ name, label, hint, required, fieldClassName, defaultValue, min, max, disabled }: InputProps) {
+  return (
+    <Field name={name} label={label} hint={hint} required={required} className={fieldClassName}>
+      {(id) => (
+        <DatePicker
+          id={id}
+          name={name}
+          required={required}
+          disabled={disabled}
+          defaultValue={defaultValue == null ? "" : String(defaultValue)}
+          min={min == null ? undefined : String(min)}
+          max={max == null ? undefined : String(max)}
+        />
+      )}
+    </Field>
+  );
 }
 
 export function TextAreaField({
@@ -256,7 +300,7 @@ export function TextAreaField({
 }: Omit<ComponentProps<"textarea">, "name" | "id"> & { name: string; label: ReactNode; hint?: ReactNode; fieldClassName?: string }) {
   return (
     <Field name={name} label={label} hint={hint} required={required} className={fieldClassName}>
-      {(id) => <textarea id={id} name={name} rows={3} className={inputClass} {...rest} />}
+      {(id) => <textarea id={id} name={name} rows={3} className={cn(inputClass, "py-2.5 leading-relaxed")} {...rest} />}
     </Field>
   );
 }
@@ -284,42 +328,57 @@ export function SelectField({
   return (
     <Field name={name} label={label} hint={hint} required={required} className={fieldClassName}>
       {(id) => (
-        <select id={id} name={name} className={inputClass} {...rest}>
-          {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <select id={id} name={name} className={cn(inputClass, "h-11 cursor-pointer appearance-none pe-10")} {...rest}>
+            {placeholder !== undefined ? <option value="">{placeholder}</option> : null}
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute end-3.5 top-1/2 size-4 -translate-y-1/2 text-zinc-400">
+            <path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
       )}
     </Field>
   );
 }
 
+/** An on/off switch; with `description` it is drawn as a card with a line explaining what it does. */
 export function CheckboxField({
   name,
   label,
   defaultChecked,
   value,
   className,
+  description,
 }: {
   name: string;
   label: ReactNode;
   defaultChecked?: boolean;
   value?: string;
   className?: string;
+  description?: ReactNode;
 }) {
   return (
-    <label className={cn("flex items-center gap-2 text-sm text-zinc-700", className)}>
-      <input
-        type="checkbox"
-        name={name}
-        value={value}
-        defaultChecked={defaultChecked}
-        className="size-4 rounded border-zinc-300 text-brand-700 focus:ring-brand-600"
-      />
-      {label}
+    <label
+      className={cn(
+        "flex cursor-pointer items-center justify-between gap-4 text-sm",
+        description ? "rounded-xl border border-zinc-200 bg-zinc-50/60 px-4 py-3.5 hover:border-zinc-300" : "",
+        className,
+      )}
+    >
+      <span className="min-w-0">
+        <span className={cn("block", description ? "font-medium text-zinc-900" : "text-zinc-700")}>{label}</span>
+        {description ? <span className="mt-0.5 block text-xs text-zinc-500">{description}</span> : null}
+      </span>
+      <span className="relative inline-flex shrink-0">
+        <input type="checkbox" name={name} value={value} defaultChecked={defaultChecked} className="peer sr-only" />
+        <span className="h-6 w-11 rounded-full bg-zinc-300 transition peer-checked:bg-brand-700 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-700/15" />
+        <span className="absolute start-0.5 top-0.5 size-5 rounded-full bg-white shadow-sm transition peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5" />
+      </span>
     </label>
   );
 }

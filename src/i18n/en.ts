@@ -75,6 +75,14 @@ export const en = {
     notifications: "Notifications",
   },
   common: {
+    todayDate: "Today",
+    pickDate: "Pick a date",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    month: "Month",
+    year: "Year",
+    plusYear: "+1 year",
+    plusYears: "+2 years",
     searchList: "Type to search",
     noMatch: "No match",
     moreMatches: "{n} more, keep typing to narrow down",
@@ -766,6 +774,7 @@ export const en = {
   developers: {
     registrationTitle: "Our registration",
     isRegistered: "We are registered with this developer",
+    isRegisteredHint: "Shows a green Registered badge on this developer",
     registeredOn: "Registered on",
     ourDetails: "Registered under",
     registeredEmail: "Email registered",

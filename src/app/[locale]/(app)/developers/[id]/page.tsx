@@ -98,7 +98,7 @@ export default async function DeveloperPage({ params }: PageProps<"/[locale]/dev
                 <FormDrawer label={m.common.edit} title={`${t.registrationTitle} · ${name}`} size="xl">
                   <ActionForm action={updateDeveloperRegistrationAction} submitLabel={m.common.save}>
                     <input type="hidden" name="developerId" value={id} />
-                    <CheckboxField name="isRegistered" label={t.isRegistered} defaultChecked={developer.isRegistered} />
+                    <CheckboxField name="isRegistered" label={t.isRegistered} description={t.isRegisteredHint} defaultChecked={developer.isRegistered} />
                     <FieldGrid cols={3}>
                       <TextField name="agencyRegistrationId" label={t.agencyRegistrationId} dir="ltr" defaultValue={developer.agencyRegistrationId ?? ""} />
                       <DateField name="registeredOn" label={t.registeredOn} defaultValue={developer.registeredOn ?? ""} />

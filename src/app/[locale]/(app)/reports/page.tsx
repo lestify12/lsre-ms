@@ -1,3 +1,4 @@
+import { DatePicker } from "@/components/date-picker";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, Empty, NoAccess, PageHeader, Stat, Table, Td, Th } from "@/components/ui";
@@ -56,14 +57,14 @@ export default async function ReportsPage({ searchParams }: PageProps<"/[locale]
     <>
       <PageHeader title={m.reports.title} subtitle={`${formatDay(range.from, locale)} – ${formatDay(range.to, locale)}`} />
       <form className="mb-6 flex flex-wrap items-end gap-3 rounded-lg border border-zinc-200 bg-white p-3 text-sm">
-        <label className="grid gap-1">
+        <div className="grid gap-1">
           <span className="text-xs font-medium text-zinc-600">{m.reports.from}</span>
-          <input type="date" name="from" defaultValue={range.from} className="h-9 rounded-md border border-zinc-300 px-2" />
-        </label>
-        <label className="grid gap-1">
+          <DatePicker name="from" defaultValue={range.from} className="w-44" />
+        </div>
+        <div className="grid gap-1">
           <span className="text-xs font-medium text-zinc-600">{m.reports.to}</span>
-          <input type="date" name="to" defaultValue={range.to} className="h-9 rounded-md border border-zinc-300 px-2" />
-        </label>
+          <DatePicker name="to" defaultValue={range.to} className="w-44" />
+        </div>
         {teams.length > 0 ? (
           <label className="grid gap-1">
             <span className="text-xs font-medium text-zinc-600">{m.reports.team}</span>

@@ -65,6 +65,14 @@ export function SearchSelect({
   const selected = options.find((o) => o.value === value) ?? null;
 
   useEffect(() => {
+    const form = boxRef.current?.closest("form");
+    if (!form) return;
+    const reset = () => setOwn(defaultValue);
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [defaultValue]);
+
+  useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => {
       if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
@@ -105,7 +113,7 @@ export function SearchSelect({
             setOpen(true);
           }
         }}
-        className="flex h-9 w-full items-center justify-between gap-2 rounded-md border border-zinc-300 bg-white px-2.5 text-start text-sm shadow-sm hover:border-zinc-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 focus:outline-none disabled:bg-zinc-50 disabled:text-zinc-500"
+        className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white px-3.5 text-start text-sm shadow-xs transition hover:border-zinc-300 focus:border-brand-700 focus:ring-4 focus:ring-brand-700/10 focus:outline-none disabled:bg-zinc-100 disabled:text-zinc-400 group-data-[invalid]/field:border-red-400"
       >
         <span className={cn("truncate", selected ? "text-zinc-900" : "text-zinc-400")}>
           {selected ? (
@@ -122,7 +130,7 @@ export function SearchSelect({
         </svg>
       </button>
       {open ? (
-        <div className="absolute inset-x-0 top-full z-40 mt-1 min-w-72 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg">
+        <div className="absolute inset-x-0 top-full z-40 mt-2 min-w-72 overflow-hidden rounded-2xl bg-white shadow-[0_12px_40px_-8px_rgba(11,21,34,.25)] ring-1 ring-zinc-200">
           <div className="border-b border-zinc-100 p-2">
             <input
               autoFocus
@@ -149,7 +157,7 @@ export function SearchSelect({
                   buttonRef.current?.focus();
                 }
               }}
-              className="h-8 w-full rounded-md border border-zinc-200 px-2 text-sm outline-none focus:border-brand-600"
+              className="h-9 w-full rounded-lg border border-zinc-200 px-3 text-sm outline-none focus:border-brand-700 focus:ring-4 focus:ring-brand-700/10"
             />
           </div>
           <ul ref={listRef} role="listbox" className="max-h-64 overflow-y-auto py-1">

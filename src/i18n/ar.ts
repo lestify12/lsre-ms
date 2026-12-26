@@ -40,6 +40,14 @@ export const ar: Messages = {
     notifications: "الإشعارات",
   },
   common: {
+    todayDate: "اليوم",
+    pickDate: "اختر تاريخًا",
+    previousMonth: "الشهر السابق",
+    nextMonth: "الشهر التالي",
+    month: "الشهر",
+    year: "السنة",
+    plusYear: "+ سنة",
+    plusYears: "+ سنتان",
     searchList: "اكتب للبحث",
     noMatch: "لا توجد نتائج مطابقة",
     moreMatches: "{n} أخرى، تابع الكتابة لتضييق النتائج",
@@ -731,6 +739,7 @@ export const ar: Messages = {
   developers: {
     registrationTitle: "تسجيلنا",
     isRegistered: "نحن مسجّلون لدى هذا المطوّر",
+    isRegisteredHint: "يظهر شارة «مسجّل» خضراء على هذا المطوّر",
     registeredOn: "تاريخ التسجيل",
     ourDetails: "مسجّل باسم",
     registeredEmail: "البريد الإلكتروني المسجّل",
