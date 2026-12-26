@@ -757,6 +757,12 @@ export const en = {
     sellerHidden: "Another agent's client",
   },
   developers: {
+    searchHint: "Search developer or registration ID",
+    all: "All",
+    registration: "Our registration",
+    registered: "Registered",
+    registrationExpired: "Registration expired",
+    notRegistered: "Not registered",
     title: "Developers",
     new: "New developer",
     trn: "TRN (VAT)",

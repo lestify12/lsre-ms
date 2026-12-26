@@ -722,6 +722,12 @@ export const ar: Messages = {
     sellerHidden: "عميل لوسيط آخر",
   },
   developers: {
+    searchHint: "ابحث عن مطوّر أو رقم تسجيل",
+    all: "الكل",
+    registration: "تسجيلنا",
+    registered: "مسجّل",
+    registrationExpired: "انتهى التسجيل",
+    notRegistered: "غير مسجّل",
     title: "المطورون",
     new: "مطور جديد",
     trn: "الرقم الضريبي",
