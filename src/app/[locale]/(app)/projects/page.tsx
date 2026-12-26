@@ -28,7 +28,7 @@ function StockBar({ stock, className }: { stock: Stock; className?: string }) {
 function Cover({ id, has, className }: { id: string; has: boolean; className: string }) {
   return has ? (
     // eslint-disable-next-line @next/next/no-img-element -- served from our own route
-    <img src={`/api/projects/${id}/cover`} alt="" loading="lazy" className={cn("bg-zinc-100 object-cover", className)} />
+    <img src={`/api/projects/${id}/cover`} alt="" loading="lazy" className={cn("bg-zinc-100 object-cover object-bottom", className)} />
   ) : (
     <div className={cn("grid place-items-center bg-[repeating-linear-gradient(135deg,var(--color-zinc-50)_0_8px,var(--color-zinc-100)_8px_9px)] text-zinc-300", className)}>
       <Icon name="building" className="size-6" />

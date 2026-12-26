@@ -277,7 +277,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
           >
             {project.coverKey ? (
               // eslint-disable-next-line @next/next/no-img-element -- served from our own route
-              <img src={`/api/projects/${id}/cover?v=${project.coverKey.slice(-8)}`} alt="" className="aspect-[16/9] w-full rounded-lg object-cover" />
+              <img src={`/api/projects/${id}/cover?v=${project.coverKey.slice(-8)}`} alt="" className="aspect-[16/9] w-full rounded-lg object-cover object-bottom" />
             ) : (
               <p className="text-sm text-zinc-500">{m.projects.noCover}</p>
             )}
