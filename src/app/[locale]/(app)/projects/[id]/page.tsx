@@ -70,7 +70,19 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
         title={name}
         subtitle={`${project.developerName}${project.communityName ? ` · ${locale === "ar" && project.communityNameAr ? project.communityNameAr : project.communityName}` : ""}`}
         badges={<Badge>{m.enums.projectStatus[project.status]}</Badge>}
-        actions={can(user, "manageDeals") ? <LinkButton href={`/${locale}/deals/new?type=offplan&projectId=${id}`}>{m.listings.startDeal}</LinkButton> : null}
+        actions={
+          <>
+            {canManage ? (
+              <FormDrawer label={m.projects.editProject} title={`${m.projects.editProject} · ${name}`} size="xl" variant="secondary">
+                <ActionForm action={updateProjectAction} submitLabel={m.common.save}>
+                  <input type="hidden" name="projectId" value={id} />
+                  <ProjectFields m={m} locale={locale} developers={developers} communities={communities} p={project} />
+                </ActionForm>
+              </FormDrawer>
+            ) : null}
+            {can(user, "manageDeals") ? <LinkButton href={`/${locale}/deals/new?type=offplan&projectId=${id}`}>{m.listings.startDeal}</LinkButton> : null}
+          </>
+        }
       />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6 min-w-0">

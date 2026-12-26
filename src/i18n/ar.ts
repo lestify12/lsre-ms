@@ -772,6 +772,7 @@ export const ar: Messages = {
     projects: "المشاريع",
   },
   projects: {
+    editProject: "تعديل المشروع",
     cover: "صورة الغلاف",
     addCover: "إضافة صورة",
     changeCover: "تغيير الصورة",

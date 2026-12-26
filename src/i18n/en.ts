@@ -807,6 +807,7 @@ export const en = {
     projects: "Projects",
   },
   projects: {
+    editProject: "Edit project",
     cover: "Cover photo",
     addCover: "Add photo",
     changeCover: "Change photo",
