@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LiveSearchInput } from "@/components/live-search";
 import { Icon } from "@/components/icons";
 import { Pager } from "@/components/pager";
 import { Badge, cn, Empty, LinkButton } from "@/components/ui";
@@ -109,9 +110,9 @@ export default async function ListingsPage({ searchParams }: PageProps<"/[locale
                 {tab !== "active" ? <input type="hidden" name="tab" value={tab} /> : null}
                 {purpose ? <input type="hidden" name="purpose" value={purpose} /> : null}
                 {mine ? <input type="hidden" name="mine" value="1" /> : null}
-                <input
-                  name="q"
+                <LiveSearchInput
                   defaultValue={q ?? ""}
+                  reset={["l", "page"]}
                   placeholder={s.searchPlaceholder}
                   aria-label={m.common.search}
                   className="block h-9 w-full rounded-lg border border-zinc-200 px-3 text-sm placeholder:text-zinc-400 focus:border-brand-600 focus:outline-none"
