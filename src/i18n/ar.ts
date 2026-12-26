@@ -781,6 +781,7 @@ export const ar: Messages = {
     launchDate: "تاريخ الإطلاق",
     expectedHandover: "التسليم المتوقع",
     constructionPct: "نسبة الإنجاز ٪",
+    startingPrice: "السعر المبدئي (درهم)",
     units: "الوحدات",
     addUnit: "إضافة وحدة",
     importUnits: "استيراد الوحدات من قائمة الأسعار",

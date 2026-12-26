@@ -92,6 +92,7 @@ export type ProjectInput = {
   launchDate?: string;
   expectedHandover?: string;
   constructionPct?: number;
+  startingPrice?: number;
 };
 
 function projectValues(p: ProjectInput) {
@@ -107,6 +108,7 @@ function projectValues(p: ProjectInput) {
     launchDate: p.launchDate ?? null,
     expectedHandover: p.expectedHandover ?? null,
     constructionPct: p.constructionPct === undefined ? null : String(p.constructionPct),
+    startingPrice: p.startingPrice === undefined ? null : String(p.startingPrice),
   };
 }
 
@@ -122,6 +124,7 @@ export async function listProjects(filters: { developerId?: string; q?: string; 
       "projects.status",
       "projects.expectedHandover",
       "projects.constructionPct",
+      "projects.startingPrice",
       "developers.name as developerName",
       "communities.name as communityName",
       "communities.nameAr as communityNameAr",

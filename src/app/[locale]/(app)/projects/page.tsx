@@ -108,6 +108,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
                 const area = locale === "ar" && p.communityNameAr ? p.communityNameAr : p.communityName;
                 const stock = { available: Number(p.availableCount), reserved: Number(p.reservedCount), sold: Number(p.soldCount), total: 0 };
                 stock.total = stock.available + stock.reserved + stock.sold;
+                const from = p.fromPrice ?? (Number(p.unitCount) === 0 ? p.startingPrice : null);
                 const ho = handover(p.expectedHandover, locale);
                 const row = (
                   <>
@@ -125,10 +126,10 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/[locale
                       </div>
                     </div>
                     <div className="shrink-0 text-end">
-                      {p.fromPrice ? (
+                      {from ? (
                         <>
                           <div className="text-[11px] text-zinc-500">{t.from}</div>
-                          <div className="text-sm font-semibold text-zinc-900 tabular-nums">{formatAedCompact(p.fromPrice, locale)}</div>
+                          <div className="text-sm font-semibold text-zinc-900 tabular-nums">{formatAedCompact(from, locale)}</div>
                         </>
                       ) : (
                         <Badge>{m.enums.projectStatus[p.status]}</Badge>
@@ -171,7 +172,7 @@ function Preview({ data, m, locale }: { data: NonNullable<Awaited<ReturnType<typ
   const t = m.projects;
   const name = locale === "ar" && p.nameAr ? p.nameAr : p.name;
   const area = locale === "ar" && p.communityNameAr ? p.communityNameAr : p.communityName;
-  const from = types.length ? Math.min(...types.map((x) => Number(x.fromPrice))) : null;
+  const from = types.length ? Math.min(...types.map((x) => Number(x.fromPrice))) : stock.total === 0 && p.startingPrice ? Number(p.startingPrice) : null;
   const pct = p.constructionPct ? Number(p.constructionPct) : null;
   const label = "text-[11px] font-medium tracking-[0.14em] text-zinc-500 uppercase";
   const typeName = (x: (typeof types)[number]) =>

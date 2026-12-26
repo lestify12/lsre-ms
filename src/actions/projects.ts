@@ -68,6 +68,7 @@ const projectFields = {
   launchDate: optDate(),
   expectedHandover: optDate(),
   constructionPct: optPct(),
+  startingPrice: optMoney(),
 };
 
 export const createProjectAction = formAction(

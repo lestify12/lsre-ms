@@ -276,6 +276,7 @@ export default async function ProjectPage({ params, searchParams }: PageProps<"/
                 { label: m.projects.reraProjectNumber, value: <span dir="ltr">{project.reraProjectNumber ?? "—"}</span> },
                 { label: m.projects.escrowAccount, value: <span dir="ltr">{project.escrowAccountNumber ?? "—"}</span> },
                 { label: m.projects.escrowBank, value: project.escrowBank ?? "—" },
+                { label: m.projects.startingPrice, value: project.startingPrice ? formatAed(project.startingPrice, locale) : "—" },
                 { label: m.projects.constructionPct, value: project.constructionPct ? formatPct(project.constructionPct, locale) : "—" },
                 { label: m.projects.launchDate, value: project.launchDate ? formatDay(project.launchDate, locale) : "—" },
                 { label: m.projects.expectedHandover, value: project.expectedHandover ? formatDay(project.expectedHandover, locale) : "—" },

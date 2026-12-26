@@ -48,6 +48,7 @@ export function ProjectFields({
       <TextField name="reraProjectNumber" label={m.projects.reraProjectNumber} dir="ltr" defaultValue={p?.reraProjectNumber ?? ""} />
       <TextField name="escrowAccountNumber" label={m.projects.escrowAccount} dir="ltr" defaultValue={p?.escrowAccountNumber ?? ""} />
       <TextField name="escrowBank" label={m.projects.escrowBank} defaultValue={p?.escrowBank ?? ""} />
+      <NumberField name="startingPrice" label={m.projects.startingPrice} defaultValue={p?.startingPrice ?? ""} />
       <NumberField name="constructionPct" label={m.projects.constructionPct} defaultValue={p?.constructionPct ?? ""} />
       <DateField name="launchDate" label={m.projects.launchDate} defaultValue={p?.launchDate ?? ""} />
       <DateField name="expectedHandover" label={m.projects.expectedHandover} defaultValue={p?.expectedHandover ?? ""} />

@@ -816,6 +816,7 @@ export const en = {
     launchDate: "Launch date",
     expectedHandover: "Expected handover",
     constructionPct: "Construction %",
+    startingPrice: "Starting price (AED)",
     units: "Units",
     addUnit: "Add unit",
     importUnits: "Import units from price list",

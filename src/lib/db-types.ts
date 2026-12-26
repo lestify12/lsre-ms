@@ -1019,6 +1019,7 @@ export interface Projects {
   constructionPct: Numeric | null;
   coverKey: string | null;
   coverMime: string | null;
+  startingPrice: Numeric | null;
   createdAt: Generated<Timestamp>;
   developerId: string;
   escrowAccountNumber: string | null;
