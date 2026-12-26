@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { Field } from "./form";
 import { cn } from "./ui";
+import { usePopupSide } from "./use-popup-side";
 
 export type SearchOption = { value: string; label: string; /** Shown greyed on the right, and searched too (e.g. the developer). */ hint?: string };
 
@@ -49,6 +50,7 @@ export function SearchSelect({
   const [own, setOwn] = useState(defaultValue);
   const value = controlled ?? own;
   const [open, setOpen] = useState(false);
+  const popRef = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -62,6 +64,7 @@ export function SearchSelect({
     return keyed.filter((k) => words.every((w) => k.hay.includes(w))).map((k) => k.o);
   }, [keyed, options, q]);
   const shown = found.slice(0, SHOWN);
+  const up = usePopupSide(open, buttonRef, popRef);
   const selected = options.find((o) => o.value === value) ?? null;
 
   useEffect(() => {
@@ -130,7 +133,7 @@ export function SearchSelect({
         </svg>
       </button>
       {open ? (
-        <div className="absolute inset-x-0 top-full z-40 mt-2 min-w-72 overflow-hidden rounded-2xl bg-white shadow-[0_12px_40px_-8px_rgba(11,21,34,.25)] ring-1 ring-zinc-200">
+        <div ref={popRef} className={cn("absolute inset-x-0 z-40 flex min-w-72", up ? "bottom-full mb-2 flex-col-reverse" : "top-full mt-2 flex-col", " overflow-hidden rounded-2xl bg-white shadow-[0_12px_40px_-8px_rgba(11,21,34,.25)] ring-1 ring-zinc-200")}>
           <div className="border-b border-zinc-100 p-2">
             <input
               autoFocus

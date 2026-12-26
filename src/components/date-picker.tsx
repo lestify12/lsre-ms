@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/i18n/client";
 import { cn } from "./ui";
+import { usePopupSide } from "./use-popup-side";
 
 /** "2027-08-15" ↔ parts, in plain calendar days (no time zone shifts). */
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -67,8 +68,10 @@ export function DatePicker({
   const start = sel ?? parse(today)!;
   const [view, setView] = useState({ y: start.y, m: start.m });
   const [open, setOpen] = useState(false);
+  const popRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const up = usePopupSide(open, buttonRef, popRef);
   const tag = locale === "ar" ? "ar-AE" : "en-GB";
 
   const monthNames = useMemo(
@@ -155,7 +158,7 @@ export function DatePicker({
         <span className={cn("truncate", shown ? "text-zinc-900" : "text-zinc-400")}>{shown || placeholder || m.common.pickDate}</span>
       </button>
       {open ? (
-        <div role="dialog" className="absolute start-0 top-full z-40 mt-2 w-[19.5rem] rounded-2xl bg-white p-4 shadow-[0_12px_40px_-8px_rgba(11,21,34,.25)] ring-1 ring-zinc-200">
+        <div ref={popRef} role="dialog" className={cn("absolute start-0 z-40", up ? "bottom-full mb-2" : "top-full mt-2", "w-[19.5rem] rounded-2xl bg-white p-4 shadow-[0_12px_40px_-8px_rgba(11,21,34,.25)] ring-1 ring-zinc-200")}>
           <div className="mb-3 flex items-center justify-between gap-1">
             <button type="button" aria-label={m.common.previousMonth} onClick={() => move(-1)} className="grid size-8 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100">
               <svg aria-hidden viewBox="0 0 20 20" className="size-4 rtl:rotate-180"><path d="M12 5l-5 5 5 5" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" /></svg>
