@@ -1,7 +1,7 @@
 "use client";
 
 import { unzipSync } from "fflate";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { uploadProjectPhotoAction } from "@/actions/projects";
 
 export type PhotoProject = { id: string; name: string; developerName: string; hasCover: boolean };
@@ -27,6 +27,9 @@ export type BulkPhotoTexts = {
   clear: string;
   summary: string;
   pickProject: string;
+  searchProject: string;
+  noProjects: string;
+  moreProjects: string;
 };
 
 type Row = { key: string; file: File; url: string; projectId: string | null; reason: "matched" | "noMatch" | "several"; state: "idle" | "uploading" | "done" | "failed"; error?: string };
@@ -94,8 +97,6 @@ export function BulkPhotos({ projects, t }: { projects: PhotoProject[]; t: BulkP
     }
     return { byName, byFull, byId: new Map(projects.map((p) => [p.id, p])) };
   }, [projects]);
-  const labelOf = (p: PhotoProject) => `${p.name} — ${p.developerName}`;
-  const byLabel = useMemo(() => new Map(projects.map((p) => [labelOf(p), p.id])), [projects]);
 
   function match(path: string): Pick<Row, "projectId" | "reason"> {
     for (const raw of [baseName(path), folderName(path)]) {
@@ -236,14 +237,9 @@ export function BulkPhotos({ projects, t }: { projects: PhotoProject[]; t: BulkP
               </button>
             </div>
           </div>
-          <datalist id="photo-projects">
-            {projects.map((p) => (
-              <option key={p.id} value={labelOf(p)} />
-            ))}
-          </datalist>
-          <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+          <div className="rounded-xl border border-zinc-200 bg-white">
             <table className="w-full text-sm">
-              <thead className="bg-zinc-50 text-start text-xs text-zinc-500">
+              <thead className="text-start text-xs text-zinc-500 [&_th]:bg-zinc-50 [&_th:first-child]:rounded-ss-xl [&_th:last-child]:rounded-se-xl">
                 <tr>
                   <th className="px-3 py-2 text-start font-medium">{t.file}</th>
                   <th className="px-3 py-2 text-start font-medium">{t.project}</th>
@@ -265,17 +261,14 @@ export function BulkPhotos({ projects, t }: { projects: PhotoProject[]; t: BulkP
                         </div>
                       </td>
                       <td className="px-3 py-2">
-                        <input
-                          list="photo-projects"
+                        <ProjectPicker
+                          projects={projects}
+                          value={p ?? null}
                           disabled={busy || r.state === "done"}
-                          defaultValue={p ? labelOf(p) : ""}
-                          placeholder={t.pickProject}
-                          aria-label={t.project}
-                          onChange={(e) => {
-                            const pid = byLabel.get(e.target.value) ?? null;
-                            setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, projectId: pid, reason: pid ? "matched" : "noMatch", state: "idle" } : x)));
-                          }}
-                          className="h-8 w-full min-w-56 rounded-md border border-zinc-200 px-2 text-sm"
+                          t={t}
+                          onPick={(pid) =>
+                            setRows((rs) => rs.map((x) => (x.key === r.key ? { ...x, projectId: pid, reason: pid ? "matched" : "noMatch", state: "idle" } : x)))
+                          }
                         />
                       </td>
                       <td className="px-3 py-2 text-xs whitespace-nowrap">{statusOf(r)}</td>
@@ -286,6 +279,145 @@ export function BulkPhotos({ projects, t }: { projects: PhotoProject[]; t: BulkP
             </table>
           </div>
         </>
+      ) : null}
+    </div>
+  );
+}
+
+const SHOWN = 60;
+
+/** A button that opens a small list of projects with a search box; typing filters by project or developer name. */
+function ProjectPicker({
+  projects,
+  value,
+  disabled,
+  t,
+  onPick,
+}: {
+  projects: PhotoProject[];
+  value: PhotoProject | null;
+  disabled: boolean;
+  t: BulkPhotoTexts;
+  onPick: (projectId: string | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [active, setActive] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const found = useMemo(() => {
+    const words = q.split(/\s+/).map(norm).filter(Boolean);
+    if (words.length === 0) return projects;
+    return projects.filter((p) => {
+      const hay = norm(p.name) + " " + norm(p.developerName);
+      return words.every((w) => hay.includes(w));
+    });
+  }, [projects, q]);
+  const shown = found.slice(0, SHOWN);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [active]);
+
+  function pick(p: PhotoProject | null) {
+    onPick(p?.id ?? null);
+    setOpen(false);
+    setQ("");
+  }
+
+  return (
+    <div ref={boxRef} className="relative min-w-56">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={t.project}
+        onClick={() => {
+          setOpen((o) => !o);
+          setActive(0);
+        }}
+        className="flex h-8 w-full items-center justify-between gap-2 rounded-md border border-zinc-200 bg-white px-2 text-start text-sm hover:border-zinc-300 disabled:bg-zinc-50 disabled:text-zinc-500"
+      >
+        <span className={value ? "truncate text-zinc-800" : "truncate text-zinc-400"}>
+          {value ? (
+            <>
+              {value.name} <span className="text-zinc-400">· {value.developerName}</span>
+            </>
+          ) : (
+            t.pickProject
+          )}
+        </span>
+        <svg aria-hidden viewBox="0 0 20 20" className="size-4 shrink-0 text-zinc-400">
+          <path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open ? (
+        <div className="absolute inset-x-0 top-full z-30 mt-1 min-w-72 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg">
+          <div className="border-b border-zinc-100 p-2">
+            <input
+              autoFocus
+              value={q}
+              placeholder={t.searchProject}
+              aria-label={t.searchProject}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setActive(0);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowDown") {
+                  e.preventDefault();
+                  setActive((a) => Math.min(a + 1, shown.length - 1));
+                } else if (e.key === "ArrowUp") {
+                  e.preventDefault();
+                  setActive((a) => Math.max(a - 1, 0));
+                } else if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (shown[active]) pick(shown[active]);
+                } else if (e.key === "Escape") {
+                  setOpen(false);
+                }
+              }}
+              className="h-8 w-full rounded-md border border-zinc-200 px-2 text-sm outline-none focus:border-brand-600"
+            />
+          </div>
+          <ul ref={listRef} role="listbox" className="max-h-64 overflow-y-auto py-1">
+            {value ? (
+              <li>
+                <button type="button" onClick={() => pick(null)} className="w-full px-3 py-1.5 text-start text-xs text-zinc-500 hover:bg-zinc-50">
+                  {t.clear}
+                </button>
+              </li>
+            ) : null}
+            {shown.map((p, i) => (
+              <li key={p.id} role="option" aria-selected={value?.id === p.id} data-i={i}>
+                <button
+                  type="button"
+                  onMouseEnter={() => setActive(i)}
+                  onClick={() => pick(p)}
+                  className={`flex w-full items-baseline justify-between gap-3 px-3 py-1.5 text-start text-sm ${i === active ? "bg-brand-50" : ""} ${value?.id === p.id ? "font-medium" : ""}`}
+                >
+                  <span className="truncate text-zinc-800">{p.name}</span>
+                  <span className="shrink-0 truncate text-xs text-zinc-500">{p.developerName}</span>
+                </button>
+              </li>
+            ))}
+            {shown.length === 0 ? <li className="px-3 py-3 text-sm text-zinc-500">{t.noProjects}</li> : null}
+          </ul>
+          {found.length > SHOWN ? (
+            <div className="border-t border-zinc-100 px-3 py-1.5 text-xs text-zinc-500">{t.moreProjects.replace("{n}", String(found.length - SHOWN))}</div>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

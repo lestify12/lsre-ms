@@ -52,6 +52,9 @@ export default async function BulkProjectPhotosPage() {
             clear: t.photosClear,
             summary: t.photosSummary,
             pickProject: t.photosPick,
+            searchProject: t.photosSearch,
+            noProjects: t.photosNone,
+            moreProjects: t.photosMore,
           }}
         />
         <Card>
