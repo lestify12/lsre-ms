@@ -2,6 +2,7 @@ package com.luxesignature.lsrecalls
 
 import android.content.ContentResolver
 import android.net.Uri
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -16,7 +17,13 @@ class CrmApi(private val baseUrl: String, private val token: String?) {
         request("POST", "/api/calls/pair", JSONObject().put("code", code).put("deviceName", deviceName))
 
     /** Checks the phone is still paired and tells the CRM whether it still has call access and a folder. */
-    fun me(health: String): JSONObject = request("GET", "/api/calls/me?health=$health", null)
+    fun me(health: String, sms: Boolean): JSONObject = request("GET", "/api/calls/me?health=$health&sms=${if (sms) "on" else "off"}", null)
+
+    /** Which of these hashed numbers (sha256 of the last 9 digits) belong to clients. */
+    fun smsMatch(hashes: JSONArray): JSONObject = request("POST", "/api/calls/sms/match", JSONObject().put("hashes", hashes))
+
+    /** Text messages with clients, up to 100 at a time. */
+    fun smsUpload(messages: JSONArray): JSONObject = request("POST", "/api/calls/sms", JSONObject().put("messages", messages))
 
     /** An admin's unlock code for this phone's settings. */
     fun unlock(code: String): JSONObject = request("POST", "/api/calls/unlock", JSONObject().put("code", code))

@@ -3,6 +3,7 @@ import { deleteCallAction, summarizeCallAction } from "@/actions/calls";
 import { CallConversation, CallTranscript } from "@/components/call-conversation";
 import { CallPlayer } from "@/components/call-player";
 import { CallSuggestions } from "@/components/calls-table";
+import { CallsTextsSwitch } from "@/components/sms-thread";
 import { ActionForm } from "@/components/form";
 import { Avatar, Badge, cn, Empty } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
@@ -86,6 +87,7 @@ export default async function CallsPage({ searchParams }: PageProps<"/[locale]/c
     <>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
+          <CallsTextsSwitch current="calls" locale={locale} m={m} />
           <h1 className="font-display text-2xl font-medium text-zinc-900">{t.title}</h1>
           <p className="mt-0.5 text-sm text-zinc-500">{t.pageHelp}</p>
         </div>

@@ -56,6 +56,11 @@ class Prefs(context: Context) {
         get() = p.getString("lastMessage", null)
         set(v) = p.edit().putString("lastMessage", v).apply()
 
+    /** The newest text message (its id on the phone) already looked at; texts from before pairing are never sent. */
+    var smsCursor: Long
+        get() = p.getLong("smsCursor", -1)
+        set(v) = p.edit().putLong("smsCursor", v).apply()
+
     /** Call-log ids already in the CRM (kept for the last 500 calls). */
     fun isSent(callId: Long): Boolean = sent().contains(callId.toString())
 

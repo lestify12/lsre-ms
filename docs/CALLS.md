@@ -72,3 +72,15 @@ with the next sound source. It records until hang-up into the app's own storage
 and deletes the local copy. Which sound source carries the other person differs by phone; admins can switch it
 (Automatic / Voice recognition / Voice call / Microphone) in the app's Admin settings and check a test call. The phone's
 own recordings folder can still be used instead. Agents must tell clients the call is recorded.
+
+## Text messages (app 1.8 and later)
+
+The app also sends text messages (SMS) with clients to the CRM, under **Calls → Texts**.
+
+- **Only clients.** For each new text, the phone sends the CRM a hash of the number's last 9 digits, never the number or the text. The CRM answers which hashes belong to contacts. The phone uploads only those messages, and the CRM checks each number again. Bank messages, codes, named senders and personal texts stay on the phone.
+- **From pairing on.** Texts from before the phone was paired are never sent.
+- **Turning it on.** In the app's admin settings, the **Text messages** card asks the phone for permission. Tell the agent first: UAE data-protection law expects staff to know their work phone's client texts are monitored. **Calls → Manage phones** shows *Texts on* or *Texts off* for each phone.
+- **AI summary and flags.** About 5 minutes after new messages arrive, the AI (Groq first, then OpenAI) summarises the conversation and flags: dealing outside the company, payment details, complaints, risky promises, rude or pushy messages, and ID or bank details sent by text. A client's message unanswered for 4 hours shows as *waiting for reply*.
+- **Who can read them.** The same people who can hear calls: the agent, sales managers of the agent's team, management and admins. The lead page shows a *Text messages* card with each conversation's summary.
+- **How long they are kept.** Texts are kept for the same time as call recordings (365 days), then deleted by the daily job.
+- **WhatsApp and iPhone.** These are not covered. Android does not let apps read WhatsApp chats, and iPhones do not let apps read texts.

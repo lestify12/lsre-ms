@@ -247,8 +247,39 @@ export interface CallDevices {
   lastSeenAt: Timestamp | null;
   name: string;
   revokedAt: Timestamp | null;
+  smsAccess: boolean | null;
   tokenHash: string;
   userId: string;
+}
+
+export interface SmsThreads {
+  aiAttempts: Generated<number>;
+  aiDueAt: Timestamp | null;
+  contactId: string;
+  createdAt: Generated<Timestamp>;
+  flags: Json | null;
+  id: Generated<string>;
+  lastInboundAt: Timestamp | null;
+  lastMessageAt: Timestamp;
+  lastOutboundAt: Timestamp | null;
+  leadId: string | null;
+  messageCount: Generated<number>;
+  phone: string;
+  summarizedAt: Timestamp | null;
+  summary: string | null;
+  userId: string;
+}
+
+export interface SmsMessages {
+  body: string;
+  createdAt: Generated<Timestamp>;
+  deleteAfter: string;
+  deviceId: string | null;
+  direction: string;
+  id: Generated<string>;
+  phoneMsgId: string;
+  sentAt: Timestamp;
+  threadId: string;
 }
 
 export interface CallPairingCodes {
@@ -1360,6 +1391,8 @@ export interface DB {
   callDevices: CallDevices;
   callPairingCodes: CallPairingCodes;
   callRecordings: CallRecordings;
+  smsMessages: SmsMessages;
+  smsThreads: SmsThreads;
   campaignAnalytics: CampaignAnalytics;
   clientLoginTokens: ClientLoginTokens;
   clientPortalAccess: ClientPortalAccess;

@@ -4,9 +4,12 @@ import android.content.Context
 import android.net.Uri
 import android.provider.CallLog
 import android.provider.DocumentsContract
+import android.provider.Telephony
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -36,7 +39,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         var sent = 0
         try {
             // Tells admins in the CRM if call access or the folder was taken away.
-            api.me(health)
+            val smsOn = Permissions.sms(applicationContext)
+            api.me(health, smsOn)
             if (!access) {
                 prefs.lastMessage = "Call access is off. Ask an admin."
                 return Result.success()
@@ -58,8 +62,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
             }
             // Recordings that matched no call (a call too short for the call log, say) are dropped after a day.
             own.filter { it.uri !in used && System.currentTimeMillis() - it.modified > DAY_MS }.forEach { it.file?.delete() }
+            val texts = if (smsOn) syncTexts(api, prefs) else 0
             prefs.lastSync = System.currentTimeMillis()
-            prefs.lastMessage = if (sent > 0) "Sent $sent call${if (sent == 1) "" else "s"}" else "Up to date"
+            prefs.lastMessage = if (texts > 0) "Sent $sent call${if (sent == 1) "" else "s"} and $texts text${if (texts == 1) "" else "s"}" else if (sent > 0) "Sent $sent call${if (sent == 1) "" else "s"}" else "Up to date"
             return Result.success()
         } catch (e: CrmApi.HttpError) {
             if (e.status == 401) {
@@ -92,6 +97,67 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         api.upload(answer.getJSONObject("upload"), applicationContext.contentResolver, recording.uri, recording.size)
         api.complete(answer.getString("id"))
     }
+
+    private data class Text(val id: Long, val number: String, val inbound: Boolean, val date: Long, val body: String) {
+        /** The number's last 9 digits; null for short codes and named senders (banks, services), which are never sent. */
+        val tail: String? get() = number.filter { it.isDigit() }.takeIf { it.length >= 9 }?.takeLast(9)
+    }
+
+    /**
+     * Sends text messages with clients. The CRM is first asked which numbers are clients, with only a hash of each
+     * number's last 9 digits; messages with any other number are never sent. Returns how many were sent.
+     */
+    private fun syncTexts(api: CrmApi, prefs: Prefs): Int {
+        var total = 0
+        repeat(5) {
+            val batch = readTexts(prefs.smsCursor, prefs.since)
+            if (batch.isEmpty()) return total
+            val hashes = batch.mapNotNull { it.tail }.distinct().associateBy { sha256(it) }
+            val clients = if (hashes.isEmpty()) emptySet() else {
+                val answer = api.smsMatch(JSONArray(hashes.keys.toList())).optJSONArray("clients") ?: JSONArray()
+                (0 until answer.length()).mapNotNull { hashes[answer.getString(it)] }.toSet()
+            }
+            batch.filter { it.tail in clients }.chunked(100).forEach { chunk ->
+                val messages = JSONArray()
+                chunk.forEach { t ->
+                    messages.put(
+                        JSONObject()
+                            .put("id", t.id.toString())
+                            .put("phone", t.number)
+                            .put("direction", if (t.inbound) "inbound" else "outbound")
+                            .put("body", t.body.take(5000))
+                            .put("sentAt", Instant.ofEpochMilli(t.date).toString()),
+                    )
+                }
+                total += api.smsUpload(messages).optInt("stored")
+            }
+            prefs.smsCursor = batch.maxOf { it.id }
+            if (batch.size < TEXT_BATCH) return total
+        }
+        return total
+    }
+
+    /** Received and sent texts newer than the cursor, and not from before pairing. */
+    private fun readTexts(cursor: Long, since: Long): List<Text> {
+        val out = mutableListOf<Text>()
+        val projection = arrayOf(Telephony.Sms._ID, Telephony.Sms.ADDRESS, Telephony.Sms.TYPE, Telephony.Sms.DATE, Telephony.Sms.BODY)
+        val selection = "${Telephony.Sms._ID} > ? AND ${Telephony.Sms.DATE} >= ? AND ${Telephony.Sms.TYPE} IN (${Telephony.Sms.MESSAGE_TYPE_INBOX}, ${Telephony.Sms.MESSAGE_TYPE_SENT})"
+        applicationContext.contentResolver.query(Telephony.Sms.CONTENT_URI, projection, selection, arrayOf(cursor.toString(), since.toString()), "${Telephony.Sms._ID} ASC")?.use { c ->
+            while (c.moveToNext() && out.size < TEXT_BATCH) {
+                out += Text(
+                    id = c.getLong(0),
+                    number = c.getString(1) ?: "",
+                    inbound = c.getInt(2) == Telephony.Sms.MESSAGE_TYPE_INBOX,
+                    date = c.getLong(3),
+                    body = c.getString(4) ?: "",
+                )
+            }
+        }
+        return out
+    }
+
+    private fun sha256(s: String): String =
+        MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     private fun readCalls(since: Long): List<Call> {
         val out = mutableListOf<Call>()
@@ -187,6 +253,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         private const val WAIT_FOR_FILE_MS = 3 * 60_000L
         private const val DAY_MS = 24 * 60 * 60_000L
+        private const val TEXT_BATCH = 300
         private val OWN_NAME = Regex("rec_(\\d+)_(\\d+)\\.m4a")
         private val AUDIO = listOf(".m4a", ".mp3", ".amr", ".3gp", ".wav", ".ogg", ".opus", ".aac")
     }

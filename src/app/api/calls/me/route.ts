@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { deviceFromRequest, reportHealth, type DeviceHealth } from "@/lib/services/calls";
+import { reportSmsAccess } from "@/lib/services/sms";
 import { answer, unauthorized } from "../respond";
 
 const HEALTH: DeviceHealth[] = ["ok", "no_access", "no_folder"];
@@ -12,9 +13,13 @@ export async function GET(request: Request) {
   const device = await deviceFromRequest(request);
   if (!device) return unauthorized();
   return answer(async () => {
-    const health = new URL(request.url).searchParams.get("health");
+    const params = new URL(request.url).searchParams;
+    const health = params.get("health");
     if (HEALTH.includes(health as DeviceHealth)) await reportHealth(device, health as DeviceHealth);
+    // App 1.8 and later: whether it may read text messages.
+    const sms = params.get("sms");
+    if (sms === "on" || sms === "off") await reportSmsAccess(device, sms === "on");
     const user = await getDb().selectFrom("users").select("fullName").where("id", "=", device.userId).executeTakeFirstOrThrow();
-    return { userName: user.fullName, deviceName: device.name };
+    return { userName: user.fullName, deviceName: device.name, sms: true };
   });
 }

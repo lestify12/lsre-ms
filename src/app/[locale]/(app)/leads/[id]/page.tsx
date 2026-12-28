@@ -12,6 +12,8 @@ import { can } from "@/lib/auth/permissions";
 import { requireUser } from "@/lib/auth/session";
 import { daysBetween, formatAed, formatDateTime, formatNumber } from "@/lib/format";
 import { listCalls } from "@/lib/services/calls";
+import { listSmsThreads } from "@/lib/services/sms";
+import { LeadTexts } from "@/components/sms-thread";
 import { canAccessLead, getLead, leadAssignmentHistory } from "@/lib/services/leads";
 import { listCommunities } from "@/lib/services/locations";
 import { listAssignableUsers } from "@/lib/services/users";
@@ -25,12 +27,13 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
   const { locale, m } = await getI18n();
   const lead = await getLead(user, id);
   if (!lead) notFound();
-  const [canEdit, communities, history, assignable, calls] = await Promise.all([
+  const [canEdit, communities, history, assignable, calls, texts] = await Promise.all([
     canAccessLead(user, id, "write"),
     listCommunities(),
     leadAssignmentHistory(id),
     can(user, "assignLeads") ? listAssignableUsers(user, { anyTeam: true }) : Promise.resolve([]),
     listCalls(user, { leadId: id, limit: 20 }),
+    listSmsThreads(user, { leadId: id, limit: 10 }),
   ]);
   const inPool = lead.status === "in_pool";
   const isOpen = !["converted", "lost", "in_pool"].includes(lead.status);
@@ -132,6 +135,11 @@ export default async function LeadPage({ params }: PageProps<"/[locale]/leads/[i
           {calls.length > 0 ? (
             <Card title={m.calls.leadCalls}>
               <CallsTable calls={calls} locale={locale} m={m} showClient={false} canDelete={user.role === "admin"} />
+            </Card>
+          ) : null}
+          {texts.length > 0 ? (
+            <Card title={m.calls.textsLead}>
+              <LeadTexts threads={texts} locale={locale} m={m} />
             </Card>
           ) : null}
           <ActivityCard target={{ leadId: lead.id }} m={m} locale={locale} canLog={!inPool && canEdit} whatsappPhone={lead.whatsappPhone ?? lead.primaryPhone} />

@@ -406,3 +406,18 @@ export async function summarizePendingCalls(limit = 5) {
   }
   return { done, failed };
 }
+
+/**
+ * Asks the first service that answers for a JSON object (used for text-message threads). Null when no service is set
+ * up or none managed it; the caller tries again later.
+ */
+export async function askJson(system: string, user: string): Promise<{ provider: string; data: unknown } | null> {
+  for (const p of providers()) {
+    try {
+      return { provider: p.name, data: JSON.parse(await chat(p, system, user, true)) };
+    } catch (e) {
+      console.error(JSON.stringify({ level: "warn", message: "AI request failed", provider: p.name, error: e instanceof Error ? e.message : String(e) }));
+    }
+  }
+  return null;
+}

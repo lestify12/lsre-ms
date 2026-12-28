@@ -153,7 +153,7 @@ export async function listDevices(user: CurrentUser) {
   return getDb()
     .selectFrom("callDevices")
     .innerJoin("users", "users.id", "callDevices.userId")
-    .select(["callDevices.id", "callDevices.name", "callDevices.label", "callDevices.createdAt", "callDevices.lastSeenAt", "callDevices.health", "users.fullName as userName"])
+    .select(["callDevices.id", "callDevices.name", "callDevices.label", "callDevices.createdAt", "callDevices.lastSeenAt", "callDevices.health", "callDevices.smsAccess", "users.fullName as userName"])
     .$if(user.role !== "admin", (qb) => qb.where("callDevices.userId", "=", user.id))
     .where("callDevices.revokedAt", "is", null)
     .orderBy(sql`coalesce(call_devices.label, users.full_name)`)

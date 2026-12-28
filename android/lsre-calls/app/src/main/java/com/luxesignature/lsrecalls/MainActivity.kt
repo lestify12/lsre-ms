@@ -49,7 +49,7 @@ class MainActivity : Activity() {
     private fun render() {
         root.removeAllViews()
         root.addView(text("LSRE Calls", 24f, bold = true))
-        root.addView(text("Sends client calls and their recordings to the CRM.", 14f, color = GREY).apply { setPadding(0, dp(4), 0, dp(16)) })
+        root.addView(text("Sends client calls, their recordings and text messages with clients to the CRM.", 14f, color = GREY).apply { setPadding(0, dp(4), 0, dp(16)) })
         when {
             !prefs.paired && !prefs.setupOpen -> renderAdminGate()
             prefs.setupOpen -> renderSetup()
@@ -74,6 +74,7 @@ class MainActivity : Activity() {
         val problems = buildList {
             if (!hasAccess) add("Call access is off.")
             if (!CallRecorderService.isOn(this@MainActivity) && folder == null) add("Call recording is off.")
+            if (!Permissions.sms(this@MainActivity)) add("Text messages are off.")
         }
         val body = buildString {
             append("Phone of ${prefs.userName ?: "—"}\n")
@@ -99,6 +100,15 @@ class MainActivity : Activity() {
         val hasAccess = Permissions.granted(this)
         root.addView(card("1. Call access", if (hasAccess) "✓ Allowed" else "Needed to see which calls were made and received, and to record them.") {
             if (!hasAccess) addView(button("Allow call access") { askPermissions() })
+        })
+
+        val smsOn = Permissions.sms(this)
+        root.addView(card(
+            "Text messages",
+            (if (smsOn) "✓ Allowed\n" else "") +
+                "Text messages with numbers that are clients in the CRM are sent there, so managers can read them. Other texts (banks, codes, family) stay on the phone. Tell the agent before turning this on.",
+        ) {
+            if (!smsOn) addView(button("Allow text messages") { requestPermissions(arrayOf(Manifest.permission.READ_SMS), 2) })
         })
 
         val recorderOn = CallRecorderService.isOn(this)
@@ -210,7 +220,7 @@ class MainActivity : Activity() {
     }
 
     private fun askPermissions() {
-        val list = Permissions.needed.toMutableList()
+        val list = (Permissions.needed + Manifest.permission.READ_SMS).toMutableList()
         if (Build.VERSION.SDK_INT >= 33) list += Manifest.permission.POST_NOTIFICATIONS
         requestPermissions(list.toTypedArray(), 1)
     }

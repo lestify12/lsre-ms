@@ -1,5 +1,6 @@
 import { summarizePendingCalls } from "./services/call-ai";
 import { purgeOldCalls } from "./services/calls";
+import { purgeOldSms, summarizePendingThreads } from "./services/sms";
 import "server-only";
 import { getDb } from "./db";
 import { todayInDubai } from "./format";
@@ -44,6 +45,7 @@ export async function runFrequentJobs() {
   const postsPublished = await publishDuePosts();
   const metaLeads = await retryMetaLeads();
   const callSummaries = await summarizePendingCalls();
+  const textSummaries = await summarizePendingThreads();
   return {
     job: "frequent",
     at: new Date().toISOString(),
@@ -55,6 +57,7 @@ export async function runFrequentJobs() {
     postsPublished,
     metaLeads,
     callSummaries,
+    textSummaries,
     ms: Date.now() - started,
   };
 }
@@ -68,7 +71,7 @@ export async function runFrequentJobs() {
  * - retries queued email (portal invites and sign-in links) and drops expired portal links, sessions and old staff sign-in codes
  * - notifies agents of overdue client payments, expiring client IDs and expiring permits / Form As
  * - deletes notifications older than 90 days, and direct uploads that no form ever used
- * - deletes call recordings older than a year (calls.RETENTION_DAYS)
+ * - deletes call recordings and text messages older than a year (calls.RETENTION_DAYS)
  */
 export async function runDailyJobs() {
   const db = getDb();
@@ -93,6 +96,7 @@ export async function runDailyJobs() {
   const webmailFailures = await purgeWebmailFailures();
   const websiteEnquiries = await purgeWebsiteEnquiries();
   const callsDeleted = await purgeOldCalls();
+  const textsDeleted = await purgeOldSms();
   const abandoned = await listOldObjects("incoming/", new Date(Date.now() - 24 * 3_600_000));
   for (const key of abandoned) await deleteObject(key);
   return {
@@ -115,6 +119,7 @@ export async function runDailyJobs() {
     webmailFailuresPurged: webmailFailures,
     websiteEnquiriesPurged: websiteEnquiries,
     callRecordingsDeleted: callsDeleted,
+    textMessagesDeleted: textsDeleted,
     abandonedUploadsDeleted: abandoned.length,
     ms: Date.now() - started,
   };

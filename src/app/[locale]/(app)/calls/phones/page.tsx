@@ -80,6 +80,8 @@ export default async function CallPhonesPage() {
                         {d.health === "no_folder" ? <Badge tone="amber">{t.healthNoFolder}</Badge> : null}
                         {stale && d.lastSeenAt ? <Badge tone="amber">{t.stale}</Badge> : null}
                         {!stale && d.health === "ok" ? <Badge tone="green">{t.statusOk}</Badge> : null}
+                        {d.smsAccess === true ? <Badge tone="green">{t.smsOn}</Badge> : null}
+                        {d.smsAccess === false ? <Badge tone="amber">{t.smsOff}</Badge> : null}
                       </div>
                       <div className="mt-1 text-xs text-zinc-500">
                         {d.lastSeenAt ? t.lastSeen.replace("{time}", formatDateTime(String(d.lastSeenAt), locale)) : t.neverSeen}
