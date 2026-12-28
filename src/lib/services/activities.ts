@@ -94,3 +94,15 @@ export function dubaiDateTime(value: string): Date {
   const withSeconds = /T\d{2}:\d{2}$/.test(value) ? `${value}:00` : value;
   return new Date(`${withSeconds}+04:00`);
 }
+
+/** Listings a viewing can be at (active ones), for the "Viewing at" picker. Those with a map pin are marked. */
+export async function viewingListingOptions(): Promise<{ value: string; label: string }[]> {
+  const rows = await getDb()
+    .selectFrom("listings")
+    .select(["id", "reference", "titleEn", "latitude"])
+    .where("status", "not in", ["withdrawn", "expired", "sold"])
+    .orderBy("reference")
+    .limit(2000)
+    .execute();
+  return rows.map((r) => ({ value: r.id, label: `${r.reference}${r.titleEn ? ` · ${r.titleEn}` : ""}${r.latitude !== null ? " 📍" : ""}` }));
+}

@@ -85,6 +85,7 @@ describe("call summaries", () => {
     vi.stubEnv("GROQ_API_KEY", "test-groq");
     vi.stubEnv("OPENAI_API_KEY", "test-openai");
     vi.stubEnv("OPENAI_SUMMARY_MODEL", "retired-model");
+    vi.stubEnv("AI_OPENAI_BACKUP", "on");
     const models: string[] = [];
     vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
       if (url.startsWith("https://api.groq.com/")) return reply({ error: "rate limit" }, 429);
@@ -100,6 +101,21 @@ describe("call summaries", () => {
     expect(models.slice(0, 2)).toEqual(["retired-model", "gpt-4o-mini"]);
     const row = await db.selectFrom("callRecordings").select(["aiProvider", "summary"]).where("id", "=", rec.id).executeTakeFirstOrThrow();
     expect(row).toEqual({ aiProvider: "openai", summary: "- Summary by the backup." });
+  });
+
+  it("leaves the OpenAI backup alone until it is switched on", async () => {
+    vi.stubEnv("GROQ_API_KEY", "test-groq");
+    vi.stubEnv("OPENAI_API_KEY", "test-openai");
+    vi.stubEnv("AI_OPENAI_BACKUP", "");
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      urls.push(url);
+      return reply({ error: "rate limit" }, 429);
+    });
+    const rec = await storedCall();
+    expect(await summarizeCall(rec.id)).toBe("failed");
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.some((u) => u.startsWith("https://api.openai.com/"))).toBe(false);
   });
 
   it("when every service fails, waits and tries again later", async () => {

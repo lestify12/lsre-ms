@@ -247,6 +247,7 @@ export interface CallDevices {
   lastSeenAt: Timestamp | null;
   name: string;
   revokedAt: Timestamp | null;
+  locationAccess: string | null;
   smsAccess: boolean | null;
   tokenHash: string;
   userId: string;
@@ -292,6 +293,8 @@ export interface CallPairingCodes {
 
 export interface CallRecordings {
   aiAttempts: Generated<number>;
+  aiFlags: Json | null;
+  flagsCheckedAt: Timestamp | null;
   aiNextAt: Timestamp | null;
   aiProvider: string | null;
   activityId: string | null;
@@ -779,6 +782,8 @@ export interface ListingPublications {
 
 export interface Listings {
   askingPrice: Numeric;
+  latitude: number | null;
+  longitude: number | null;
   createdAt: Generated<Timestamp>;
   descriptionAr: string | null;
   descriptionEn: string | null;
@@ -1355,7 +1360,10 @@ export interface DmThreads {
 }
 
 export interface WaConversations {
+  aiAttempts: Generated<number>;
+  aiDueAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
+  flags: Json | null;
   id: Generated<string>;
   lastInboundAt: Timestamp | null;
   lastMessageAt: Timestamp | null;
@@ -1363,7 +1371,38 @@ export interface WaConversations {
   leadId: string | null;
   phone: string;
   profileName: string | null;
+  summarizedAt: Timestamp | null;
+  summary: string | null;
   unread: Generated<number>;
+}
+
+export interface GuardReviews {
+  reviewedAt: Generated<Timestamp>;
+  reviewedBy: string | null;
+  source: string;
+  sourceId: string;
+}
+
+export interface LocationSettings {
+  days: Generated<number[]>;
+  enabled: Generated<boolean>;
+  endMinute: Generated<number>;
+  id: Generated<number>;
+  startMinute: Generated<number>;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
+}
+
+export interface AgentLocations {
+  accuracyM: number | null;
+  at: Timestamp;
+  createdAt: Generated<Timestamp>;
+  deviceId: string | null;
+  id: Generated<string>;
+  lat: number;
+  lng: number;
+  mock: Generated<boolean>;
+  userId: string;
 }
 
 export interface WaMessages {
@@ -1391,6 +1430,9 @@ export interface DB {
   callDevices: CallDevices;
   callPairingCodes: CallPairingCodes;
   callRecordings: CallRecordings;
+  agentLocations: AgentLocations;
+  guardReviews: GuardReviews;
+  locationSettings: LocationSettings;
   smsMessages: SmsMessages;
   smsThreads: SmsThreads;
   campaignAnalytics: CampaignAnalytics;

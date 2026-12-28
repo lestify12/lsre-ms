@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar, Badge, cn, Empty } from "@/components/ui";
 import { CallsTextsSwitch, flagLabel, SmsBubbles, SmsFlagChips } from "@/components/sms-thread";
 import { getI18n } from "@/i18n/server";
+import { canSeeGuard } from "@/lib/services/guard";
 import { requireUser } from "@/lib/auth/session";
 import { searchParam } from "@/lib/search-params";
 import { listSmsThreads, smsMessagesFor } from "@/lib/services/sms";
@@ -46,7 +47,7 @@ export default async function TextsPage({ searchParams }: PageProps<"/[locale]/c
   return (
     <>
       <div className="mb-5">
-        <CallsTextsSwitch current="texts" locale={locale} m={m} />
+        <CallsTextsSwitch current="texts" locale={locale} m={m} guard={canSeeGuard(user)} />
         <h1 className="font-display text-2xl font-medium text-zinc-900">{t.textsTitle}</h1>
         <p className="mt-0.5 text-sm text-zinc-500">{t.textsHelp}</p>
       </div>

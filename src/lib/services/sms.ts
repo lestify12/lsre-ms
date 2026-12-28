@@ -6,7 +6,8 @@ import { getDb, type Trx } from "../db";
 import type { Json } from "../db-types";
 import type { CurrentUser } from "../auth/permissions";
 import { addDays, todayInDubai } from "../format";
-import { askJson, callAiServices } from "./call-ai";
+import { conversationLines, reviewConversation, type GuardFlag, type GuardFlagKind } from "./ai-review";
+import { callAiServices } from "./call-ai";
 import { canHear, RETENTION_DAYS, type CallDevice } from "./calls";
 
 /**
@@ -176,30 +177,8 @@ export async function reportSmsAccess(device: CallDevice, on: boolean) {
 
 // ---- AI -----------------------------------------------------------------------------------------------------
 
-export const SMS_FLAGS = ["private_deal", "payment", "complaint", "promise", "pressure", "sensitive_data"] as const;
-export type SmsFlagKind = (typeof SMS_FLAGS)[number];
-export type SmsFlag = { kind: SmsFlagKind; note: string };
-
-const SMS_PROMPT = `You review the text messages between a Dubai real-estate agent and a client, for the agent's manager.
-Answer with a JSON object with two keys:
-"summary": at most 4 short lines of plain text (no markdown): what the client wants (property, area, budget), where things stand, and the next step with any date.
-"flags": a list (often empty) of {"kind", "note"} for things the manager must see. kind is one of:
-- "private_deal": the agent suggests dealing outside the company (personal account, own commission, another agency, keep it from the office).
-- "payment": money is asked to be paid to anyone but the developer, escrow or the company account, or payment details are discussed.
-- "complaint": the client is unhappy or complains.
-- "promise": the agent promises something that may be risky to promise (guaranteed returns, prices, discounts, approvals, dates).
-- "pressure": the agent is rude or pushes the client unfairly.
-- "sensitive_data": passport, Emirates ID, bank or card details are asked for or sent by text.
-note: one short sentence saying what happened, in English. Only flag what the messages clearly show.
-Write in English even if the messages are in another language.`;
-
-const aiAnswer = z.object({
-  summary: z.string().min(1).max(2000),
-  flags: z
-    .array(z.object({ kind: z.string(), note: z.string().max(400) }))
-    .max(10)
-    .catch([]),
-});
+export type SmsFlagKind = GuardFlagKind;
+export type SmsFlag = GuardFlag;
 
 /** Summarises one thread from its latest messages. */
 export async function summarizeThread(threadId: string): Promise<"done" | "failed" | "skipped"> {
@@ -224,22 +203,13 @@ export async function summarizeThread(threadId: string): Promise<"done" | "faile
     await db.updateTable("smsThreads").set({ aiDueAt: null }).where("id", "=", threadId).execute();
     return "skipped";
   }
-  const text = messages
-    .reverse()
-    .map((m) => `[${new Date(m.sentAt).toISOString().slice(0, 16).replace("T", " ")}] ${m.direction === "inbound" ? "Client" : "Agent"}: ${m.body}`)
-    .join("\n")
-    .slice(-30_000);
-  const answer = await askJson(SMS_PROMPT, `Messages:\n${text}`);
-  const parsed = answer ? aiAnswer.safeParse(answer.data) : null;
-  if (!parsed?.success) return "failed";
-  const flags: SmsFlag[] = parsed.data.flags
-    .filter((f): f is SmsFlag => (SMS_FLAGS as readonly string[]).includes(f.kind) && f.note.trim().length > 0)
-    .map((f) => ({ kind: f.kind, note: f.note.trim() }));
+  const review = await reviewConversation("sms", conversationLines(messages.reverse().map((m) => ({ ...m, at: m.sentAt }))));
+  if (!review) return "failed";
   await db
     .updateTable("smsThreads")
     .set({
-      summary: parsed.data.summary.replace(/\*\*|__/g, "").trim(),
-      flags: JSON.stringify(flags) as unknown as Json,
+      summary: review.summary,
+      flags: JSON.stringify(review.flags) as unknown as Json,
       summarizedAt: new Date(),
       aiDueAt: null,
     })

@@ -616,6 +616,8 @@ export const ar: Messages = {
     noActivityWarning: "لا يوجد نشاط منذ {days} أيام. سيعود العميل إلى مجمع الفريق قريباً.",
   },
   activities: {
+    viewingListing: "مكان المعاينة (العقار)",
+    viewingListingHint: "للمعاينات: العقار المعروض. إذا كان له موقع على الخريطة (📍) تُطابَق الزيارة مع موقع هاتف الوكيل.",
     whatsappTitle: "واتساب",
     openWhatsapp: "فتح المحادثة",
     logWhatsapp: "تسجيل واتساب",
@@ -631,6 +633,8 @@ export const ar: Messages = {
     none: "لا يوجد نشاط بعد.",
   },
   listings: {
+    mapPin: "الموقع على الخريطة",
+    mapPinHint: "الصق رابط خرائط Google أو اكتب الإحداثيات (25.0865, 55.1442). يُستخدم لمطابقة المعاينات مع موقع هواتف الوكلاء.",
     lastPulled: "آخر سحب",
     notPublished: "غير منشور",
     publish: "نشر",

@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/db";
 import { deviceFromRequest, reportHealth, type DeviceHealth } from "@/lib/services/calls";
 import { reportSmsAccess } from "@/lib/services/sms";
+import { locationSchedule, reportLocationAccess } from "@/lib/services/location";
 import { answer, unauthorized } from "../respond";
 
 const HEALTH: DeviceHealth[] = ["ok", "no_access", "no_folder"];
@@ -19,7 +20,10 @@ export async function GET(request: Request) {
     // App 1.8 and later: whether it may read text messages.
     const sms = params.get("sms");
     if (sms === "on" || sms === "off") await reportSmsAccess(device, sms === "on");
+    // App 1.9 and later: whether it may use the phone's location, and in the background.
+    const location = params.get("location");
+    if (location === "on" || location === "off" || location === "background_off") await reportLocationAccess(device, location);
     const user = await getDb().selectFrom("users").select("fullName").where("id", "=", device.userId).executeTakeFirstOrThrow();
-    return { userName: user.fullName, deviceName: device.name, sms: true };
+    return { userName: user.fullName, deviceName: device.name, sms: true, location: await locationSchedule() };
   });
 }

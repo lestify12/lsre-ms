@@ -642,7 +642,17 @@ async function receiveWhatsApp(phone: string, profile: string | null, wamid: str
     await trx.insertInto("waMessages").values({ conversationId: conv.id, direction: "inbound", body: body.slice(0, 4096), status: "received", wamid }).execute();
     await trx
       .updateTable("waConversations")
-      .set({ leadId, profileName: profile ?? conv.profileName, lastInboundAt: now, lastMessageAt: now, lastPreview: body.slice(0, 140), unread: sql`unread + 1` })
+      .set({
+        leadId,
+        profileName: profile ?? conv.profileName,
+        lastInboundAt: now,
+        lastMessageAt: now,
+        lastPreview: body.slice(0, 140),
+        unread: sql`unread + 1`,
+        // Guard: summarise and check the chat once it has been quiet for a few minutes.
+        aiDueAt: sql`now() + interval '5 minutes'`,
+        aiAttempts: 0,
+      })
       .where("id", "=", conv.id)
       .execute();
     if (leadId && !created) {
@@ -683,6 +693,8 @@ async function chatAccess(user: CurrentUser, conversationId: string, write: bool
       "waConversations.leadId",
       "waConversations.lastInboundAt",
       "waConversations.unread",
+      "waConversations.summary",
+      "waConversations.flags",
       "leads.ownerUserId",
       "leads.teamId",
       "leads.status as leadStatus",
@@ -719,6 +731,7 @@ export async function listChats(user: CurrentUser, filter: { q?: string } = {}) 
       "waConversations.lastPreview",
       "waConversations.unread",
       "waConversations.leadId",
+      "waConversations.flags",
       "leads.ownerUserId",
       "leads.awaitingDirector",
       "contacts.fullName",
@@ -820,7 +833,11 @@ async function sendWa(
     await db.updateTable("waMessages").set({ status: "failed", error: (err instanceof Error ? err.message : "failed").slice(0, 500) }).where("id", "=", row.id).execute();
     throw wrap(err);
   } finally {
-    await db.updateTable("waConversations").set({ lastMessageAt: now, lastPreview: stored.body.slice(0, 140) }).where("id", "=", conv.id).execute();
+    await db
+      .updateTable("waConversations")
+      .set({ lastMessageAt: now, lastPreview: stored.body.slice(0, 140), aiDueAt: sql`now() + interval '5 minutes'`, aiAttempts: 0 })
+      .where("id", "=", conv.id)
+      .execute();
   }
   // Talking to the client counts as working the lead (it is not taken back to the pool).
   if (conv.leadId) {

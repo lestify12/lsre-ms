@@ -2,6 +2,8 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { DomainError } from "@/lib/errors";
+import { parseMapPin } from "@/lib/geo";
 import { formAction } from "@/lib/actions";
 import { isLocale } from "@/i18n/config";
 import { changeListingStatus, createListing, updateListing } from "@/lib/services/listings";
@@ -39,6 +41,7 @@ const fields = {
   sellerAgreementExpiry: optDate(),
   permitNumber: optText(),
   permitExpiry: optDate(),
+  mapPin: optText(),
   titleEn: optText(),
   titleAr: optText(),
   descriptionEn: optText(),
@@ -50,14 +53,17 @@ type Fields = z.infer<z.ZodObject<typeof fields>>;
 function split(input: Fields) {
   const {
     purpose, rentCheques, furnished, askingPrice, listingAgentId, isExclusive, sellerAgreementSignedOn, sellerAgreementExpiry,
-    permitNumber, permitExpiry, titleEn, titleAr, descriptionEn, descriptionAr, ...property
+    permitNumber, permitExpiry, mapPin, titleEn, titleAr, descriptionEn, descriptionAr, ...property
   } = input;
+  const pin = mapPin ? parseMapPin(mapPin) : null;
+  if (mapPin && !pin) throw new DomainError("invalid_input", "mapPin");
   return {
     property,
     listing: {
       purpose, rentCheques: rentCheques !== undefined && rentCheques >= 1 && rentCheques <= 12 ? rentCheques : undefined, furnished,
       askingPrice, listingAgentId, isExclusive, sellerAgreementSignedOn, sellerAgreementExpiry,
       permitNumber, permitExpiry, titleEn, titleAr, descriptionEn, descriptionAr,
+      latitude: pin?.lat ?? null, longitude: pin?.lng ?? null,
     },
   };
 }

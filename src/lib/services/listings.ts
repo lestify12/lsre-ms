@@ -162,6 +162,9 @@ export type ListingInput = {
   titleAr?: string;
   descriptionEn?: string;
   descriptionAr?: string;
+  /** The map pin, for checking viewings against agents' phone locations. */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 /** Returns the building id, creating the building if a new name was typed. A chosen building also fixes the community. */
@@ -220,6 +223,8 @@ function listingValues(input: ListingInput) {
     titleAr: input.titleAr ?? null,
     descriptionEn: input.descriptionEn ?? null,
     descriptionAr: input.descriptionAr ?? null,
+    latitude: input.latitude ?? null,
+    longitude: input.longitude ?? null,
   };
 }
 

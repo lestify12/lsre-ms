@@ -651,6 +651,8 @@ export const en = {
     noActivityWarning: "No activity for {days} days. The lead returns to the team pool soon.",
   },
   activities: {
+    viewingListing: "Viewing at (listing)",
+    viewingListingHint: "For viewings: the property shown. With a map pin (📍), the visit is checked against the agent's phone location.",
     whatsappTitle: "WhatsApp",
     openWhatsapp: "Open chat",
     logWhatsapp: "Log WhatsApp",
@@ -666,6 +668,8 @@ export const en = {
     none: "No activity yet.",
   },
   listings: {
+    mapPin: "Map pin",
+    mapPinHint: "Paste a Google Maps link or type the position (25.0865, 55.1442). Used to check viewings against agents' phone locations.",
     lastPulled: "Last pulled",
     notPublished: "Not published",
     publish: "Publish",

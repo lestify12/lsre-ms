@@ -3,12 +3,13 @@ import { deleteCallAction, summarizeCallAction } from "@/actions/calls";
 import { CallConversation, CallTranscript } from "@/components/call-conversation";
 import { CallPlayer } from "@/components/call-player";
 import { CallSuggestions } from "@/components/calls-table";
-import { CallsTextsSwitch } from "@/components/sms-thread";
+import { CallsTextsSwitch, flagLabel, SmsFlagChips } from "@/components/sms-thread";
 import { ActionForm } from "@/components/form";
 import { Avatar, Badge, cn, Empty } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/en";
 import { getI18n } from "@/i18n/server";
+import { canSeeGuard } from "@/lib/services/guard";
 import { requireUser } from "@/lib/auth/session";
 import { searchParam } from "@/lib/search-params";
 import { callAiServices } from "@/lib/services/call-ai";
@@ -87,7 +88,7 @@ export default async function CallsPage({ searchParams }: PageProps<"/[locale]/c
     <>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <CallsTextsSwitch current="calls" locale={locale} m={m} />
+          <CallsTextsSwitch current="calls" locale={locale} m={m} guard={canSeeGuard(user)} />
           <h1 className="font-display text-2xl font-medium text-zinc-900">{t.title}</h1>
           <p className="mt-0.5 text-sm text-zinc-500">{t.pageHelp}</p>
         </div>
@@ -165,6 +166,11 @@ export default async function CallsPage({ searchParams }: PageProps<"/[locale]/c
                                 </span>
                               ) : null}
                             </div>
+                            {c.flags.length > 0 ? (
+                              <div className="mt-1">
+                                <SmsFlagChips flags={c.flags} m={m} />
+                              </div>
+                            ) : null}
                             <p className="mt-0.5 truncate text-xs text-zinc-500">
                               {c.summary ?? (c.status === "no_recording" ? t.notRecorded : c.status === "stored" ? t.summaryPending : "")}
                             </p>
@@ -303,6 +309,18 @@ function CallPreview({
             </ActionForm>
           ) : null}
           <CallSuggestions call={c} m={m} locale={locale} summariesOn={summariesOn} />
+          {c.flags.length > 0 ? (
+            <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3">
+              <div className={cn(label, "text-rose-700")}>{t.textsFlags}</div>
+              <ul className="mt-1.5 space-y-1.5 text-sm text-rose-900">
+                {c.flags.map((f, i) => (
+                  <li key={i}>
+                    <span className="font-medium">{flagLabel(f.kind, m)}:</span> {f.note}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </div>
 
         {c.conversation?.length ? (

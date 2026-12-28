@@ -6,11 +6,13 @@ import { Badge, cn } from "./ui";
 
 const TZ = "Asia/Dubai";
 
-/** "Calls | Texts" above the page title. */
-export function CallsTextsSwitch({ current, locale, m }: { current: "calls" | "texts"; locale: Locale; m: Messages }) {
+/** "Calls | Texts | Location | Guard" above the page title. Guard is for managers. */
+export function CallsTextsSwitch({ current, locale, m, guard = false }: { current: "calls" | "texts" | "location" | "guard"; locale: Locale; m: Messages; guard?: boolean }) {
   const items = [
     ["calls", m.calls.callsTab, `/${locale}/calls`],
     ["texts", m.calls.textsTab, `/${locale}/calls/texts`],
+    ["location", m.calls.locationTab, `/${locale}/calls/location`],
+    ...(guard ? [["guard", m.calls.guardTab, `/${locale}/calls/guard`] as const] : []),
   ] as const;
   return (
     <nav className="mb-2 flex w-fit gap-0.5 rounded-lg bg-zinc-100 p-0.5 text-xs">

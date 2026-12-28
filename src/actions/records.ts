@@ -48,9 +48,10 @@ export const logActivityAction = formAction(
       leadId: optId(),
       dealId: optId(),
       listingId: optId(),
+      viewingListingId: optId(),
     }),
   },
-  async (input, user) => {
+  async ({ viewingListingId, ...input }, user) => {
     const checks: [string, string | undefined][] = [
       ["contact", input.contactId],
       ["deal", input.dealId],
@@ -62,7 +63,8 @@ export const logActivityAction = formAction(
     if (input.leadId) {
       if (!(await canAccessLead(user, input.leadId, "write"))) throw new DomainError("forbidden");
     }
-    await logActivity(user, input);
+    // A viewing can name the property shown (any listing: agents show each other's), to check the visit by location.
+    await logActivity(user, input.type === "viewing" && !input.listingId && viewingListingId ? { ...input, listingId: viewingListingId } : input);
   },
 );
 

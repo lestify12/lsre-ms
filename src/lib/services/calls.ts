@@ -13,6 +13,7 @@ import { deleteObject, directUploadTarget, objectSize, putObject, storageDriver 
 import { intakeLead } from "./lead-intake";
 import { canAccessLead } from "./leads";
 import { settingsRow } from "./meta-leads";
+import type { GuardFlag } from "./ai-review";
 import { normalizePhone } from "./social-funnel";
 
 /**
@@ -153,7 +154,7 @@ export async function listDevices(user: CurrentUser) {
   return getDb()
     .selectFrom("callDevices")
     .innerJoin("users", "users.id", "callDevices.userId")
-    .select(["callDevices.id", "callDevices.name", "callDevices.label", "callDevices.createdAt", "callDevices.lastSeenAt", "callDevices.health", "callDevices.smsAccess", "users.fullName as userName"])
+    .select(["callDevices.id", "callDevices.name", "callDevices.label", "callDevices.createdAt", "callDevices.lastSeenAt", "callDevices.health", "callDevices.smsAccess", "callDevices.locationAccess", "users.fullName as userName"])
     .$if(user.role !== "admin", (qb) => qb.where("callDevices.userId", "=", user.id))
     .where("callDevices.revokedAt", "is", null)
     .orderBy(sql`coalesce(call_devices.label, users.full_name)`)
@@ -444,6 +445,8 @@ export type CallRow = {
   suggestions: CallSuggestion[];
   /** Summarised before suggestions existed: a button can still look for them in the transcript. */
   canFindDetails: boolean;
+  /** Guard: what the AI flagged in the call; only for someone allowed to hear it. */
+  flags: GuardFlag[];
 };
 
 const LEAD_WANTS = [
@@ -511,6 +514,7 @@ export async function listCalls(
       "callRecordings.conversation",
       "callRecordings.transcriptEn",
       "callRecordings.aiDetails",
+      "callRecordings.aiFlags",
       "callRecordings.leadId",
       ...LEAD_WANTS,
       "contacts.fullName as leadName",
@@ -540,7 +544,7 @@ export async function listCalls(
     .limit(options.limit ?? 100)
     .execute();
   const communities = await communitiesFor(rows.map((r) => r.aiDetails as CallDetails | null));
-  return rows.map(({ agentTeamId, transcript, transcriptEn, conversation, aiDetails, ...row }) => {
+  return rows.map(({ agentTeamId, transcript, transcriptEn, conversation, aiDetails, aiFlags, ...row }) => {
     const { budgetMin, budgetMax, propertyTypes, bedroomsMin, bedroomsMax, communityIds, wantsReady, wantsOffplan, finance, purpose, ...r } = row;
     const hear = r.status === "stored" && canHear(user, r.agentId, agentTeamId);
     const lead = leadWants({ budgetMin, budgetMax, propertyTypes, bedroomsMin, bedroomsMax, communityIds, wantsReady, wantsOffplan, finance, purpose });
@@ -553,6 +557,7 @@ export async function listCalls(
       transcript: hear ? transcript : null,
       transcriptEn: hear ? transcriptEn : null,
       conversation: hear ? ((conversation as unknown as CallTurn[] | null) ?? null) : null,
+      flags: hear ? ((aiFlags as unknown as GuardFlag[] | null) ?? []) : [],
     };
   });
 }

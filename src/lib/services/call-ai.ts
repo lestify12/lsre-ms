@@ -10,7 +10,8 @@ import { getObject } from "../storage";
  *
  * Services are tried in order, each only when its key is set (Vercel → Settings → Environment Variables):
  *   1. Groq, free plan (GROQ_API_KEY): Whisper for the transcript, an open model for the summary.
- *   2. OpenAI, paid backup (OPENAI_API_KEY): used when Groq is not set up, over its free limits or down.
+ *   2. OpenAI, paid backup (OPENAI_API_KEY): used when Groq is not set up, over its free limits or down. Off until
+ *      AI_OPENAI_BACKUP=on is also set, so nothing is paid for until the office decides to.
  * Without either key nothing happens, and calls are summarised once a key is added.
  * Models can be changed with GROQ_STT_MODEL, GROQ_SUMMARY_MODEL, OPENAI_STT_MODEL and OPENAI_SUMMARY_MODEL.
  */
@@ -39,7 +40,7 @@ function providers(): Provider[] {
       summaryModels: [process.env.GROQ_SUMMARY_MODEL, "llama-3.3-70b-versatile", "openai/gpt-oss-120b"].filter((m): m is string => Boolean(m)),
     });
   const openai = process.env.OPENAI_API_KEY;
-  if (openai)
+  if (openai && openaiBackupOn())
     list.push({
       name: "openai",
       base: "https://api.openai.com/v1",
@@ -50,9 +51,14 @@ function providers(): Provider[] {
   return list;
 }
 
-/** Which services are set up, for the admin page. */
+/** The OpenAI backup is kept but switched off until AI_OPENAI_BACKUP=on is set in Vercel. */
+export function openaiBackupOn() {
+  return process.env.AI_OPENAI_BACKUP === "on";
+}
+
+/** Which services are set up and in use, for the admin page. */
 export function callAiServices() {
-  return { groq: Boolean(process.env.GROQ_API_KEY), openai: Boolean(process.env.OPENAI_API_KEY) };
+  return { groq: Boolean(process.env.GROQ_API_KEY), openai: Boolean(process.env.OPENAI_API_KEY) && openaiBackupOn() };
 }
 
 class ServiceError extends Error {

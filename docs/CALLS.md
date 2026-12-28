@@ -50,7 +50,7 @@ Services, tried in order, each only when its key is set in Vercel → Settings �
 
 1. **Groq, free plan**: `GROQ_API_KEY` (console.groq.com → API Keys). Whisper for the transcript, an open model for
    the summary. Free limits apply (hours of audio per day); over them, the next service is used or the call waits.
-2. **OpenAI, paid backup**: `OPENAI_API_KEY`. Used only when Groq is not set up, over its limit or failing.
+2. **OpenAI, paid backup**: `OPENAI_API_KEY`, used only when Groq is not set up, over its limit or failing. **Switched off for now**: it is used only once `AI_OPENAI_BACKUP=on` is also set in Vercel.
 
 Optional model overrides: `GROQ_STT_MODEL`, `GROQ_SUMMARY_MODEL`, `OPENAI_STT_MODEL`, `OPENAI_SUMMARY_MODEL`.
 Recordings over 25 MB are not summarised. Google Gemini's free tier is left out on purpose: Google may use what is
@@ -84,3 +84,22 @@ The app also sends text messages (SMS) with clients to the CRM, under **Calls �
 - **Who can read them.** The same people who can hear calls: the agent, sales managers of the agent's team, management and admins. The lead page shows a *Text messages* card with each conversation's summary.
 - **How long they are kept.** Texts are kept for the same time as call recordings (365 days), then deleted by the daily job.
 - **WhatsApp and iPhone.** These are not covered. Android does not let apps read WhatsApp chats, and iPhones do not let apps read texts.
+
+## Guard (managers)
+
+**Calls → Guard** lists, for admins, management and sales managers (their own team), everything from the last 30 days that a manager should look at:
+
+- **Calls, text messages and WhatsApp chats** the AI flagged: a private deal, payment details, a complaint, a promise the company may not keep, pressure on the client, or sensitive data. Calls are checked once they have a transcript; WhatsApp chats 5 minutes after the last message (the same job also writes the chat's summary, shown beside the chat). The flags show on the call and chat screens too.
+- **Viewings with no visit**: the agent's phone was not within 300 m of the listing's map pin between 45 minutes before and 90 minutes after the viewing, or had no position then.
+- **Fake-location apps**: positions the phone marked as mock.
+
+"Mark reviewed" moves an item to the Reviewed tab. AI flags are hints to check, not findings.
+
+## Location (app 1.9 and later)
+
+Off until an admin turns it on in **Calls → Location → Location settings**, which also sets the working hours and days (Dubai time). **Tell agents before turning it on.**
+
+- The app sends one position every 15 minutes, **during working hours only**; the CRM also drops any position outside them. Positions are deleted after 90 days.
+- The phone must allow location "all the time"; the Phones page and the Location page show when it doesn't.
+- The Location page shows where each agent's phone was last seen today, an agent's day (stops of 10 minutes or more and the path), and each viewing's check. Agents see only their own day; sales managers their team.
+- Give listings a **Map pin** (edit listing: paste a Google Maps link or type "25.0865, 55.1442"). Viewings are logged as activities of type "Viewing" with the listing picked.

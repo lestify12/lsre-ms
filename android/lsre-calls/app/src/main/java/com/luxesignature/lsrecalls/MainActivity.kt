@@ -75,11 +75,15 @@ class MainActivity : Activity() {
             if (!hasAccess) add("Call access is off.")
             if (!CallRecorderService.isOn(this@MainActivity) && folder == null) add("Call recording is off.")
             if (!Permissions.sms(this@MainActivity)) add("Text messages are off.")
+            if (prefs.locationEnabled && PhoneLocation.access(this@MainActivity) != "on") add("Location is off.")
         }
         val body = buildString {
             append("Phone of ${prefs.userName ?: "—"}\n")
             append(if (problems.isEmpty()) "✓ Working" else "⚠ " + problems.joinToString(" ") + " Ask your admin.")
             append("\n${prefs.lastMessage ?: "Waiting for calls"}\nLast checked: $last")
+            if (prefs.locationEnabled) {
+                append("\n\nThis phone's location is shared with the CRM during working hours (${hhmm(prefs.locationStart)}–${hhmm(prefs.locationEnd)}), never outside them.")
+            }
         }
         root.addView(card("Status", body) {
             addView(button("Send now", primary = false) {
@@ -109,6 +113,25 @@ class MainActivity : Activity() {
                 "Text messages with numbers that are clients in the CRM are sent there, so managers can read them. Other texts (banks, codes, family) stay on the phone. Tell the agent before turning this on.",
         ) {
             if (!smsOn) addView(button("Allow text messages") { requestPermissions(arrayOf(Manifest.permission.READ_SMS), 2) })
+        })
+
+        val locAccess = PhoneLocation.access(this)
+        root.addView(card(
+            "Location during working hours",
+            (when (locAccess) {
+                "on" -> "✓ Allowed all the time\n"
+                "background_off" -> "Allowed only while the app is open. Choose \"Allow all the time\".\n"
+                else -> ""
+            }) + "When an admin turns it on in the CRM, the phone's position is sent every 15 minutes during working hours only, to check field visits. Tell the agent before allowing this." +
+                (if (prefs.locationEnabled) "" else "\nTurned off in the CRM at the moment."),
+        ) {
+            if (locAccess == "off") {
+                addView(button("Allow location") {
+                    requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 3)
+                })
+            } else if (locAccess == "background_off") {
+                addView(button("Allow all the time") { requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 4) })
+            }
         })
 
         val recorderOn = CallRecorderService.isOn(this)
@@ -257,6 +280,8 @@ class MainActivity : Activity() {
     }.getOrDefault("Chosen folder")
 
     // ---- Small view helpers --------------------------------------------------------------------------------
+
+    private fun hhmm(min: Int) = "%02d:%02d".format((min / 60) % 24, min % 60)
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 

@@ -1,6 +1,7 @@
 import { CheckboxField, DateField, FieldGrid, NumberField, SelectField, TextAreaField, TextField } from "@/components/form";
 import { Card } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
+import { formatPin } from "@/lib/geo";
 import type { Messages } from "@/i18n/messages";
 import type { getListing } from "@/lib/services/listings";
 
@@ -89,6 +90,7 @@ export function ListingFields({
           <div />
           <TextField name="permitNumber" label={m.listings.permitNumber} dir="ltr" defaultValue={l?.permitNumber ?? ""} />
           <DateField name="permitExpiry" label={m.listings.permitExpiry} defaultValue={l?.permitExpiry ?? ""} />
+          <TextField name="mapPin" label={m.listings.mapPin} hint={m.listings.mapPinHint} dir="ltr" defaultValue={formatPin(l?.latitude ?? null, l?.longitude ?? null)} />
         </FieldGrid>
       </Card>
       <Card title={m.listings.marketing}>

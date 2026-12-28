@@ -40,7 +40,26 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         try {
             // Tells admins in the CRM if call access or the folder was taken away.
             val smsOn = Permissions.sms(applicationContext)
-            api.me(health, smsOn)
+            val me = api.me(health, smsOn, PhoneLocation.access(applicationContext))
+            me.optJSONObject("location")?.let { loc ->
+                prefs.locationEnabled = loc.optBoolean("enabled")
+                prefs.locationStart = loc.optInt("startMinute", 540)
+                prefs.locationEnd = loc.optInt("endMinute", 1140)
+                val days = loc.optJSONArray("days")
+                if (days != null) prefs.locationDays = (0 until days.length()).map { days.getInt(it) }.toSet()
+            }
+            // Location + Guard: one position per check, during working hours only.
+            if (PhoneLocation.inWorkHours(prefs)) {
+                PhoneLocation.current(applicationContext)?.let { fix ->
+                    val point = JSONObject()
+                        .put("at", Instant.ofEpochMilli(fix.time).toString())
+                        .put("lat", fix.latitude)
+                        .put("lng", fix.longitude)
+                        .put("mock", PhoneLocation.isMock(fix))
+                    if (fix.hasAccuracy()) point.put("accuracy", fix.accuracy.toDouble())
+                    api.location(JSONArray().put(point))
+                }
+            }
             if (!access) {
                 prefs.lastMessage = "Call access is off. Ask an admin."
                 return Result.success()

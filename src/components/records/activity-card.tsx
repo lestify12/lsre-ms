@@ -5,7 +5,8 @@ import { Badge, Card, Empty } from "@/components/ui";
 import type { Locale } from "@/i18n/config";
 import type { Messages } from "@/i18n/messages";
 import { formatDateTime } from "@/lib/format";
-import { listActivities, type ActivityTarget } from "@/lib/services/activities";
+import { SearchSelectField } from "@/components/search-select";
+import { listActivities, viewingListingOptions, type ActivityTarget } from "@/lib/services/activities";
 
 export async function ActivityCard({
   target,
@@ -30,7 +31,7 @@ export async function ActivityCard({
       {target.listingId ? <input type="hidden" name="listingId" value={target.listingId} /> : null}
     </>
   );
-  const activities = await listActivities(target);
+  const [activities, listings] = await Promise.all([listActivities(target), canLog && !target.listingId ? viewingListingOptions() : Promise.resolve([])]);
   const types = ["call", "whatsapp", "email", "meeting", "viewing", "note", "task"] as const;
   return (
     <Card
@@ -56,6 +57,9 @@ export async function ActivityCard({
                 {hidden}
                 <SelectField name="type" label={m.common.type} options={types.map((t) => ({ value: t, label: m.enums.activityType[t] }))} defaultValue="call" />
                 <TextField name="dueAt" type="datetime-local" label={m.activities.dueAt} />
+                {listings.length > 0 ? (
+                  <SearchSelectField name="viewingListingId" label={m.activities.viewingListing} hint={m.activities.viewingListingHint} options={listings} placeholder={m.common.searchList} />
+                ) : null}
                 <TextField name="subject" label={m.activities.subject} />
                 <TextAreaField name="body" label={m.activities.body} rows={4} />
               </ActionForm>

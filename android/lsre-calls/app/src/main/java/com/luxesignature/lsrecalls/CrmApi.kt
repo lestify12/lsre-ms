@@ -17,7 +17,11 @@ class CrmApi(private val baseUrl: String, private val token: String?) {
         request("POST", "/api/calls/pair", JSONObject().put("code", code).put("deviceName", deviceName))
 
     /** Checks the phone is still paired and tells the CRM whether it still has call access and a folder. */
-    fun me(health: String, sms: Boolean): JSONObject = request("GET", "/api/calls/me?health=$health&sms=${if (sms) "on" else "off"}", null)
+    fun me(health: String, sms: Boolean, location: String): JSONObject =
+        request("GET", "/api/calls/me?health=$health&sms=${if (sms) "on" else "off"}&location=$location", null)
+
+    /** The phone's positions during working hours. */
+    fun location(points: JSONArray): JSONObject = request("POST", "/api/calls/location", JSONObject().put("points", points))
 
     /** Which of these hashed numbers (sha256 of the last 9 digits) belong to clients. */
     fun smsMatch(hashes: JSONArray): JSONObject = request("POST", "/api/calls/sms/match", JSONObject().put("hashes", hashes))

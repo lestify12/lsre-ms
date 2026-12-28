@@ -22,6 +22,8 @@ import type { Locale } from "@/i18n/config";
 import type { CurrentUser } from "@/lib/auth/permissions";
 import { chatForLead, getChat, listChats, waTemplates } from "@/lib/services/social-funnel";
 import { ChatRefresher, QuickReplies, TemplateForm } from "./chat-client";
+import { flagLabel, SmsFlagChips } from "@/components/sms-thread";
+import type { GuardFlag } from "@/lib/services/ai-review";
 
 type Search = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -148,6 +150,11 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
                           <span dir="auto" className="truncate text-xs text-zinc-500">{c.lastPreview ?? c.phone}</span>
                           {c.unread > 0 ? <span className="grid min-w-5 shrink-0 place-items-center rounded-full bg-emerald-600 px-1.5 text-[11px] font-semibold text-white">{c.unread}</span> : null}
                         </div>
+                        {Array.isArray(c.flags) && c.flags.length > 0 ? (
+                          <div className="mt-1">
+                            <SmsFlagChips flags={c.flags as unknown as GuardFlag[]} m={m} />
+                          </div>
+                        ) : null}
                         {c.awaitingDirector ? (
                           <div className="mt-1 text-[11px] font-medium text-amber-700">{s.waitingShort}</div>
                         ) : c.ownerName && c.ownerUserId !== user.id ? (
@@ -272,7 +279,8 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
         </section>
 
         {chat ? (
-          <aside className="hidden min-h-0 overflow-y-auto border-s border-zinc-200 bg-zinc-50/60 p-4 xl:block">
+          <aside className="hidden min-h-0 space-y-4 overflow-y-auto border-s border-zinc-200 bg-zinc-50/60 p-4 xl:block">
+            <ChatReview chat={chat} m={m} />
             {chat.leadId ? <ClientCard leadId={chat.leadId} user={user} m={m} locale={locale} /> : <p className="text-sm text-zinc-500">{s.noLead}</p>}
           </aside>
         ) : null}
@@ -282,6 +290,35 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
 }
 
 type Chat = NonNullable<Awaited<ReturnType<typeof getChat>>>;
+
+/** Guard: the AI's summary of the chat and anything flagged for a manager. */
+function ChatReview({ chat, m }: { chat: Chat; m: Messages }) {
+  const flags = (chat.flags as unknown as GuardFlag[] | null) ?? [];
+  if (!chat.summary && flags.length === 0) return null;
+  const label = "text-[11px] font-medium tracking-[0.14em] text-zinc-500 uppercase";
+  return (
+    <div className="space-y-3">
+      {flags.length > 0 ? (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3">
+          <div className={cn(label, "text-rose-700")}>{m.calls.textsFlags}</div>
+          <ul className="mt-1.5 space-y-1.5 text-sm text-rose-900">
+            {flags.map((f, i) => (
+              <li key={i}>
+                <span className="font-medium">{flagLabel(f.kind, m)}:</span> {f.note}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {chat.summary ? (
+        <div>
+          <div className={label}>{m.calls.aiSummary}</div>
+          <p className="mt-1 text-sm whitespace-pre-line text-zinc-700">{chat.summary}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function Initials({ name, dark = false }: { name: string; dark?: boolean }) {
   const letters = /^\+?\d/.test(name)

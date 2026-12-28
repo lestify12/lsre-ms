@@ -61,6 +61,23 @@ class Prefs(context: Context) {
         get() = p.getLong("smsCursor", -1)
         set(v) = p.edit().putLong("smsCursor", v).apply()
 
+    /** Location + Guard, as the CRM last said: on or off, and the working hours (minutes, Dubai time) and days (1 Monday). */
+    var locationEnabled: Boolean
+        get() = p.getBoolean("locEnabled", false)
+        set(v) = p.edit().putBoolean("locEnabled", v).apply()
+
+    var locationStart: Int
+        get() = p.getInt("locStart", 540)
+        set(v) = p.edit().putInt("locStart", v).apply()
+
+    var locationEnd: Int
+        get() = p.getInt("locEnd", 1140)
+        set(v) = p.edit().putInt("locEnd", v).apply()
+
+    var locationDays: Set<Int>
+        get() = (p.getString("locDays", "1,2,3,4,5,6") ?: "").split(',').mapNotNull { it.toIntOrNull() }.toSet()
+        set(v) = p.edit().putString("locDays", v.joinToString(",")).apply()
+
     /** Call-log ids already in the CRM (kept for the last 500 calls). */
     fun isSent(callId: Long): Boolean = sent().contains(callId.toString())
 
