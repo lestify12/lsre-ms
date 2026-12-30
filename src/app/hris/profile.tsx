@@ -4,6 +4,11 @@ import type { HrViewer } from "@/lib/hris/access";
 import { hrCan, yearsOfService } from "@/lib/hris/rules";
 import { DomainError } from "@/lib/errors";
 import { getEmployeeProfile } from "@/lib/services/hris";
+import { leaveSummary } from "@/lib/services/hris-leave";
+import { setOpeningAction } from "@/actions/hris-leave";
+import { ActionForm } from "@/components/form";
+import { dubaiToday } from "./calendar";
+import { BalanceCards, LeaveStatusPill, LeaveTypeTag, dateRange } from "./leave-ui";
 import { HrIcon, type HrIconName } from "./icons";
 import { Avatar, Card, CardTitle, DeptPill, NoAccess, RolePill, StatusPill, aed, fmtDate, secondaryButton } from "./ui";
 
@@ -129,13 +134,67 @@ export async function Profile({ viewer, id }: { viewer: HrViewer; id: string }) 
             )}
           </Card>
 
-          <Card className="p-5 xl:col-span-2">
-            <CardTitle icon="calendar">Leave, attendance and documents</CardTitle>
-            <p className="text-[13px] text-slate-500">Leave balances, the attendance calendar, deductions, assets and documents will show here as those parts move over from the old HRIS.</p>
-          </Card>
+          <LeaveCard viewer={viewer} employeeId={e.id} own={e.own} />
         </div>
       </div>
     </div>
+  );
+}
+
+async function LeaveCard({ viewer, employeeId, own }: { viewer: HrViewer; employeeId: string; own: boolean }) {
+  const year = Number(dubaiToday().slice(0, 4));
+  const { balances, requests } = await leaveSummary(employeeId, year);
+  const recent = requests.slice(0, 5);
+  const canSetOpening = hrCan(viewer, "editAttendance");
+  return (
+    <Card className="p-5 xl:col-span-2">
+      <CardTitle
+        icon="calendar"
+        aside={
+          <Link href={own ? "/requests" : `/approvals?status=all&q=${encodeURIComponent(requests[0] ? `${requests[0].firstName} ${requests[0].lastName}` : "")}`} className="text-[13px] font-semibold text-blue-700 hover:underline">
+            {own ? "Request leave" : "All leave"}
+          </Link>
+        }
+      >
+        Leave {year}
+      </CardTitle>
+      <BalanceCards balances={balances} compact />
+      {recent.length ? (
+        <ul className="mt-4 divide-y divide-slate-100 text-[13px]">
+          {recent.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <LeaveTypeTag name={r.typeName} color={r.typeColor} />
+              <span className="text-slate-600">{dateRange(r.startDate, r.endDate)}</span>
+              <span className="font-semibold text-slate-800">{Number(r.days)} d</span>
+              <LeaveStatusPill status={r.status} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 text-[13px] text-slate-400">No leave yet this year.</p>
+      )}
+      {canSetOpening ? (
+        <details className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
+          <summary className="cursor-pointer text-[13px] font-medium text-slate-600">Days taken in {year} before the HRIS</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {balances
+              .filter((b) => b.paid)
+              .map((b) => (
+                <ActionForm key={b.code} action={setOpeningAction} inline submitLabel="Save" submitVariant="secondary">
+                  <input type="hidden" name="employeeId" value={employeeId} />
+                  <input type="hidden" name="typeCode" value={b.code} />
+                  <input type="hidden" name="year" value={year} />
+                  <label className="min-w-0 flex-1 text-[11px] text-slate-500">
+                    {b.name}
+                    <input name="used" inputMode="decimal" placeholder="0" className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[13px]" />
+                  </label>
+                </ActionForm>
+              ))}
+          </div>
+          <p className="mt-2 text-[11px] text-slate-400">Counts as used on top of leave recorded here. Saving replaces the earlier figure.</p>
+        </details>
+      ) : null}
+    </Card>
   );
 }
 

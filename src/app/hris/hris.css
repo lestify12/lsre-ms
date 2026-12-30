@@ -1,14 +1,26 @@
 /* The HRIS look (from the LUXE-HRIS it replaces): Inter, a pale blue-grey page, white cards, a deep-blue gradient. */
 html.hris {
-  /* The shared form controls and buttons use the brand colour: blue here. */
-  --color-brand-50: #eff4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-300: #93b4fb;
-  --color-brand-400: #5b8def;
-  --color-brand-600: #1d4ed8;
-  --color-brand-700: #1e3a8a;
-  --color-brand-800: #172e6e;
-  --color-brand-900: #0a1a3f;
+  /* Navy from the LSRE logo (#0b1522). Tailwind's "blue" and the brand colour both point at it here, so every
+     blue button, link, focus ring and highlight in the HRIS is navy. */
+  --color-blue-50: #eef2f8;
+  --color-blue-100: #dde4ef;
+  --color-blue-200: #bcc8db;
+  --color-blue-300: #93a5c2;
+  --color-blue-400: #5f789e;
+  --color-blue-500: #3b5478;
+  --color-blue-600: #1f3a5f;
+  --color-blue-700: #182e4d;
+  --color-blue-800: #12233b;
+  --color-blue-900: #0b1522;
+  --color-blue-950: #070e17;
+  --color-brand-50: #eef2f8;
+  --color-brand-100: #dde4ef;
+  --color-brand-300: #93a5c2;
+  --color-brand-400: #5f789e;
+  --color-brand-600: #1f3a5f;
+  --color-brand-700: #182e4d;
+  --color-brand-800: #12233b;
+  --color-brand-900: #0b1522;
   font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 html.hris body {
@@ -18,7 +30,7 @@ html.hris body {
   letter-spacing: -0.011em;
 }
 .hr-gradient {
-  background-image: linear-gradient(120deg, #0a1a3f 0%, #1e3a8a 55%, #2563eb 100%);
+  background-image: linear-gradient(120deg, #0b1522 0%, #1b3050 55%, #2b4a74 100%);
 }
 .hr-card {
   background: #fff;
@@ -27,12 +39,12 @@ html.hris body {
   box-shadow: 0 12px 30px -22px rgba(15, 23, 42, 0.25);
 }
 .hr-nav[aria-current="page"] {
-  background: #eff4ff;
-  color: #1d4ed8;
+  background: #eef2f8;
+  color: #1f3a5f;
   font-weight: 600;
 }
 .hr-nav[aria-current="page"] svg {
-  color: #2563eb;
+  color: #1f3a5f;
 }
 /* "80%" view: everything a little smaller so more fits on screen. */
 html.hris[data-density="80"] .hr-zoom {
@@ -55,7 +67,7 @@ html.hris[data-density="80"] .hr-shell {
 /* The shared form buttons (src/components/ui.tsx) in the HRIS look. */
 html.hris button.bg-zinc-900 {
   background-color: transparent;
-  background-image: linear-gradient(120deg, #0a1a3f 0%, #1e3a8a 55%, #2563eb 100%);
+  background-image: linear-gradient(120deg, #0b1522 0%, #1b3050 55%, #2b4a74 100%);
   border-radius: 0.75rem;
   font-weight: 600;
 }

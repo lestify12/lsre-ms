@@ -30,7 +30,7 @@ export const getHrViewer = cache(async (): Promise<HrViewer | null> => {
     hrRole,
     employeeId: emp?.id ?? null,
     firstName: emp?.firstName ?? user.fullName.split(/\s+/)[0] ?? user.fullName,
-    avatarColor: emp?.avatarColor ?? "#2563eb",
+    avatarColor: emp?.avatarColor ?? "#1f3a5f",
   };
 });
 

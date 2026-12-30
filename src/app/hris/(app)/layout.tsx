@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { hrisSignOut } from "@/actions/hris-auth";
 import { requireHrViewer } from "@/lib/hris/access";
 import { HR_ROLE_LABEL, hrCan } from "@/lib/hris/rules";
+import { pendingLeaveCount } from "@/lib/services/hris-leave";
 import { HrIcon } from "../icons";
 import { HrShell, type HrNavGroup } from "../shell";
 import { initials } from "../ui";
@@ -13,6 +14,8 @@ const TITLES: Record<string, string> = {
   "/employees": "Employees",
   "/employees/new": "New Employee",
   "/holidays": "Holidays / Events",
+  "/requests": "Requests",
+  "/approvals": "Approvals",
   "/settings": "Settings",
 };
 
@@ -42,12 +45,22 @@ function ShellSkeleton() {
 
 async function Frame({ children }: { children: ReactNode }) {
   const viewer = await requireHrViewer();
-  const groups: HrNavGroup[] = [{ label: "Main", items: [{ href: "/", label: "Dashboard", icon: "dashboard" }] }];
+  const groups: HrNavGroup[] = [
+    {
+      label: "Main",
+      items: [
+        { href: "/", label: "Dashboard", icon: "dashboard" },
+        { href: "/requests", label: "Requests", icon: "requests" },
+      ],
+    },
+  ];
   if (hrCan(viewer, "seeEmployees")) {
+    const pending = await pendingLeaveCount();
     groups.push({
       label: "HR Tools",
       items: [
         { href: "/employees", label: "Employees", icon: "users" },
+        { href: "/approvals", label: "Approvals", icon: "approvals", badge: hrCan(viewer, "approveLeave") ? pending : undefined },
         { href: "/holidays", label: "Holidays / Events", icon: "party" },
       ],
     });

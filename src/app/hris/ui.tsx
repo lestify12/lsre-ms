@@ -68,7 +68,7 @@ export function StatCard({ label, value, icon, tone = "blue", href }: { label: s
 export function Avatar({ first, last, color, size = "md" }: { first: string; last?: string | null; color?: string | null; size?: "sm" | "md" | "lg" | "xl" }) {
   const dims = { sm: "size-8 text-[11px]", md: "size-10 text-xs", lg: "size-16 text-lg", xl: "size-24 text-2xl" }[size];
   return (
-    <span className={cx("grid shrink-0 place-items-center rounded-full font-bold text-white", dims)} style={{ background: color ?? "#2563eb" }} aria-hidden>
+    <span className={cx("grid shrink-0 place-items-center rounded-full font-bold text-white", dims)} style={{ background: color ?? "#1f3a5f" }} aria-hidden>
       {initials(first, last)}
     </span>
   );

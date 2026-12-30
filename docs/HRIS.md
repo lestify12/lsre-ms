@@ -38,8 +38,21 @@ Each staff record has an "HRIS access" level. CRM admins always have full access
 3. Set HRIS access for HR, Finance and Directors.
 4. Add the year's public holidays (Holidays / Events).
 
+## Leave
+
+- **Requests** (everyone): balances, "Request leave", and their own requests with Cancel while pending.
+- **Approvals** (HR, management): pending requests first; HR or the IT Head opens one and chooses Confirm, Approve as
+  unpaid, or Reject (with an optional note). Nobody decides their own request. HR, Directors and the IT Head can also
+  **Record leave** already agreed (saved as approved), change it, or delete decided leave.
+- Rules (as in the old HRIS): days count Monday to Saturday without public holidays; Annual 15 days after 1 year,
+  Biennial 30 after 2, sharing one allowance; Sick 15 days after probation; Unpaid has no limit. Balances run per
+  calendar year by the leave's first day.
+- Fixed from the old HRIS: waiting requests now count against the balance and the server checks it (people could ask
+  for more than they had), overlapping leave is refused, and sick leave is 15 days everywhere.
+- Days a person took earlier in the year, before the HRIS: on their profile → Leave → "Days taken … before the HRIS".
+
 ## Being moved over from the old HRIS
 
-Leave (with balances and approvals), attendance from the fingerprint machine, payroll and payslips (with CRM
+Attendance from the fingerprint machine, payroll and payslips (with CRM
 commissions), cash advances, documents and signatures, company assets, recruitment and offboarding. The old app's full
 spec is kept with the project notes; each part appears in the HRIS menu when it is ready.

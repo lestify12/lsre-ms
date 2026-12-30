@@ -66,6 +66,11 @@ export const ERROR_CODES = [
   "project_in_use",
   "document_retained",
   "document_in_use",
+  "leave_no_record",
+  "leave_no_working_days",
+  "leave_overlap",
+  "leave_no_balance",
+  "leave_not_pending",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

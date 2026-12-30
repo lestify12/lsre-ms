@@ -6,6 +6,8 @@ import { MonthCalendar, dubaiToday, monthParam } from "../calendar";
 import { HrIcon } from "../icons";
 import { Avatar, Card, CardTitle, MONTHS, StatCard, fmtDate } from "../ui";
 import { getDb } from "@/lib/db";
+import { leaveSummary, pendingLeaveCount, whoIsOff } from "@/lib/services/hris-leave";
+import { LeaveStatusPill, LeaveTypeTag, dateRange } from "../leave-ui";
 
 export const metadata = { title: "Dashboard" };
 
@@ -13,7 +15,10 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
   const viewer = await requireHrViewer();
   const { year, month } = monthParam((await searchParams).m);
   const today = dubaiToday();
-  const [highlights, counts, nextHolidays, me] = await Promise.all([
+  const manager = hrCan(viewer, "seeEmployees");
+  const weekEnd = new Date(`${today}T00:00:00Z`);
+  weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
+  const [highlights, counts, nextHolidays, me, off, pending, myLeave] = await Promise.all([
     monthHighlights(year, month),
     hrCan(viewer, "seeEmployees") ? staffCounts() : null,
     listHolidays(today, `${Number(today.slice(0, 4)) + 1}-12-31`),
@@ -25,7 +30,14 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
           .where("e.id", "=", viewer.employeeId)
           .executeTakeFirst()
       : null,
+    manager ? whoIsOff(today, weekEnd.toISOString().slice(0, 10)) : [],
+    manager ? pendingLeaveCount() : 0,
+    viewer.employeeId ? leaveSummary(viewer.employeeId, Number(today.slice(0, 4))) : null,
   ]);
+  const offToday = new Set(off.filter((o) => o.startDate <= today && o.endDate >= today).map((o) => o.employeeId)).size;
+  const annual = myLeave?.balances.find((b) => b.code === "ANNUAL");
+  const biennial = myLeave?.balances.find((b) => b.code === "BIENNIAL");
+  const leaveLeft = annual || biennial ? Math.max(annual?.available ?? 0, biennial?.available ?? 0) : null;
   const marks = new Map<number, Set<"holiday" | "birthday" | "event">>();
   const mark = (d: number, k: "holiday" | "birthday" | "event") => marks.set(d, (marks.get(d) ?? new Set()).add(k));
   for (const h of highlights.holidays) mark(Number(h.day.slice(8, 10)), "holiday");
@@ -56,24 +68,73 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
         </section>
 
         {counts ? (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
             <StatCard label="Total Employees" value={counts.total} icon="users" href="/employees" />
             <StatCard label="On Probation" value={counts.probation} icon="hourglass" tone="amber" href="/employees?status=probation" />
-            <StatCard label="On Leave" value={counts.on_leave} icon="calendar" tone="sky" href="/employees?status=on_leave" />
+            <StatCard label="On Leave Today" value={offToday + counts.on_leave} icon="calendar" tone="sky" href="/approvals?status=approved" />
+            <StatCard label="Waiting for Approval" value={pending} icon="approvals" tone={pending ? "rose" : "green"} href="/approvals" />
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
             <StatCard label="Department" value={<span className="text-lg">{me?.departmentName ?? "—"}</span>} icon="briefcase" />
             <StatCard label="Years of Service" value={service === null ? "—" : service.toFixed(1)} icon="award" tone="violet" />
+            <StatCard label="Annual Leave Left" value={leaveLeft === null ? "—" : `${leaveLeft} d`} icon="calendar" tone="sky" href="/requests" />
             <StatCard label="Next Holiday" value={<span className="text-lg">{nextHoliday ? fmtDate(nextHoliday.day, { month: "short", day: "numeric" }) : "—"}</span>} icon="party" tone="green" />
           </div>
         )}
 
+        {manager ? (
+          <Card className="p-5">
+            <CardTitle icon="calendar" aside={<Link href="/approvals?status=approved" className="text-[13px] font-semibold text-blue-700 hover:underline">All leave</Link>}>
+              Who&apos;s off this week
+            </CardTitle>
+            {off.length ? (
+              <ul className="divide-y divide-slate-100">
+                {off.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center gap-3 py-2">
+                    <Avatar first={o.firstName} last={o.lastName} color={o.avatarColor} size="sm" />
+                    <span className="min-w-32 flex-1 text-[13px] font-semibold text-slate-800">
+                      {o.firstName} {o.lastName}
+                    </span>
+                    <LeaveTypeTag name={o.typeName} color={o.typeColor} />
+                    <span className="w-44 text-right text-[13px] text-slate-500">{dateRange(o.startDate, o.endDate)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-400">Everyone is in this week.</p>
+            )}
+          </Card>
+        ) : null}
+
+        {myLeave ? (
+          <Card className="p-5">
+            <CardTitle icon="requests" aside={<Link href="/requests" className="text-[13px] font-semibold text-blue-700 hover:underline">Request leave</Link>}>
+              My leave
+            </CardTitle>
+            {myLeave.requests.length ? (
+              <ul className="divide-y divide-slate-100">
+                {myLeave.requests.slice(0, 4).map((r) => (
+                  <li key={r.id} className="flex flex-wrap items-center gap-3 py-2 text-[13px]">
+                    <span className="min-w-32 flex-1">
+                      <LeaveTypeTag name={r.typeName} color={r.typeColor} />
+                    </span>
+                    <span className="text-slate-500">{dateRange(r.startDate, r.endDate)}</span>
+                    <LeaveStatusPill status={r.status} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-400">No leave requests yet.</p>
+            )}
+          </Card>
+        ) : null}
+
         <Card className="p-5">
-          <CardTitle icon="requests">Coming to the HRIS</CardTitle>
+          <CardTitle icon="clock">Coming to the HRIS</CardTitle>
           <p className="text-sm text-slate-500">
-            Leave requests, attendance from the fingerprint machine, payroll and payslips, cash advances, documents, company assets, recruitment and offboarding are being moved over from the old HRIS
-            and will appear in the menu as each one is ready.
+            Attendance from the fingerprint machine, payroll and payslips, cash advances, documents, company assets, recruitment and offboarding are being moved over from the old HRIS and will appear
+            in the menu as each one is ready.
           </p>
         </Card>
       </div>

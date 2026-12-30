@@ -14,7 +14,7 @@ const today = todayInDubai();
 async function reset() {
   if (process.env.NODE_ENV === "production") throw new Error("Refusing to reset in production");
   const tables = await sql<{ tablename: string }>`
-    select tablename from pg_tables where schemaname = 'public' and tablename not in ('schema_migrations', 'fee_rules', 'lead_sources', 'hr_departments')`.execute(db);
+    select tablename from pg_tables where schemaname = 'public' and tablename not in ('schema_migrations', 'fee_rules', 'lead_sources', 'hr_departments', 'hr_leave_types')`.execute(db);
   const list = tables.rows.map((r) => `"${r.tablename}"`).join(", ");
   await sql.raw(`TRUNCATE ${list} RESTART IDENTITY CASCADE`).execute(db);
   await sql`select setval('listing_ref_seq', 1, false), setval('deal_ref_seq', 1, false), setval('invoice_number_seq', 1, false)`.execute(db);

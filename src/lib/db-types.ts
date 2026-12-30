@@ -697,6 +697,43 @@ export interface HrHolidays {
   name: string;
 }
 
+export interface HrLeaveOpening {
+  employeeId: string;
+  typeCode: string;
+  used: Generated<Numeric>;
+  year: number;
+}
+
+export interface HrLeaveRequests {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  days: Numeric;
+  decidedAt: Timestamp | null;
+  decidedBy: string | null;
+  decisionNote: string | null;
+  employeeId: string;
+  endDate: string;
+  id: Generated<string>;
+  reason: string | null;
+  recordedByHr: Generated<boolean>;
+  startDate: string;
+  status: Generated<string>;
+  typeCode: string;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface HrLeaveTypes {
+  code: string;
+  color: Generated<string>;
+  days: Generated<Numeric>;
+  minYears: Generated<Numeric>;
+  name: string;
+  notOnProbation: Generated<boolean>;
+  paid: Generated<boolean>;
+  pool: string | null;
+  sort: Generated<number>;
+}
+
 export interface HrSsoTokens {
   expiresAt: Timestamp;
   tokenHash: string;
@@ -1526,6 +1563,9 @@ export interface DB {
   hrEventAttendees: HrEventAttendees;
   hrEvents: HrEvents;
   hrHolidays: HrHolidays;
+  hrLeaveOpening: HrLeaveOpening;
+  hrLeaveRequests: HrLeaveRequests;
+  hrLeaveTypes: HrLeaveTypes;
   hrSsoTokens: HrSsoTokens;
   internalNotes: InternalNotes;
   invoiceLines: InvoiceLines;

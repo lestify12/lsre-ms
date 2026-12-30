@@ -12,7 +12,7 @@ import { EMPLOYEE_STATUSES, HR_ROLES, effectiveStatus, hrCan, type EmployeeStatu
  * events. Who may do what is in src/lib/hris/rules.ts.
  */
 
-const AVATAR_COLORS = ["#2563eb", "#7c3aed", "#0d9488", "#db2777", "#ea580c", "#0891b2", "#4f46e5", "#16a34a", "#c2410c", "#9333ea"];
+const AVATAR_COLORS = ["#1f3a5f", "#7c3aed", "#0d9488", "#db2777", "#ea580c", "#0891b2", "#4f46e5", "#16a34a", "#c2410c", "#9333ea"];
 
 function need(viewer: HrViewer, permission: Parameters<typeof hrCan>[1]) {
   if (!hrCan(viewer, permission)) throw new DomainError("forbidden");
