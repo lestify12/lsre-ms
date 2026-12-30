@@ -51,8 +51,27 @@ Each staff record has an "HRIS access" level. CRM admins always have full access
   for more than they had), overlapping leave is refused, and sick leave is 15 days everywhere.
 - Days a person took earlier in the year, before the HRIS: on their profile → Leave → "Days taken … before the HRIS".
 
+## Attendance (fingerprint machine)
+
+The ZKTeco machine is only reachable inside the office, so a small program on an office Mac sends its punches to the
+HRIS every 2 minutes: `tools/zkteco-bridge` (its README has the steps). It uses a machine key made in HRIS → Settings
+→ Fingerprint machine, not a database password; a key can be turned off there at any time. Installing it also stops
+the old LUXE-HRIS sync on that Mac.
+
+- **Attendance** (everyone): today's time in/out and work end, the month's counts and a Monday-first timesheet.
+- **Team Attendance** (HR, management): who's in today, each person's month (present, late, no time out, absent,
+  leave), their timesheet, and CSV export (up to 3 months). HR, Directors and the IT Head click a day to correct it;
+  corrections always win over the machine and can be undone.
+- Link people on the machine to staff records under Team Attendance (or Settings), or type the machine ID on the
+  staff record.
+- Rules (as in the old HRIS): first punch in, last punch out (a second tap within 10 minutes is ignored); late after
+  09:15, agents after 10:15 and agents needn't clock out; work ends 19:00, Saturday 16:00; one hour lunch; Sunday
+  off; directors and people not on the machine count as present; holidays, events and approved leave come first.
+- Changed: a past working day with no punch is **absent** (the old HRIS called it leave). Days before the machine's
+  first punch show nothing.
+
 ## Being moved over from the old HRIS
 
-Attendance from the fingerprint machine, payroll and payslips (with CRM
+Payroll and payslips (with CRM
 commissions), cash advances, documents and signatures, company assets, recruitment and offboarding. The old app's full
 spec is kept with the project notes; each part appears in the HRIS menu when it is ready.

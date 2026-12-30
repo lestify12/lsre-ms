@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Stand-alone programs for office computers (own package.json, plain Node).
+    "tools/**",
   ]),
 ]);
 

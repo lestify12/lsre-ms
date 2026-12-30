@@ -7,6 +7,7 @@ import { HrIcon } from "../icons";
 import { Avatar, Card, CardTitle, MONTHS, StatCard, fmtDate } from "../ui";
 import { getDb } from "@/lib/db";
 import { leaveSummary, pendingLeaveCount, whoIsOff } from "@/lib/services/hris-leave";
+import { presentToday } from "@/lib/services/hris-attendance";
 import { LeaveStatusPill, LeaveTypeTag, dateRange } from "../leave-ui";
 
 export const metadata = { title: "Dashboard" };
@@ -18,7 +19,7 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
   const manager = hrCan(viewer, "seeEmployees");
   const weekEnd = new Date(`${today}T00:00:00Z`);
   weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
-  const [highlights, counts, nextHolidays, me, off, pending, myLeave] = await Promise.all([
+  const [highlights, counts, nextHolidays, me, off, pending, myLeave, present] = await Promise.all([
     monthHighlights(year, month),
     hrCan(viewer, "seeEmployees") ? staffCounts() : null,
     listHolidays(today, `${Number(today.slice(0, 4)) + 1}-12-31`),
@@ -33,6 +34,7 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
     manager ? whoIsOff(today, weekEnd.toISOString().slice(0, 10)) : [],
     manager ? pendingLeaveCount() : 0,
     viewer.employeeId ? leaveSummary(viewer.employeeId, Number(today.slice(0, 4))) : null,
+    manager ? presentToday() : null,
   ]);
   const offToday = new Set(off.filter((o) => o.startDate <= today && o.endDate >= today).map((o) => o.employeeId)).size;
   const annual = myLeave?.balances.find((b) => b.code === "ANNUAL");
@@ -70,7 +72,7 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
         {counts ? (
           <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
             <StatCard label="Total Employees" value={counts.total} icon="users" href="/employees" />
-            <StatCard label="On Probation" value={counts.probation} icon="hourglass" tone="amber" href="/employees?status=probation" />
+            <StatCard label="Present Today" value={present ? `${present.present} / ${present.total}` : "—"} icon="userCheck" tone="green" href="/team-attendance" />
             <StatCard label="On Leave Today" value={offToday + counts.on_leave} icon="calendar" tone="sky" href="/approvals?status=approved" />
             <StatCard label="Waiting for Approval" value={pending} icon="approvals" tone={pending ? "rose" : "green"} href="/approvals" />
           </div>
@@ -133,7 +135,7 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
         <Card className="p-5">
           <CardTitle icon="clock">Coming to the HRIS</CardTitle>
           <p className="text-sm text-slate-500">
-            Attendance from the fingerprint machine, payroll and payslips, cash advances, documents, company assets, recruitment and offboarding are being moved over from the old HRIS and will appear
+            Payroll and payslips, cash advances, documents, company assets, recruitment and offboarding are being moved over from the old HRIS and will appear
             in the menu as each one is ready.
           </p>
         </Card>

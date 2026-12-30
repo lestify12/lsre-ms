@@ -63,7 +63,7 @@ describe("HRIS leave", () => {
     expect(await errorCode(submitLeave(staff, req("ANNUAL", `${YEAR}-03-24`, `${YEAR}-03-24`)))).toBeNull();
     expect(await errorCode(submitLeave(staff, req("ANNUAL", `${YEAR}-03-31`, `${YEAR}-03-31`)))).toBeNull();
     // Pending days count: 5 + 1 + 1 waiting of 30.
-    let bal = await employeeBalances(db, staffId, "2028-01-10", YEAR, undefined, new Date(`${YEAR}-03-01T00:00:00Z`));
+    const bal = await employeeBalances(db, staffId, "2028-01-10", YEAR, undefined, new Date(`${YEAR}-03-01T00:00:00Z`));
     expect(bal.find((b) => b.code === "BIENNIAL")?.available).toBe(23);
     expect(await errorCode(submitLeave(staff, req("BIENNIAL", `${YEAR}-05-01`, `${YEAR}-06-10`)))).toBe("leave_no_balance");
     expect(await errorCode(submitLeave(staff, req("ANNUAL", `${YEAR}-03-17`, `${YEAR}-03-17`)))).toBe("leave_overlap");

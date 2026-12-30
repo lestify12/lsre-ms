@@ -5,6 +5,9 @@ import { getDb } from "@/lib/db";
 import { requireHrViewer } from "@/lib/hris/access";
 import { HR_ROLE_LABEL, hrCan, type HrRole } from "@/lib/hris/rules";
 import { listAccounts } from "@/lib/services/hris";
+import { createDeviceAction, revokeDeviceAction } from "@/actions/hris-attendance";
+import { MachineLinks } from "../../machine-links";
+import { listDevices, unlinkedDeviceUsers } from "@/lib/services/hris-attendance";
 import { Card, CardTitle, Empty, NoAccess, Pill, RolePill } from "../../ui";
 
 export const metadata = { title: "Settings" };
@@ -25,9 +28,12 @@ const CRM_ROLE: Record<string, string> = {
 export default async function SettingsPage() {
   const viewer = await requireHrViewer();
   if (!hrCan(viewer, "manageAccounts")) return <NoAccess />;
-  const [accounts, noAccount] = await Promise.all([
+  const [accounts, noAccount, devices, deviceUsers, noDevice] = await Promise.all([
     listAccounts(viewer),
     getDb().selectFrom("hrEmployees").select(["id", "firstName", "lastName", "email"]).where("userId", "is", null).where("status", "!=", "terminated").orderBy("firstName").execute(),
+    listDevices(),
+    unlinkedDeviceUsers(),
+    getDb().selectFrom("hrEmployees").select(["id", "firstName", "lastName"]).where("deviceUserId", "is", null).where("status", "!=", "terminated").orderBy("firstName").execute(),
   ]);
   const unlinked = accounts.filter((a) => a.isActive && !a.employeeId).length;
 
@@ -101,6 +107,52 @@ export default async function SettingsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </Card>
+      <Card className="scroll-mt-20 p-5">
+        <span id="machine" />
+        <CardTitle icon="fingerprint">Fingerprint machine</CardTitle>
+        <p className="mb-4 text-[13px] text-slate-500">
+          The machine is on the office network, so a small program on an office computer (the bridge, in <code className="text-[12px]">tools/zkteco-bridge</code>) reads it every
+          2 minutes and sends the punches here. Make a key for it below and put the key in the bridge&apos;s settings.
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <ActionForm action={createDeviceAction} inline submitLabel="Make a key" resetOnSuccess>
+              <TextField name="name" label="Machine name" placeholder="Main entrance" required fieldClassName="min-w-48 flex-1" />
+            </ActionForm>
+          </div>
+          <div className="space-y-2">
+            {devices.length === 0 ? (
+              <Empty>No machine linked yet.</Empty>
+            ) : (
+              devices.map((d) => (
+                <div key={d.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2 text-[13px]">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-slate-800">
+                      {d.name} {d.serial ? <span className="font-normal text-slate-400">· {d.serial}</span> : null}
+                    </span>
+                    <span className="block text-[11px] text-slate-400">
+                      {d.revokedAt
+                        ? "Key turned off"
+                        : d.lastSyncAt
+                          ? `Last update ${d.lastSyncAt.toLocaleString("en-GB", { timeZone: "Asia/Dubai", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`
+                          : "Waiting for the bridge"}
+                      {d.lastError && !d.revokedAt ? ` · Problem: ${d.lastError}` : ""}
+                    </span>
+                  </span>
+                  {d.revokedAt ? null : (
+                    <ActionForm action={revokeDeviceAction} submitLabel="Turn off key" submitVariant="ghost" confirm={`Turn off the key for ${d.name}? The bridge will stop sending until it has a new key.`}>
+                      <input type="hidden" name="id" value={d.id} />
+                    </ActionForm>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+        <div className="mt-5 border-t border-slate-100 pt-4 empty:hidden">
+          <MachineLinks users={deviceUsers} people={noDevice} />
         </div>
       </Card>
     </div>

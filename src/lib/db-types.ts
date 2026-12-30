@@ -643,12 +643,43 @@ export interface GuardReviews {
   sourceId: string;
 }
 
+export interface HrAttendanceEdits {
+  day: string;
+  editedBy: string | null;
+  employeeId: string;
+  note: string | null;
+  status: string;
+  timeIn: string | null;
+  timeOut: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
 export interface HrDepartments {
   agentRules: Generated<boolean>;
   code: string;
   color: Generated<string>;
   name: string;
   sort: Generated<number>;
+}
+
+export interface HrDevices {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  id: Generated<string>;
+  lastError: string | null;
+  lastSyncAt: Timestamp | null;
+  name: string;
+  revokedAt: Timestamp | null;
+  serial: string | null;
+  tokenHash: string;
+}
+
+export interface HrDeviceUsers {
+  deviceId: string | null;
+  deviceUserId: string;
+  ignored: Generated<boolean>;
+  name: string | null;
+  seenAt: Generated<Timestamp>;
 }
 
 export interface HrEmployees {
@@ -732,6 +763,13 @@ export interface HrLeaveTypes {
   paid: Generated<boolean>;
   pool: string | null;
   sort: Generated<number>;
+}
+
+export interface HrPunches {
+  createdAt: Generated<Timestamp>;
+  deviceId: string | null;
+  deviceUserId: string;
+  ts: Timestamp;
 }
 
 export interface HrSsoTokens {
@@ -1558,7 +1596,10 @@ export interface DB {
   documents: Documents;
   feeRules: FeeRules;
   guardReviews: GuardReviews;
+  hrAttendanceEdits: HrAttendanceEdits;
   hrDepartments: HrDepartments;
+  hrDevices: HrDevices;
+  hrDeviceUsers: HrDeviceUsers;
   hrEmployees: HrEmployees;
   hrEventAttendees: HrEventAttendees;
   hrEvents: HrEvents;
@@ -1566,6 +1607,7 @@ export interface DB {
   hrLeaveOpening: HrLeaveOpening;
   hrLeaveRequests: HrLeaveRequests;
   hrLeaveTypes: HrLeaveTypes;
+  hrPunches: HrPunches;
   hrSsoTokens: HrSsoTokens;
   internalNotes: InternalNotes;
   invoiceLines: InvoiceLines;

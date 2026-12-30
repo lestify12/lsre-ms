@@ -15,6 +15,8 @@ const TITLES: Record<string, string> = {
   "/employees/new": "New Employee",
   "/holidays": "Holidays / Events",
   "/requests": "Requests",
+  "/attendance": "Attendance",
+  "/team-attendance": "Team Attendance",
   "/approvals": "Approvals",
   "/settings": "Settings",
 };
@@ -51,6 +53,7 @@ async function Frame({ children }: { children: ReactNode }) {
       items: [
         { href: "/", label: "Dashboard", icon: "dashboard" },
         { href: "/requests", label: "Requests", icon: "requests" },
+        { href: "/attendance", label: "Attendance", icon: "clock" },
       ],
     },
   ];
@@ -60,6 +63,7 @@ async function Frame({ children }: { children: ReactNode }) {
       label: "HR Tools",
       items: [
         { href: "/employees", label: "Employees", icon: "users" },
+        { href: "/team-attendance", label: "Team Attendance", icon: "teamCalendar" },
         { href: "/approvals", label: "Approvals", icon: "approvals", badge: hrCan(viewer, "approveLeave") ? pending : undefined },
         { href: "/holidays", label: "Holidays / Events", icon: "party" },
       ],
