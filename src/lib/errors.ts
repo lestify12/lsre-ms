@@ -71,6 +71,8 @@ export const ERROR_CODES = [
   "leave_overlap",
   "leave_no_balance",
   "leave_not_pending",
+  "payroll_closed",
+  "payroll_not_started",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -70,8 +70,27 @@ the old LUXE-HRIS sync on that Mac.
 - Changed: a past working day with no punch is **absent** (the old HRIS called it leave). Days before the machine's
   first punch show nothing.
 
+## Payroll
+
+**Finance → Payroll** (HR, Directors, IT Head). Each month's register is worked out live from salaries, attendance
+and leave until HR **closes the month**: then every payslip is saved as it stands and staff see theirs under
+**Payslips**. Reopening a month removes the saved payslips. Export CSV per month. Directors and anyone with "in
+payroll" off aren't listed.
+
+- Earnings: basic, housing and other allowance (from the staff record); someone who joined during the month is paid
+  from their hire date. HR can add extra lines per person and month (commission or a bonus paid with the salary, or
+  another deduction).
+- Deductions (day rate = basic ÷ 26): late fines (in from 09:16 → AED 50, 10:31 → 100, 12:01 → half a day; agents only
+  when late by their 10:15 rule), leaving early (Mon–Fri 18:31 → 25, 17:46 → 50, 16:00 → 100, earlier → half a day;
+  Saturday 15:31 / 14:46 / 13:00; none with no time out, none for agents), absence without leave and unpaid leave (a
+  day each). The person's page lists each fined day; correcting the day in Team Attendance updates it.
+- Changed from the old HRIS: absences are deducted, late fines follow the agents' hours, joiners are paid from their
+  hire date, and months are closed and saved (the old one was never saved).
+- Payslip PDF: the browser's Print → Save as PDF, with the LSRE logo and office details.
+- CRM commission payouts stay in the CRM; add one as an extra line only if it is paid with the salary.
+
 ## Being moved over from the old HRIS
 
-Payroll and payslips (with CRM
-commissions), cash advances, documents and signatures, company assets, recruitment and offboarding. The old app's full
+Cash advances (to be taken off payroll in instalments), documents and signatures, company assets, recruitment and
+offboarding. The old app's full
 spec is kept with the project notes; each part appears in the HRIS menu when it is ready.

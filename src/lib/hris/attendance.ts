@@ -143,12 +143,14 @@ export type Day = Clocking & {
   /** Holiday, event or leave type name, or HR's note. */
   label: string | null;
   edited: boolean;
+  /** Unpaid leave (taken off the salary). */
+  unpaid: boolean;
 };
 
 const EMPTY: Clocking = { timeIn: null, timeOut: null, lateMin: 0, earlyMin: 0, workedMin: null, noOut: false };
 
 export function buildDay(i: DayInput): Day {
-  const base = { day: i.day, edited: false, label: null as string | null, ...EMPTY };
+  const base = { day: i.day, edited: false, unpaid: false, label: null as string | null, ...EMPTY };
   const sunday = weekday(i.day) === 0;
   if (i.hireDate && i.day < i.hireDate) return { ...base, status: "no_data" };
   if (i.edit) {
@@ -161,7 +163,7 @@ export function buildDay(i: DayInput): Day {
   }
   if (sunday) return { ...base, status: "off" };
   if (i.holiday) return { ...base, status: "holiday", label: i.holiday };
-  if (i.leave) return { ...base, status: "leave", label: i.leave.unpaid ? `${i.leave.typeName} (unpaid)` : i.leave.typeName };
+  if (i.leave) return { ...base, status: "leave", unpaid: i.leave.unpaid, label: i.leave.unpaid ? `${i.leave.typeName} (unpaid)` : i.leave.typeName };
   if (i.event) return { ...base, status: "event", label: i.event };
   if (i.day > i.today) return { ...base, status: "upcoming" };
   if (!i.tracked) return { ...base, status: "not_tracked" };

@@ -765,6 +765,41 @@ export interface HrLeaveTypes {
   sort: Generated<number>;
 }
 
+export interface HrPayrollAdjustments {
+  amount: Numeric;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  employeeId: string;
+  id: Generated<string>;
+  kind: string;
+  label: string;
+  month: string;
+}
+
+export interface HrPayrollRuns {
+  closedAt: Generated<Timestamp>;
+  closedBy: string | null;
+  deductions: Numeric;
+  employees: number;
+  gross: Numeric;
+  month: string;
+  net: Numeric;
+}
+
+export interface HrPayslips {
+  deductions: Json;
+  department: string | null;
+  earnings: Json;
+  employeeId: string;
+  employeeNo: string;
+  gross: Numeric;
+  jobTitle: string | null;
+  month: string;
+  name: string;
+  net: Numeric;
+  totalDeductions: Numeric;
+}
+
 export interface HrPunches {
   createdAt: Generated<Timestamp>;
   deviceId: string | null;
@@ -1607,6 +1642,9 @@ export interface DB {
   hrLeaveOpening: HrLeaveOpening;
   hrLeaveRequests: HrLeaveRequests;
   hrLeaveTypes: HrLeaveTypes;
+  hrPayrollAdjustments: HrPayrollAdjustments;
+  hrPayrollRuns: HrPayrollRuns;
+  hrPayslips: HrPayslips;
   hrPunches: HrPunches;
   hrSsoTokens: HrSsoTokens;
   internalNotes: InternalNotes;

@@ -211,6 +211,8 @@ export const en = {
     leave_overlap: "There is already leave on some of these days.",
     leave_no_balance: "Not enough days left of this leave type. Choose fewer days or Unpaid Leave.",
     leave_not_pending: "This request has already been decided or cancelled.",
+    payroll_closed: "This month's payroll is closed. Reopen it first.",
+    payroll_not_started: "This month hasn't started yet.",
     project_in_use: "This project can't be deleted because other records depend on it",
     developer_in_use: "This developer can't be deleted because other records depend on it",
     lead_has_deal: "This lead has a deal, so it can't be deleted. Mark it as lost instead.",

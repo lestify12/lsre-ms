@@ -138,7 +138,7 @@ async function dataStart(): Promise<string | null> {
   return r?.first ? dubaiParts(r.first).day : null;
 }
 
-type Person = {
+export type Person = {
   id: string;
   firstName: string;
   lastName: string;
@@ -151,7 +151,7 @@ type Person = {
   agent: boolean | null;
 };
 
-function people() {
+export function people() {
   return getDb()
     .selectFrom("hrEmployees as e")
     .leftJoin("hrDepartments as d", "d.code", "e.departmentCode")
@@ -159,7 +159,7 @@ function people() {
 }
 
 /** Days from `from` to `to` for each person, with everything that shapes them. */
-async function buildDays(persons: Person[], from: string, to: string): Promise<Map<string, Day[]>> {
+export async function buildDays(persons: Person[], from: string, to: string): Promise<Map<string, Day[]>> {
   const db = getDb();
   const ids = persons.map((p) => p.id);
   const out = new Map<string, Day[]>();

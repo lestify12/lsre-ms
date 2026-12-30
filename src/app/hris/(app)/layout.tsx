@@ -17,6 +17,8 @@ const TITLES: Record<string, string> = {
   "/requests": "Requests",
   "/attendance": "Attendance",
   "/team-attendance": "Team Attendance",
+  "/payroll": "Payroll",
+  "/payslips": "Payslips",
   "/approvals": "Approvals",
   "/settings": "Settings",
 };
@@ -54,6 +56,7 @@ async function Frame({ children }: { children: ReactNode }) {
         { href: "/", label: "Dashboard", icon: "dashboard" },
         { href: "/requests", label: "Requests", icon: "requests" },
         { href: "/attendance", label: "Attendance", icon: "clock" },
+        ...(viewer.employeeId ? [{ href: "/payslips", label: "Payslips", icon: "receipt" as const }] : []),
       ],
     },
   ];
@@ -69,6 +72,7 @@ async function Frame({ children }: { children: ReactNode }) {
       ],
     });
   }
+  if (hrCan(viewer, "seePayroll")) groups.push({ label: "Finance", items: [{ href: "/payroll", label: "Payroll", icon: "wallet" }] });
   if (hrCan(viewer, "manageAccounts")) groups.push({ label: "Admin", items: [{ href: "/settings", label: "Settings", icon: "settings" }] });
 
   const signOut = (
