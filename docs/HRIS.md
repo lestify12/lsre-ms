@@ -104,8 +104,23 @@ payroll" off aren't listed.
 - Payslip PDF: the browser's Print → Save as PDF, with the LSRE logo and office details.
 - CRM commission payouts stay in the CRM; add one as an extra line only if it is paid with the salary.
 
+## Company assets
+
+HR Tools → Assets (HR and the IT Head). Add laptops, phones, SIM cards and so on; each gets a tag (AST-00001).
+
+- **Give** an available asset to someone: it makes the handover letter (general terms, or phone & SIM terms for
+  phones and SIM cards). They see "Waiting for your signature" on their dashboard and sign by drawing or with their
+  saved signature. "Make it again" replaces an unsigned letter (e.g. to change the terms).
+- **Take back** makes the return acknowledgment (condition, remarks, an optional amount to recover) for them to sign,
+  and puts the asset back in stock, in repair or retired.
+- **Change status**: repair keeps it with the holder; lost or retired ends the assignment.
+- Signed on paper instead? Open the letter and upload the signed copy; it is marked signed.
+- Amounts to recover are written on the letter and in the history only; nothing is taken off pay automatically.
+- Each profile shows the assets the person holds. A person who has left but still holds assets gets a red warning.
+- The letters take the company's legal name and trade licence number from CRM Settings → Company. Fill those in first.
+
 ## Being moved over from the old HRIS
 
-Company assets, recruitment and
+Recruitment and
 offboarding. The old app's full
 spec is kept with the project notes; each part appears in the HRIS menu when it is ready.

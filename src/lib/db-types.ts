@@ -643,6 +643,58 @@ export interface GuardReviews {
   sourceId: string;
 }
 
+export interface HrAssetEvents {
+  assetId: string;
+  cost: Numeric | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  deduction: Numeric | null;
+  employeeId: string | null;
+  id: Generated<string>;
+  kind: string;
+  note: string | null;
+  vendor: string | null;
+}
+
+export interface HrAssetLetters {
+  assetId: string | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  data: Json;
+  employeeId: string;
+  id: Generated<string>;
+  kind: string;
+  signatureKey: string | null;
+  signedAt: Timestamp | null;
+  signedName: string | null;
+  signedWith: string | null;
+  status: Generated<string>;
+  uploadKey: string | null;
+  uploadMime: string | null;
+}
+
+export interface HrAssets {
+  assignedDate: string | null;
+  assignedTo: string | null;
+  category: string | null;
+  condition: Generated<string>;
+  cost: Numeric | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  id: Generated<string>;
+  name: string;
+  notes: string | null;
+  photoKey: string | null;
+  photoMime: string | null;
+  purchaseDate: string | null;
+  serial: string | null;
+  status: Generated<string>;
+  supplier: string | null;
+  tag: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  warrantyExpiry: string | null;
+}
+
 export interface HrAttendanceEdits {
   day: string;
   editedBy: string | null;
@@ -1649,6 +1701,9 @@ export interface DB {
   documents: Documents;
   feeRules: FeeRules;
   guardReviews: GuardReviews;
+  hrAssetEvents: HrAssetEvents;
+  hrAssetLetters: HrAssetLetters;
+  hrAssets: HrAssets;
   hrAttendanceEdits: HrAttendanceEdits;
   hrDepartments: HrDepartments;
   hrDevices: HrDevices;

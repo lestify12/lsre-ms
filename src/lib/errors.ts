@@ -76,6 +76,10 @@ export const ERROR_CODES = [
   "file_type_not_allowed",
   "signature_consent_required",
   "signature_invalid",
+  "asset_not_available",
+  "asset_not_assigned",
+  "letter_not_pending",
+  "signature_not_saved",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

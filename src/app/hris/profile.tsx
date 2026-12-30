@@ -8,6 +8,7 @@ import { leaveSummary } from "@/lib/services/hris-leave";
 import { setOpeningAction } from "@/actions/hris-leave";
 import { ActionForm } from "@/components/form";
 import { dubaiToday } from "./calendar";
+import { AssetsCard } from "./asset-ui";
 import { DocumentsCard, SignatureCard } from "./documents-ui";
 import { BalanceCards, LeaveStatusPill, LeaveTypeTag, dateRange } from "./leave-ui";
 import { HrIcon, type HrIconName } from "./icons";
@@ -141,6 +142,9 @@ export async function Profile({ viewer, id }: { viewer: HrViewer; id: string }) 
               <DocumentsCard viewer={viewer} employeeId={e.id} />
               <SignatureCard viewer={viewer} employeeId={e.id} own={e.own} />
             </>
+          ) : null}
+          {e.own || hrCan(viewer, "manageAssets") || hrCan(viewer, "manageEmployees") ? (
+            <AssetsCard viewer={viewer} employeeId={e.id} terminated={e.status === "terminated"} />
           ) : null}
         </div>
       </div>

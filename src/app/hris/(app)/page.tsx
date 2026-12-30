@@ -6,6 +6,7 @@ import { MonthCalendar, dubaiToday, monthParam } from "../calendar";
 import { HrIcon } from "../icons";
 import { Avatar, Card, CardTitle, MONTHS, StatCard, fmtDate } from "../ui";
 import { getDb } from "@/lib/db";
+import { SignLettersCard } from "../asset-ui";
 import { leaveSummary, pendingLeaveCount, whoIsOff } from "@/lib/services/hris-leave";
 import { presentToday } from "@/lib/services/hris-attendance";
 import { LeaveStatusPill, LeaveTypeTag, dateRange } from "../leave-ui";
@@ -109,6 +110,8 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
           </Card>
         ) : null}
 
+        <SignLettersCard viewer={viewer} />
+
         {myLeave ? (
           <Card className="p-5">
             <CardTitle icon="requests" aside={<Link href="/requests" className="text-[13px] font-semibold text-blue-700 hover:underline">Request leave</Link>}>
@@ -135,7 +138,7 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
         <Card className="p-5">
           <CardTitle icon="clock">Coming to the HRIS</CardTitle>
           <p className="text-sm text-slate-500">
-            Payroll, company assets, recruitment and offboarding are being moved over from the old HRIS and will appear
+            Recruitment and offboarding are being moved over from the old HRIS and will appear
             in the menu as each one is ready.
           </p>
         </Card>
