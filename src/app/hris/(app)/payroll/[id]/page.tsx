@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { addAdjustmentAction, deleteAdjustmentAction } from "@/actions/hris-payroll";
 import { ActionForm, SelectField, TextField } from "@/components/form";
 import { requireHrViewer } from "@/lib/hris/access";
-import { hrCan } from "@/lib/hris/rules";
+import { hrCan, PAYROLL_ON } from "@/lib/hris/rules";
 import { getPayslip } from "@/lib/services/hris-payroll";
 import { monthParam } from "../../../calendar";
 import { HrIcon } from "../../../icons";
@@ -16,6 +16,7 @@ export const metadata = { title: "Payslip" };
 const FINE_LABEL = { late: "Late", early: "Left early", absent: "Absent", unpaid: "Unpaid leave" } as const;
 
 export default async function PayrollPersonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (!PAYROLL_ON) notFound();
   const viewer = await requireHrViewer();
   if (!hrCan(viewer, "seePayroll")) return <NoAccess />;
   const [{ id }, sp] = await Promise.all([params, searchParams]);

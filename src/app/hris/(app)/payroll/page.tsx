@@ -1,8 +1,9 @@
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { closeMonthAction, reopenMonthAction } from "@/actions/hris-payroll";
 import { ActionForm } from "@/components/form";
 import { requireHrViewer } from "@/lib/hris/access";
-import { hrCan } from "@/lib/hris/rules";
+import { hrCan, PAYROLL_ON } from "@/lib/hris/rules";
 import { payrollMonth } from "@/lib/services/hris-payroll";
 import { monthParam } from "../../calendar";
 import { HrIcon } from "../../icons";
@@ -14,6 +15,7 @@ import { Card, CardTitle, Empty, NoAccess, Pill, StatCard } from "../../ui";
 export const metadata = { title: "Payroll" };
 
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (!PAYROLL_ON) notFound();
   const viewer = await requireHrViewer();
   if (!hrCan(viewer, "seePayroll")) return <NoAccess />;
   const sp = await searchParams;

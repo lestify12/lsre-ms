@@ -2,6 +2,9 @@
  * HRIS access, as in the LUXE-HRIS it replaces. Each person has an HR role on their staff record; CRM admins always
  * have full access ("IT Head"). Plain staff see their own records only (self-service).
  */
+/** Payroll is built but switched off for now: its menu items and pages are hidden. Set to true to turn it on. */
+export const PAYROLL_ON = false;
+
 export const HR_ROLES = ["employee", "hr", "finance", "director", "it_head"] as const;
 export type HrRole = (typeof HR_ROLES)[number];
 

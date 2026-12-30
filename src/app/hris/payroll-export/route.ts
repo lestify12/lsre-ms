@@ -1,8 +1,10 @@
 import { DomainError } from "@/lib/errors";
 import { getHrViewer } from "@/lib/hris/access";
+import { PAYROLL_ON } from "@/lib/hris/rules";
 import { payrollCsv } from "@/lib/services/hris-payroll";
 
 export async function GET(req: Request) {
+  if (!PAYROLL_ON) return new Response("Not found", { status: 404 });
   const viewer = await getHrViewer();
   if (!viewer) return new Response("Sign in first", { status: 401 });
   const m = new URL(req.url).searchParams.get("m") ?? "";

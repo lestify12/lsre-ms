@@ -70,7 +70,10 @@ the old LUXE-HRIS sync on that Mac.
 - Changed: a past working day with no punch is **absent** (the old HRIS called it leave). Days before the machine's
   first punch show nothing.
 
-## Payroll
+## Payroll (built, switched off)
+
+Switched off for now: `PAYROLL_ON` in `src/lib/hris/rules.ts` hides the menu items and pages. Set it to `true`
+to turn payroll on.
 
 **Finance → Payroll** (HR, Directors, IT Head). Each month's register is worked out live from salaries, attendance
 and leave until HR **closes the month**: then every payslip is saved as it stands and staff see theirs under
@@ -91,6 +94,6 @@ payroll" off aren't listed.
 
 ## Being moved over from the old HRIS
 
-Cash advances (to be taken off payroll in instalments), documents and signatures, company assets, recruitment and
+Documents and signatures, company assets, recruitment and
 offboarding. The old app's full
 spec is kept with the project notes; each part appears in the HRIS menu when it is ready.

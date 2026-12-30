@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { hrisSignOut } from "@/actions/hris-auth";
 import { requireHrViewer } from "@/lib/hris/access";
-import { HR_ROLE_LABEL, hrCan } from "@/lib/hris/rules";
+import { HR_ROLE_LABEL, PAYROLL_ON, hrCan } from "@/lib/hris/rules";
 import { pendingLeaveCount } from "@/lib/services/hris-leave";
 import { HrIcon } from "../icons";
 import { HrShell, type HrNavGroup } from "../shell";
@@ -56,7 +56,7 @@ async function Frame({ children }: { children: ReactNode }) {
         { href: "/", label: "Dashboard", icon: "dashboard" },
         { href: "/requests", label: "Requests", icon: "requests" },
         { href: "/attendance", label: "Attendance", icon: "clock" },
-        ...(viewer.employeeId ? [{ href: "/payslips", label: "Payslips", icon: "receipt" as const }] : []),
+        ...(PAYROLL_ON && viewer.employeeId ? [{ href: "/payslips", label: "Payslips", icon: "receipt" as const }] : []),
       ],
     },
   ];
@@ -72,7 +72,7 @@ async function Frame({ children }: { children: ReactNode }) {
       ],
     });
   }
-  if (hrCan(viewer, "seePayroll")) groups.push({ label: "Finance", items: [{ href: "/payroll", label: "Payroll", icon: "wallet" }] });
+  if (PAYROLL_ON && hrCan(viewer, "seePayroll")) groups.push({ label: "Finance", items: [{ href: "/payroll", label: "Payroll", icon: "wallet" }] });
   if (hrCan(viewer, "manageAccounts")) groups.push({ label: "Admin", items: [{ href: "/settings", label: "Settings", icon: "settings" }] });
 
   const signOut = (

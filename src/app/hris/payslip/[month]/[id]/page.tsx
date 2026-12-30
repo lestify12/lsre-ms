@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { OFFICE } from "@/app/site/contact-info";
 import { requireHrViewer } from "@/lib/hris/access";
+import { PAYROLL_ON } from "@/lib/hris/rules";
 import { getPayslip } from "@/lib/services/hris-payroll";
 import type { PayLine } from "@/lib/hris/payroll";
 import { money, monthLabel } from "../../../payroll-ui";
@@ -32,6 +33,7 @@ function Rows({ lines }: { lines: PayLine[] }) {
 }
 
 async function Payslip({ params }: { params: Params }) {
+  if (!PAYROLL_ON) notFound();
   const { month, id } = await params;
   const match = month.match(/^(\d{4})-(0[1-9]|1[0-2])$/);
   if (!match || !/^[0-9a-f-]{36}$/i.test(id)) notFound();

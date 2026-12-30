@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { requireHrViewer } from "@/lib/hris/access";
+import { PAYROLL_ON } from "@/lib/hris/rules";
 import { myPayslips } from "@/lib/services/hris-payroll";
 import { money, monthLabel } from "../../payroll-ui";
 import { Card, CardTitle, Empty } from "../../ui";
@@ -6,6 +8,7 @@ import { Card, CardTitle, Empty } from "../../ui";
 export const metadata = { title: "Payslips" };
 
 export default async function PayslipsPage() {
+  if (!PAYROLL_ON) notFound();
   const viewer = await requireHrViewer();
   const slips = await myPayslips(viewer);
   return (
