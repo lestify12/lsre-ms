@@ -10,7 +10,17 @@ import { SignOutButton } from "./sign-out-button";
 import { Icon, type IconName } from "./icons";
 import { Avatar, cn } from "./ui";
 
-export type NavItem = { href: string; label: string; icon: IconName; section: string; count?: number; /** Path prefix that marks the item active, when not its href. */ match?: string };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  section: string;
+  count?: number;
+  /** Path prefix that marks the item active, when not its href. */
+  match?: string;
+  /** A plain link that leaves the CRM (e.g. to the HRIS): never prefetched. */
+  external?: boolean;
+};
 
 function Count({ n }: { n: number }) {
   return (
@@ -96,19 +106,26 @@ export function SidebarNav({
             {header ? (
               <div className={cn("mb-1 px-2.5 font-display text-[0.6875rem] font-medium tracking-[0.14em] text-white/40 uppercase", index > 0 && "mt-5")}>{header}</div>
             ) : null}
-            <Link
-              href={item.href}
-              onClick={() => setOpen(false)}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm",
-                active ? "bg-white/10 font-medium text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
-              )}
-            >
-              <Icon name={item.icon} className={cn("size-[1.125rem] shrink-0", active ? "text-white" : "text-white/45")} />
-              <span className="truncate">{item.label}</span>
-              {item.count ? <Count n={item.count} /> : null}
-            </Link>
+            {item.external ? (
+              <a href={item.href} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white">
+                <Icon name={item.icon} className="size-[1.125rem] shrink-0 text-white/45" />
+                <span className="truncate">{item.label}</span>
+              </a>
+            ) : (
+              <Link
+                href={item.href}
+                onClick={() => setOpen(false)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm",
+                  active ? "bg-white/10 font-medium text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                <Icon name={item.icon} className={cn("size-[1.125rem] shrink-0", active ? "text-white" : "text-white/45")} />
+                <span className="truncate">{item.label}</span>
+                {item.count ? <Count n={item.count} /> : null}
+              </Link>
+            )}
           </div>
         );
       })}

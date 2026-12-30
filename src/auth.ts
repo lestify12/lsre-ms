@@ -5,6 +5,8 @@ import MicrosoftEntraID from "next-auth/providers/microsoft-entra-id";
 import type { Provider } from "next-auth/providers";
 import { getDb } from "@/lib/db";
 import { emailCodeEnabled, verifyStaffCode } from "@/lib/services/staff-login";
+import { redeemSsoToken } from "@/lib/services/hris";
+import { sameCompanySite } from "@/lib/hris/hosts";
 
 /**
  * Sign-in is through the company's Microsoft 365 or Google Workspace accounts, or by a one-time code sent to
@@ -64,6 +66,19 @@ if (emailCodeEnabled()) {
   );
 }
 
+// A one-time pass from the CRM (see /api/hris/sso), so a signed-in CRM user opens the HRIS without signing in again.
+providers.push(
+  Credentials({
+    id: "hris-sso",
+    name: "LSRE CRM",
+    credentials: { token: { label: "Pass", type: "text" } },
+    async authorize(credentials) {
+      const user = await redeemSsoToken(String(credentials?.token ?? ""));
+      return user ? { id: user.id, email: user.email, name: user.fullName } : null;
+    },
+  }),
+);
+
 if (devLoginEnabled) {
   providers.push(
     Credentials({
@@ -102,6 +117,13 @@ const config: NextAuthConfig = {
   session: { strategy: "jwt", maxAge: REMEMBER_DAYS * DAY },
   pages: { signIn: "/en/login", error: "/en/login" },
   callbacks: {
+    // After signing in, people may go on to the HRIS or the CRM address of the same company domain.
+    redirect({ url, baseUrl }) {
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      if (sameCompanySite(url, baseUrl)) return url;
+      if (process.env.NODE_ENV !== "production" && /^https?:\/\//.test(url)) return url;
+      return baseUrl;
+    },
     async signIn({ user, account, profile }) {
       const email = String(user.email ?? profile?.email ?? "").toLowerCase();
       if (account?.provider === "google" && process.env.AUTH_GOOGLE_HD) {

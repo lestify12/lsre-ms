@@ -25,7 +25,7 @@ export function formDataToObject(formData: FormData): Record<string, unknown> {
   return out;
 }
 
-function fieldErrorsFrom(error: z.ZodError): Record<string, string> {
+export function fieldErrorsFrom(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
     const key = issue.path.join(".");

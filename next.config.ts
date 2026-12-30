@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const MAIL_HOST = "(?:email|webmail-app)\\..*";
 /** Hosts that serve the company website (a draft on test.<domain> for now); see src/app/site. */
 const SITE_HOST = "test\\..*";
+/** Hosts that serve the HRIS (staff records, leave, payroll); see src/app/hris and isHrisHost() in src/lib/hris/hosts.ts. */
+const HRIS_HOST = "hris\\..*";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -57,12 +59,15 @@ const nextConfig: NextConfig = {
         missing: [
           { type: "host", value: MAIL_HOST },
           { type: "host", value: SITE_HOST },
+          { type: "host", value: HRIS_HOST },
         ],
       },
       { source: "/", destination: "/INBOX", permanent: false, has: [{ type: "host", value: MAIL_HOST }] },
       { source: "/webmail", destination: "/webmail/INBOX", permanent: false },
       // The website lives on its own address only: the CRM address doesn't show it.
       { source: "/site/:path*", destination: "/", permanent: false, missing: [{ type: "host", value: SITE_HOST }] },
+      // Likewise the HRIS: only on its own address.
+      { source: "/hris/:path*", destination: "/", permanent: false, missing: [{ type: "host", value: HRIS_HOST }] },
     ];
   },
   async rewrites() {
@@ -80,6 +85,13 @@ const nextConfig: NextConfig = {
           source: "/:path((?!api/|_next/|icons/|brand/|site(?:/|$)|robots\\.txt$|favicon\\.ico$).+)",
           has: [{ type: "host", value: SITE_HOST }],
           destination: "/site/:path",
+        },
+        // The HRIS address shows the HRIS, except shared files and APIs (sign-in, sign-out).
+        { source: "/", has: [{ type: "host", value: HRIS_HOST }], destination: "/hris" },
+        {
+          source: "/:path((?!api/|_next/|icons/|brand/|hris(?:/|$)|favicon\\.ico$).+)",
+          has: [{ type: "host", value: HRIS_HOST }],
+          destination: "/hris/:path",
         },
       ],
       afterFiles: [],

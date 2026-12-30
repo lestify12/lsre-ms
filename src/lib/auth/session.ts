@@ -31,6 +31,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect(`/${await getLocale()}/login`);
+  // HRIS-only staff have no CRM: send them on to the HRIS, signed in.
+  if (user.role === "staff") redirect("/api/hris/sso");
   return user;
 }
 

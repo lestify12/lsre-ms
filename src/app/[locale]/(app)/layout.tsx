@@ -74,6 +74,8 @@ async function Sidebar() {
     { href: `${base}/reports`, label: m.nav.reports, icon: "reports", section: m.nav.office, show: can(user, "viewReports") },
     { href: `${base}/analytics`, label: m.nav.analytics, icon: "analytics", section: m.nav.office, show: can(user, "viewAnalytics") },
     { href: `${base}/exports`, label: m.nav.exports, icon: "exports", section: m.nav.office, show: can(user, "requestExport") },
+    // Everyone has the HRIS (own leave, attendance, payslips), on its own address, signed in with this account.
+    { href: "/api/hris/sso", label: m.nav.hris, icon: "users", section: m.nav.office, show: true, external: true },
     { href: `${base}/admin/users`, label: m.nav.users, icon: "users", section: m.nav.admin, show: can(user, "manageUsers") },
     { href: `${base}/admin/teams`, label: m.nav.teams, icon: "teams", section: m.nav.admin, show: can(user, "manageUsers") },
     { href: `${base}/admin/fee-rules`, label: m.nav.feeRules, icon: "settings", section: m.nav.admin, show: can(user, "manageSettings") },

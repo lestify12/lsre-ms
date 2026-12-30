@@ -79,7 +79,7 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type KycStatus = "approved" | "expired" | "pending" | "rejected";
 
-export type LeadSource = "bayut" | "developer_event" | "dubizzle" | "existing_client" | "facebook" | "google_ads" | "instagram" | "meta_ads" | "other" | "property_finder" | "referral" | "phone_call" | "walk_in" | "website" | "whatsapp";
+export type LeadSource = "bayut" | "developer_event" | "dubizzle" | "existing_client" | "facebook" | "google_ads" | "instagram" | "meta_ads" | "other" | "phone_call" | "property_finder" | "referral" | "walk_in" | "website" | "whatsapp";
 
 export type LeadStatus = "contacted" | "converted" | "in_pool" | "lost" | "negotiating" | "new" | "qualified" | "viewing";
 
@@ -143,7 +143,7 @@ export type TenureType = "freehold" | "leasehold";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
-export type UserRole = "admin" | "agent" | "compliance" | "finance" | "listing_coordinator" | "management" | "marketing_agent" | "marketing_manager" | "sales_manager";
+export type UserRole = "admin" | "agent" | "compliance" | "finance" | "listing_coordinator" | "management" | "marketing_agent" | "marketing_manager" | "sales_manager" | "staff";
 
 export interface Activities {
   body: string | null;
@@ -170,6 +170,18 @@ export interface AgentAssignments {
   platform: SocialPlatform;
   updatedAt: Generated<Timestamp>;
   updatedBy: string | null;
+  userId: string;
+}
+
+export interface AgentLocations {
+  accuracyM: number | null;
+  at: Timestamp;
+  createdAt: Generated<Timestamp>;
+  deviceId: string | null;
+  id: Generated<Int8>;
+  lat: number;
+  lng: number;
+  mock: Generated<boolean>;
   userId: string;
 }
 
@@ -245,42 +257,12 @@ export interface CallDevices {
   id: Generated<string>;
   label: string | null;
   lastSeenAt: Timestamp | null;
+  locationAccess: string | null;
   name: string;
   revokedAt: Timestamp | null;
-  locationAccess: string | null;
   smsAccess: boolean | null;
   tokenHash: string;
   userId: string;
-}
-
-export interface SmsThreads {
-  aiAttempts: Generated<number>;
-  aiDueAt: Timestamp | null;
-  contactId: string;
-  createdAt: Generated<Timestamp>;
-  flags: Json | null;
-  id: Generated<string>;
-  lastInboundAt: Timestamp | null;
-  lastMessageAt: Timestamp;
-  lastOutboundAt: Timestamp | null;
-  leadId: string | null;
-  messageCount: Generated<number>;
-  phone: string;
-  summarizedAt: Timestamp | null;
-  summary: string | null;
-  userId: string;
-}
-
-export interface SmsMessages {
-  body: string;
-  createdAt: Generated<Timestamp>;
-  deleteAfter: string;
-  deviceId: string | null;
-  direction: string;
-  id: Generated<string>;
-  phoneMsgId: string;
-  sentAt: Timestamp;
-  threadId: string;
 }
 
 export interface CallPairingCodes {
@@ -292,19 +274,21 @@ export interface CallPairingCodes {
 }
 
 export interface CallRecordings {
+  activityId: string | null;
   aiAttempts: Generated<number>;
+  aiDetails: Json | null;
   aiFlags: Json | null;
-  flagsCheckedAt: Timestamp | null;
   aiNextAt: Timestamp | null;
   aiProvider: string | null;
-  activityId: string | null;
   contactId: string | null;
+  conversation: Json | null;
   createdAt: Generated<Timestamp>;
   deleteAfter: string;
   deviceCallId: string;
   deviceId: string;
   direction: string;
   durationSec: Generated<number>;
+  flagsCheckedAt: Timestamp | null;
   id: Generated<string>;
   leadId: string | null;
   mimeType: string | null;
@@ -315,10 +299,8 @@ export interface CallRecordings {
   storageKey: string | null;
   summary: string | null;
   transcript: string | null;
-  userId: string;
-  conversation: Json | null;
   transcriptEn: string | null;
-  aiDetails: Json | null;
+  userId: string;
 }
 
 export interface CampaignAnalytics {
@@ -592,21 +574,36 @@ export interface Developers {
   agencyRegistrationId: string | null;
   defaultCommissionPct: Numeric | null;
   defaultEligibilityPct: Numeric | null;
+  developerContactEmail: string | null;
+  developerContactName: string | null;
+  developerContactPhone: string | null;
   id: Generated<string>;
+  isRegistered: Generated<boolean>;
   name: string;
   nameAr: string | null;
   notes: string | null;
   paymentTermsDays: number | null;
-  trn: string | null;
-  isRegistered: Generated<boolean>;
-  registeredOn: string | null;
-  registeredEmail: string | null;
   registeredContactName: string | null;
+  registeredEmail: string | null;
+  registeredOn: string | null;
   registeredPhone: string | null;
-  developerContactName: string | null;
-  developerContactEmail: string | null;
-  developerContactPhone: string | null;
   registrationNotes: string | null;
+  trn: string | null;
+}
+
+export interface DmThreads {
+  askedAt: Timestamp | null;
+  createdAt: Generated<Timestamp>;
+  lastError: string | null;
+  leadId: string | null;
+  name: string | null;
+  pageId: string;
+  phone: string | null;
+  platform: string;
+  ref: string;
+  senderId: string;
+  transcript: Generated<string>;
+  updatedAt: Generated<Timestamp>;
 }
 
 export interface Documents {
@@ -637,6 +634,73 @@ export interface FeeRules {
   key: string;
   valueNumeric: Numeric | null;
   valueText: string | null;
+}
+
+export interface GuardReviews {
+  reviewedAt: Generated<Timestamp>;
+  reviewedBy: string | null;
+  source: string;
+  sourceId: string;
+}
+
+export interface HrDepartments {
+  agentRules: Generated<boolean>;
+  code: string;
+  color: Generated<string>;
+  name: string;
+  sort: Generated<number>;
+}
+
+export interface HrEmployees {
+  avatarColor: Generated<string>;
+  baseSalary: Generated<Numeric>;
+  createdAt: Generated<Timestamp>;
+  dateOfBirth: string | null;
+  departmentCode: string | null;
+  deviceUserId: string | null;
+  email: string | null;
+  employeeNo: Generated<string>;
+  firstName: string;
+  hireDate: string | null;
+  housingAllowance: Generated<Numeric>;
+  hrRole: Generated<string>;
+  id: Generated<string>;
+  inPayroll: Generated<boolean>;
+  jobTitle: string | null;
+  lastName: Generated<string>;
+  managerId: string | null;
+  otherAllowance: Generated<Numeric>;
+  phone: string | null;
+  status: Generated<string>;
+  updatedAt: Generated<Timestamp>;
+  userId: string | null;
+}
+
+export interface HrEventAttendees {
+  employeeId: string;
+  eventId: string;
+}
+
+export interface HrEvents {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  endDay: string;
+  id: Generated<string>;
+  name: string;
+  startDay: string;
+}
+
+export interface HrHolidays {
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  day: string;
+  name: string;
+}
+
+export interface HrSsoTokens {
+  expiresAt: Timestamp;
+  tokenHash: string;
+  userId: string;
 }
 
 export interface InternalNotes {
@@ -782,15 +846,15 @@ export interface ListingPublications {
 
 export interface Listings {
   askingPrice: Numeric;
-  latitude: number | null;
-  longitude: number | null;
   createdAt: Generated<Timestamp>;
   descriptionAr: string | null;
   descriptionEn: string | null;
   furnished: boolean | null;
   id: Generated<string>;
   isExclusive: Generated<boolean>;
+  latitude: number | null;
   listingAgentId: string;
+  longitude: number | null;
   permitExpiry: string | null;
   permitNumber: string | null;
   propertyId: string;
@@ -804,6 +868,16 @@ export interface Listings {
   titleAr: string | null;
   titleEn: string | null;
   updatedAt: Generated<Timestamp>;
+}
+
+export interface LocationSettings {
+  days: Generated<number[]>;
+  enabled: Generated<boolean>;
+  endMinute: Generated<number>;
+  id: Generated<number>;
+  startMinute: Generated<number>;
+  updatedAt: Generated<Timestamp>;
+  updatedBy: string | null;
 }
 
 export interface MailOutbox {
@@ -970,6 +1044,61 @@ export interface MarketingTags {
   updatedBy: string | null;
 }
 
+export interface MetaForms {
+  enabled: Generated<boolean>;
+  formId: string;
+  leadType: Generated<LeadType>;
+  name: string;
+  pageId: string;
+  status: string | null;
+  teamId: string | null;
+  updatedAt: Generated<Timestamp>;
+}
+
+export interface MetaLeadEvents {
+  attempts: Generated<number>;
+  error: string | null;
+  formId: string | null;
+  leadgenId: string;
+  leadId: string | null;
+  name: string | null;
+  pageId: string;
+  processedAt: Timestamp | null;
+  receivedAt: Generated<Timestamp>;
+  status: Generated<string>;
+}
+
+export interface MetaPages {
+  accessToken: string;
+  connectedAt: Generated<Timestamp>;
+  instagramId: string | null;
+  instagramUsername: string | null;
+  lastError: string | null;
+  messagesOn: Generated<boolean>;
+  name: string;
+  pageId: string;
+  subscribed: Generated<boolean>;
+}
+
+export interface MetaSettings {
+  appId: string | null;
+  appSecret: string | null;
+  connectedAs: string | null;
+  connectedBy: string | null;
+  dmAskText: string | null;
+  dmAutoReply: Generated<boolean>;
+  dmThanksText: string | null;
+  id: Generated<boolean>;
+  salesDirectorId: string | null;
+  updatedAt: Generated<Timestamp>;
+  verifyToken: string;
+  waAccessToken: string | null;
+  waBusinessId: string | null;
+  waDisplayPhone: string | null;
+  waPhoneNumberId: string | null;
+  waVerifiedName: string | null;
+}
+
 export interface Notifications {
   createdAt: Generated<Timestamp>;
   dedupeKey: string;
@@ -1010,6 +1139,17 @@ export interface PaymentPlans {
   projectId: string;
 }
 
+export interface PayoutBatches {
+  approvalId: string | null;
+  createdAt: Generated<Timestamp>;
+  createdBy: string | null;
+  id: Generated<string>;
+  paidAt: Timestamp | null;
+  paidBy: string | null;
+  paymentReference: string | null;
+  periodLabel: string;
+}
+
 export interface PhoneSettings {
   enterpriseLabel: string | null;
   enterpriseName: string | null;
@@ -1022,17 +1162,6 @@ export interface PhoneSettings {
   signupUrlName: string | null;
   updatedAt: Generated<Timestamp>;
   wifiPassword: string | null;
-}
-
-export interface PayoutBatches {
-  approvalId: string | null;
-  createdAt: Generated<Timestamp>;
-  createdBy: string | null;
-  id: Generated<string>;
-  paidAt: Timestamp | null;
-  paidBy: string | null;
-  paymentReference: string | null;
-  periodLabel: string;
 }
 
 export interface PostMedia {
@@ -1062,9 +1191,10 @@ export interface ProjectCommissionRules {
 export interface Projects {
   communityId: string | null;
   constructionPct: Numeric | null;
+  coverFocusX: number | null;
+  coverFocusY: number | null;
   coverKey: string | null;
   coverMime: string | null;
-  startingPrice: Numeric | null;
   createdAt: Generated<Timestamp>;
   developerId: string;
   escrowAccountNumber: string | null;
@@ -1075,9 +1205,11 @@ export interface Projects {
   name: string;
   nameAr: string | null;
   reraProjectNumber: string | null;
+  /**
+   * Advertised "from" price, used when no unit prices are entered.
+   */
+  startingPrice: Numeric | null;
   status: Generated<ProjectStatus>;
-  coverFocusX: number | null;
-  coverFocusY: number | null;
 }
 
 export interface ProjectUnits {
@@ -1132,6 +1264,36 @@ export interface PushSubscriptions {
   lastSuccessAt: Timestamp | null;
   p256dh: string;
   userAgent: string | null;
+  userId: string;
+}
+
+export interface SmsMessages {
+  body: string;
+  createdAt: Generated<Timestamp>;
+  deleteAfter: string;
+  deviceId: string | null;
+  direction: string;
+  id: Generated<string>;
+  phoneMsgId: string;
+  sentAt: Timestamp;
+  threadId: string;
+}
+
+export interface SmsThreads {
+  aiAttempts: Generated<number>;
+  aiDueAt: Timestamp | null;
+  contactId: string;
+  createdAt: Generated<Timestamp>;
+  flags: Json | null;
+  id: Generated<string>;
+  lastInboundAt: Timestamp | null;
+  lastMessageAt: Timestamp;
+  lastOutboundAt: Timestamp | null;
+  leadId: string | null;
+  messageCount: Generated<number>;
+  phone: string;
+  summarizedAt: Timestamp | null;
+  summary: string | null;
   userId: string;
 }
 
@@ -1244,11 +1406,34 @@ export interface Users {
   teamId: string | null;
 }
 
-export interface WebsiteEnquiries {
+export interface WaConversations {
+  aiAttempts: Generated<number>;
+  aiDueAt: Timestamp | null;
   createdAt: Generated<Timestamp>;
+  flags: Json | null;
   id: Generated<string>;
-  ip: string;
+  lastInboundAt: Timestamp | null;
+  lastMessageAt: Timestamp | null;
+  lastPreview: string | null;
   leadId: string | null;
+  phone: string;
+  profileName: string | null;
+  summarizedAt: Timestamp | null;
+  summary: string | null;
+  unread: Generated<number>;
+}
+
+export interface WaMessages {
+  body: string;
+  conversationId: string;
+  createdAt: Generated<Timestamp>;
+  direction: string;
+  error: string | null;
+  id: Generated<string>;
+  kind: Generated<string>;
+  sentBy: string | null;
+  status: string;
+  wamid: string | null;
 }
 
 export interface WebmailLoginFailures {
@@ -1289,138 +1474,17 @@ export interface WebmailSettings {
   updatedAt: Generated<Timestamp>;
 }
 
-export interface MetaFormsTable {
-  enabled: Generated<boolean>;
-  formId: string;
-  leadType: Generated<LeadType>;
-  name: string;
-  pageId: string;
-  status: string | null;
-  teamId: string | null;
-  updatedAt: Generated<Timestamp>;
-}
-
-export interface MetaLeadEvents {
-  attempts: Generated<number>;
-  error: string | null;
-  formId: string | null;
-  leadId: string | null;
-  leadgenId: string;
-  name: string | null;
-  pageId: string;
-  processedAt: Timestamp | null;
-  receivedAt: Generated<Timestamp>;
-  status: Generated<string>;
-}
-
-export interface MetaPages {
-  accessToken: string;
-  connectedAt: Generated<Timestamp>;
-  instagramId: string | null;
-  instagramUsername: string | null;
-  lastError: string | null;
-  messagesOn: Generated<boolean>;
-  name: string;
-  pageId: string;
-  subscribed: Generated<boolean>;
-}
-
-export interface MetaSettings {
-  appId: string | null;
-  appSecret: string | null;
-  connectedAs: string | null;
-  connectedBy: string | null;
-  dmAskText: string | null;
-  dmAutoReply: Generated<boolean>;
-  dmThanksText: string | null;
-  id: Generated<boolean>;
-  salesDirectorId: string | null;
-  updatedAt: Generated<Timestamp>;
-  verifyToken: string;
-  waAccessToken: string | null;
-  waBusinessId: string | null;
-  waDisplayPhone: string | null;
-  waPhoneNumberId: string | null;
-  waVerifiedName: string | null;
-}
-
-export interface DmThreads {
+export interface WebsiteEnquiries {
   createdAt: Generated<Timestamp>;
-  leadId: string | null;
-  lastError: string | null;
-  name: string | null;
-  pageId: string;
-  phone: string | null;
-  platform: string;
-  ref: string;
-  senderId: string;
-  askedAt: Timestamp | null;
-  transcript: Generated<string>;
-  updatedAt: Generated<Timestamp>;
-}
-
-export interface WaConversations {
-  aiAttempts: Generated<number>;
-  aiDueAt: Timestamp | null;
-  createdAt: Generated<Timestamp>;
-  flags: Json | null;
   id: Generated<string>;
-  lastInboundAt: Timestamp | null;
-  lastMessageAt: Timestamp | null;
-  lastPreview: string | null;
+  ip: string;
   leadId: string | null;
-  phone: string;
-  profileName: string | null;
-  summarizedAt: Timestamp | null;
-  summary: string | null;
-  unread: Generated<number>;
-}
-
-export interface GuardReviews {
-  reviewedAt: Generated<Timestamp>;
-  reviewedBy: string | null;
-  source: string;
-  sourceId: string;
-}
-
-export interface LocationSettings {
-  days: Generated<number[]>;
-  enabled: Generated<boolean>;
-  endMinute: Generated<number>;
-  id: Generated<number>;
-  startMinute: Generated<number>;
-  updatedAt: Generated<Timestamp>;
-  updatedBy: string | null;
-}
-
-export interface AgentLocations {
-  accuracyM: number | null;
-  at: Timestamp;
-  createdAt: Generated<Timestamp>;
-  deviceId: string | null;
-  id: Generated<string>;
-  lat: number;
-  lng: number;
-  mock: Generated<boolean>;
-  userId: string;
-}
-
-export interface WaMessages {
-  body: string;
-  conversationId: string;
-  createdAt: Generated<Timestamp>;
-  direction: string;
-  error: string | null;
-  id: Generated<string>;
-  kind: Generated<string>;
-  sentBy: string | null;
-  status: string;
-  wamid: string | null;
 }
 
 export interface DB {
   activities: Activities;
   agentAssignments: AgentAssignments;
+  agentLocations: AgentLocations;
   amlReports: AmlReports;
   appKeys: AppKeys;
   approvalHistory: ApprovalHistory;
@@ -1430,11 +1494,6 @@ export interface DB {
   callDevices: CallDevices;
   callPairingCodes: CallPairingCodes;
   callRecordings: CallRecordings;
-  agentLocations: AgentLocations;
-  guardReviews: GuardReviews;
-  locationSettings: LocationSettings;
-  smsMessages: SmsMessages;
-  smsThreads: SmsThreads;
   campaignAnalytics: CampaignAnalytics;
   clientLoginTokens: ClientLoginTokens;
   clientPortalAccess: ClientPortalAccess;
@@ -1458,8 +1517,16 @@ export interface DB {
   deals: Deals;
   dealStageHistory: DealStageHistory;
   developers: Developers;
+  dmThreads: DmThreads;
   documents: Documents;
   feeRules: FeeRules;
+  guardReviews: GuardReviews;
+  hrDepartments: HrDepartments;
+  hrEmployees: HrEmployees;
+  hrEventAttendees: HrEventAttendees;
+  hrEvents: HrEvents;
+  hrHolidays: HrHolidays;
+  hrSsoTokens: HrSsoTokens;
   internalNotes: InternalNotes;
   invoiceLines: InvoiceLines;
   invoices: Invoices;
@@ -1471,6 +1538,7 @@ export interface DB {
   listingPriceHistory: ListingPriceHistory;
   listingPublications: ListingPublications;
   listings: Listings;
+  locationSettings: LocationSettings;
   mailOutbox: MailOutbox;
   marketingActivities: MarketingActivities;
   marketingApprovals: MarketingApprovals;
@@ -1481,11 +1549,16 @@ export interface DB {
   marketingSettings: MarketingSettings;
   marketingTagLinks: MarketingTagLinks;
   marketingTags: MarketingTags;
+  metaForms: MetaForms;
+  metaLeadEvents: MetaLeadEvents;
+  metaPages: MetaPages;
+  metaSettings: MetaSettings;
   notifications: Notifications;
   notificationSettings: NotificationSettings;
   paymentPlanMilestones: PaymentPlanMilestones;
   paymentPlans: PaymentPlans;
   payoutBatches: PayoutBatches;
+  phoneSettings: PhoneSettings;
   postMedia: PostMedia;
   projectCommissionRules: ProjectCommissionRules;
   projects: Projects;
@@ -1493,6 +1566,8 @@ export interface DB {
   properties: Properties;
   propertyOwners: PropertyOwners;
   pushSubscriptions: PushSubscriptions;
+  smsMessages: SmsMessages;
+  smsThreads: SmsThreads;
   socialAccounts: SocialAccounts;
   socialContacts: SocialContacts;
   socialConversations: SocialConversations;
@@ -1500,17 +1575,11 @@ export interface DB {
   staffLoginCodes: StaffLoginCodes;
   teams: Teams;
   users: Users;
-  webmailLoginFailures: WebmailLoginFailures;
-  websiteEnquiries: WebsiteEnquiries;
-  metaForms: MetaFormsTable;
-  metaLeadEvents: MetaLeadEvents;
-  metaPages: MetaPages;
-  metaSettings: MetaSettings;
-  phoneSettings: PhoneSettings;
-  dmThreads: DmThreads;
   waConversations: WaConversations;
   waMessages: WaMessages;
+  webmailLoginFailures: WebmailLoginFailures;
   webmailPush: WebmailPush;
   webmailRecipients: WebmailRecipients;
   webmailSettings: WebmailSettings;
+  websiteEnquiries: WebsiteEnquiries;
 }

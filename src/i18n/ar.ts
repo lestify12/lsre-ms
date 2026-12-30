@@ -11,6 +11,7 @@ export const ar: Messages = {
     fullName: "نظام إدارة LSRE",
   },
   nav: {
+    hris: "الموارد البشرية",
     workspace: "مساحة العمل",
     crm: "العملاء والصفقات",
     searchClients: "ابحث عن عميل بالاسم أو الهاتف أو البريد",
@@ -247,6 +248,7 @@ export const ar: Messages = {
       compliance: "الامتثال",
       marketing_manager: "مدير التسويق",
       marketing_agent: "موظف تسويق",
+      staff: "موظف (نظام الموارد البشرية فقط)",
     },
     contactKind: { individual: "فرد", company: "شركة" },
     idDocType: {
@@ -1121,6 +1123,7 @@ export const ar: Messages = {
       compliance: "جهات الاتصال والتقارير وسجل التدقيق والتصدير.",
       marketing_manager: "مركز التسويق: يعتمد المنشورات، ويرى جميع محادثات التواصل الاجتماعي والتحليلات.",
       marketing_agent: "مركز التسويق: يتولى محادثات التواصل الاجتماعي المسندة إليه أو غير المسندة بعد.",
+      staff: "نظام الموارد البشرية فقط (الإجازات والحضور وقسائم الرواتب): لا وصول إلى نظام إدارة العملاء.",
     },
     teamsTitle: "الفرق",
     newTeam: "فريق جديد",

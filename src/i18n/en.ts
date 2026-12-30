@@ -46,6 +46,7 @@ export const en = {
     fullName: "LSRE Management System",
   },
   nav: {
+    hris: "HRIS",
     workspace: "Workspace",
     crm: "CRM",
     searchClients: "Search clients by name, phone or email",
@@ -282,6 +283,7 @@ export const en = {
       compliance: "Compliance",
       marketing_manager: "Marketing manager",
       marketing_agent: "Marketing agent",
+      staff: "Staff (HRIS only)",
     } satisfies Record<UserRole, string>,
     contactKind: { individual: "Individual", company: "Company" } satisfies Record<ContactKind, string>,
     idDocType: {
@@ -1156,6 +1158,7 @@ export const en = {
       compliance: "Contacts, reports, the audit log and exports.",
       marketing_manager: "Marketing Center: approves posts, and sees all social conversations and analytics.",
       marketing_agent: "Marketing Center: handles social conversations assigned to them or not yet assigned.",
+      staff: "The HRIS only (leave, attendance, payslips): no access to the CRM.",
     } satisfies Record<UserRole, string>,
     teamsTitle: "Teams",
     newTeam: "New team",
