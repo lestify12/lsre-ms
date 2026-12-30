@@ -3,6 +3,8 @@ import { hrisSignOut } from "@/actions/hris-auth";
 import { requireHrViewer } from "@/lib/hris/access";
 import { HR_ROLE_LABEL, PAYROLL_ON, hrCan } from "@/lib/hris/rules";
 import { pendingLeaveCount } from "@/lib/services/hris-leave";
+import { expiringCount } from "@/lib/services/hris-documents";
+import { dubaiToday } from "../calendar";
 import { HrIcon } from "../icons";
 import { HrShell, type HrNavGroup } from "../shell";
 import { initials } from "../ui";
@@ -18,6 +20,7 @@ const TITLES: Record<string, string> = {
   "/attendance": "Attendance",
   "/team-attendance": "Team Attendance",
   "/payroll": "Payroll",
+  "/documents": "Documents",
   "/payslips": "Payslips",
   "/approvals": "Approvals",
   "/settings": "Settings",
@@ -67,6 +70,7 @@ async function Frame({ children }: { children: ReactNode }) {
       items: [
         { href: "/employees", label: "Employees", icon: "users" },
         { href: "/team-attendance", label: "Team Attendance", icon: "teamCalendar" },
+        ...(hrCan(viewer, "manageEmployees") ? [{ href: "/documents", label: "Documents", icon: "id" as const, badge: (await expiringCount(dubaiToday())) || undefined }] : []),
         { href: "/approvals", label: "Approvals", icon: "approvals", badge: hrCan(viewer, "approveLeave") ? pending : undefined },
         { href: "/holidays", label: "Holidays / Events", icon: "party" },
       ],

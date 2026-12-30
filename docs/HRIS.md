@@ -70,6 +70,18 @@ the old LUXE-HRIS sync on that Mac.
 - Changed: a past working day with no punch is **absent** (the old HRIS called it leave). Days before the machine's
   first punch show nothing.
 
+## Documents and signatures
+
+- **Documents** card on each profile: staff see and add their own; HR, Directors and the IT Head see, add, edit and
+  remove everyone's. PDF, Word or pictures up to 15 MB, a free-text category (suggestions: Contract, Passport, Visa,
+  Emirates ID, Labour card…) and an optional **expiry date**. Passports, visas, Emirates ID and labour cards are stored
+  encrypted (up to 4 MB). Files are in the CRM's storage under `hris/documents/`.
+- **HR Tools → Documents**: everything expired or expiring within 60 days (with a count on the menu item), or all
+  documents, with search. New: the old HRIS had no expiry dates.
+- **Digital Signature** card (own profile): draw a signature once and agree to the electronic-signature terms; it is
+  saved encrypted with the time and the terms agreed to, and can be removed at any time. Asset handovers and
+  offboarding letters will use it when they're built. HR sees only whether one is saved.
+
 ## Payroll (built, switched off)
 
 Switched off for now: `PAYROLL_ON` in `src/lib/hris/rules.ts` hides the menu items and pages. Set it to `true`
@@ -94,6 +106,6 @@ payroll" off aren't listed.
 
 ## Being moved over from the old HRIS
 
-Documents and signatures, company assets, recruitment and
+Company assets, recruitment and
 offboarding. The old app's full
 spec is kept with the project notes; each part appears in the HRIS menu when it is ready.

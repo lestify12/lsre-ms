@@ -135,7 +135,7 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
         <Card className="p-5">
           <CardTitle icon="clock">Coming to the HRIS</CardTitle>
           <p className="text-sm text-slate-500">
-            Payroll, documents, company assets, recruitment and offboarding are being moved over from the old HRIS and will appear
+            Payroll, company assets, recruitment and offboarding are being moved over from the old HRIS and will appear
             in the menu as each one is ready.
           </p>
         </Card>

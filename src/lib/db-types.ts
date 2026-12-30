@@ -682,6 +682,21 @@ export interface HrDeviceUsers {
   seenAt: Generated<Timestamp>;
 }
 
+export interface HrDocuments {
+  category: string;
+  createdAt: Generated<Timestamp>;
+  employeeId: string;
+  encrypted: Generated<boolean>;
+  expiryDate: string | null;
+  fileName: string;
+  id: Generated<string>;
+  mimeType: string;
+  name: string;
+  sizeBytes: Int8;
+  storageKey: string;
+  uploadedBy: string | null;
+}
+
 export interface HrEmployees {
   avatarColor: Generated<string>;
   baseSalary: Generated<Numeric>;
@@ -702,6 +717,9 @@ export interface HrEmployees {
   managerId: string | null;
   otherAllowance: Generated<Numeric>;
   phone: string | null;
+  signatureConsentAt: Timestamp | null;
+  signatureConsentTerms: string | null;
+  signatureKey: string | null;
   status: Generated<string>;
   updatedAt: Generated<Timestamp>;
   userId: string | null;
@@ -1635,6 +1653,7 @@ export interface DB {
   hrDepartments: HrDepartments;
   hrDevices: HrDevices;
   hrDeviceUsers: HrDeviceUsers;
+  hrDocuments: HrDocuments;
   hrEmployees: HrEmployees;
   hrEventAttendees: HrEventAttendees;
   hrEvents: HrEvents;

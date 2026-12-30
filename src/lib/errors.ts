@@ -73,6 +73,9 @@ export const ERROR_CODES = [
   "leave_not_pending",
   "payroll_closed",
   "payroll_not_started",
+  "file_type_not_allowed",
+  "signature_consent_required",
+  "signature_invalid",
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
