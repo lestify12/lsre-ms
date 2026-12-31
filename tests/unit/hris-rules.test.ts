@@ -12,7 +12,7 @@ describe("HRIS rules", () => {
     expect(hrCan({ hrRole: "director" }, "approveLeave")).toBe(false);
     expect(hrCan({ hrRole: "director" }, "manageAccounts")).toBe(true);
     expect(hrCan({ hrRole: "hr" }, "manageAccounts")).toBe(false);
-    expect(hrCan({ hrRole: "it_head" }, "offboard")).toBe(true);
+    expect(hrCan({ hrRole: "it_head" }, "manageAssets")).toBe(true);
   });
 
   it("works out probation from the hire date (first 6 months, 365.25-day years)", () => {

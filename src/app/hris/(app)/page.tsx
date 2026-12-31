@@ -134,14 +134,6 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
             )}
           </Card>
         ) : null}
-
-        <Card className="p-5">
-          <CardTitle icon="clock">Coming to the HRIS</CardTitle>
-          <p className="text-sm text-slate-500">
-            Recruitment and offboarding are being moved over from the old HRIS and will appear
-            in the menu as each one is ready.
-          </p>
-        </Card>
       </div>
 
       <div className="space-y-5">

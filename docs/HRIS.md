@@ -27,8 +27,8 @@ Each staff record has an "HRIS access" level. CRM admins always have full access
 | --- | --- |
 | Employee | Their own profile, leave, attendance, payslips |
 | Finance | Views staff and HR lists; signs end-of-service settlements |
-| HR | Staff records, holidays and events, leave decisions, documents, hiring, assets, offboarding |
-| Director | As HR (except leave decisions and hiring) plus payroll and settings |
+| HR | Staff records, holidays and events, leave decisions, documents, assets |
+| Director | As HR (except leave decisions and assets) plus payroll and settings |
 | IT Head | Everything |
 
 ## First steps after going live
@@ -79,8 +79,8 @@ the old LUXE-HRIS sync on that Mac.
 - **HR Tools → Documents**: everything expired or expiring within 60 days (with a count on the menu item), or all
   documents, with search. New: the old HRIS had no expiry dates.
 - **Digital Signature** card (own profile): draw a signature once and agree to the electronic-signature terms; it is
-  saved encrypted with the time and the terms agreed to, and can be removed at any time. Asset handovers and
-  offboarding letters will use it when they're built. HR sees only whether one is saved.
+  saved encrypted with the time and the terms agreed to, and can be removed at any time. Asset handover and return
+  letters can be signed with it. HR sees only whether one is saved.
 
 ## Payroll (built, switched off)
 
@@ -119,8 +119,6 @@ HR Tools → Assets (HR and the IT Head). Add laptops, phones, SIM cards and so 
 - Each profile shows the assets the person holds. A person who has left but still holds assets gets a red warning.
 - The letters take the company's legal name and trade licence number from CRM Settings → Company. Fill those in first.
 
-## Being moved over from the old HRIS
+## Not moved over
 
-Recruitment and
-offboarding. The old app's full
-spec is kept with the project notes; each part appears in the HRIS menu when it is ready.
+Recruitment, offboarding and cash advances from the old HRIS are not part of this HRIS.

@@ -23,11 +23,8 @@ const RULES = {
   manageEmployees: ["it_head", "director", "hr"],
   /** Confirm or reject leave. */
   approveLeave: ["it_head", "hr"],
-  /** Documents, recruitment, company assets, offboarding. */
-  manageDocs: ["it_head", "hr"],
-  recruit: ["it_head", "hr"],
+  /** Company assets and their handover and return letters. */
   manageAssets: ["it_head", "hr"],
-  offboard: ["it_head", "hr"],
   /** Payroll, salaries, attendance corrections, leave recorded by HR, cash-advance decisions. */
   seePayroll: ["it_head", "director", "hr"],
   editAttendance: ["it_head", "director", "hr"],

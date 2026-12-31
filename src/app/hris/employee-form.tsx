@@ -79,7 +79,7 @@ export function EmployeeForm({
               label="HRIS access"
               defaultValue={values.hrRole ?? "employee"}
               options={HR_ROLES.map((r) => ({ value: r, label: HR_ROLE_LABEL[r] }))}
-              hint="Employee: own records only. HR: staff, leave, documents, hiring. Finance: views and signs settlements. Director and IT Head: everything plus settings."
+              hint="Employee: own records only. HR: staff, leave, documents, assets. Finance: views and signs settlements. Director and IT Head: everything plus settings."
             />
           ) : null}
           <TextField name="deviceUserId" label="Attendance machine ID" defaultValue={values.deviceUserId ?? ""} hint="The person's number on the fingerprint machine, so their punches link to this record." />
