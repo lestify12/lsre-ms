@@ -6,6 +6,7 @@ import { requireHrViewer } from "@/lib/hris/access";
 import { hrCan, PAYROLL_ON } from "@/lib/hris/rules";
 import { getPayslip } from "@/lib/services/hris-payroll";
 import { monthParam } from "../../../calendar";
+import { HrDrawer } from "../../../hr-drawer";
 import { HrIcon } from "../../../icons";
 import { LineList, money, monthLabel } from "../../../payroll-ui";
 import { MonthNav } from "../../../timesheet";
@@ -128,22 +129,24 @@ export default async function PayrollPersonPage({ params, searchParams }: { para
                     ))}
                   </div>
                 ) : null}
-                <ActionForm action={addAdjustmentAction} submitLabel="Add line" resetOnSuccess>
-                  <input type="hidden" name="employeeId" value={id} />
-                  <input type="hidden" name="month" value={m} />
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <SelectField
-                      name="kind"
-                      label="Type"
-                      options={[
-                        { value: "earning", label: "Earning (adds)" },
-                        { value: "deduction", label: "Deduction (takes off)" },
-                      ]}
-                    />
-                    <TextField name="amount" label="Amount" prefix="AED" inputMode="decimal" required />
-                  </div>
-                  <TextField name="label" label="Description" placeholder="e.g. Commission — Palm Jumeirah sale" required />
-                </ActionForm>
+                <HrDrawer label="Add line" icon={<HrIcon name="plus" className="size-4" />} title="Add an extra line" description={`For ${monthLabel(m)} only.`} size="md">
+                  <ActionForm action={addAdjustmentAction} submitLabel="Add line" successMessage="Line added">
+                    <input type="hidden" name="employeeId" value={id} />
+                    <input type="hidden" name="month" value={m} />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <SelectField
+                        name="kind"
+                        label="Type"
+                        options={[
+                          { value: "earning", label: "Earning (adds)" },
+                          { value: "deduction", label: "Deduction (takes off)" },
+                        ]}
+                      />
+                      <TextField name="amount" label="Amount" prefix="AED" inputMode="decimal" required />
+                    </div>
+                    <TextField name="label" label="Description" placeholder="e.g. Commission — Palm Jumeirah sale" required />
+                  </ActionForm>
+                </HrDrawer>
               </Card>
             </div>
           )}

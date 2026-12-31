@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteAttendanceEditAction, saveAttendanceEditAction } from "@/actions/hris-attendance";
+import { UrlDrawer } from "@/components/drawer";
 import { ActionForm, SelectField, TextField } from "@/components/form";
 import { DomainError } from "@/lib/errors";
 import { requireHrViewer } from "@/lib/hris/access";
@@ -49,24 +50,21 @@ export default async function EmployeeTimesheetPage({ params, searchParams }: { 
         <PersonCell first={p.firstName} last={p.lastName} color={p.avatarColor} sub={data.tracked ? `Machine ID ${p.deviceUserId}${p.agent ? " · agent hours" : ""}` : "Not on the machine: counted present"} href={`/employees/${p.id}`} />
       </div>
       <SummaryCards s={data.summary} />
-      <div className={canEdit && selected ? "grid gap-4 lg:grid-cols-[1fr_20rem]" : ""}>
+      <div>
         <Card className="p-5">
           <CardTitle icon="calendar" aside={<MonthNav year={year} month={month} href={(x) => `/team-attendance/${id}?m=${x}`} />}>
             Timesheet
           </CardTitle>
           <Timesheet days={data.days} year={year} month={month} today={now.day} dayHref={canEdit ? (day) => `/team-attendance/${id}?m=${m}&day=${day}` : undefined} />
-          {canEdit && !selected ? <p className="mt-3 text-[11px] text-slate-400">Click a day to correct it. Corrections always win over the machine.</p> : null}
+          {canEdit ? <p className="mt-3 text-[11px] text-slate-400">Click a day to correct it. Corrections always win over the machine.</p> : null}
         </Card>
         {canEdit && selected ? (
-          <Card className="h-fit p-5">
-            <CardTitle icon="pencil" aside={<Link href={`/team-attendance/${id}?m=${m}`} className="text-[12px] text-slate-400 hover:text-slate-700">Close</Link>}>
-              {fmtDate(selected.day, { weekday: "short", month: "short", day: "numeric" })}
-            </CardTitle>
-            <div className="-mt-2 mb-4 flex items-center gap-2 text-[12px] text-slate-500">
+          <UrlDrawer key={selected.day} title={`Correct ${fmtDate(selected.day, { weekday: "short", month: "short", day: "numeric" })}`} description={`${p.firstName} ${p.lastName}`} size="md" closeHref={`/team-attendance/${id}?m=${m}`}>
+            <div className="mb-4 flex items-center gap-2 text-[12px] text-slate-500">
               <DayChip d={selected} />
               {selected.edited ? "Corrected by HR" : DAY_STATUS_LABEL[selected.status] ? "From the machine" : ""}
             </div>
-            <ActionForm action={saveAttendanceEditAction} submitLabel="Save">
+            <ActionForm action={saveAttendanceEditAction} submitLabel="Save" successMessage="Saved. The machine won't change this day.">
               <input type="hidden" name="employeeId" value={id} />
               <input type="hidden" name="day" value={selected.day} />
               <SelectField
@@ -90,7 +88,7 @@ export default async function EmployeeTimesheetPage({ params, searchParams }: { 
                 </ActionForm>
               </div>
             ) : null}
-          </Card>
+          </UrlDrawer>
         ) : null}
       </div>
     </div>

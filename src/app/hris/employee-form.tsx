@@ -28,7 +28,7 @@ export type EmployeeFormValues = {
 
 function Section({ step, title, children }: { step: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="hr-card p-5 sm:p-6">
+    <section className="border-b border-slate-100 pb-6 last-of-type:border-0">
       <h2 className="mb-4 flex items-center gap-2.5 text-[15px] font-semibold text-slate-900">
         <span className="hr-gradient grid size-7 place-items-center rounded-full text-xs font-bold text-white">{step}</span>
         {title}
@@ -55,7 +55,7 @@ export function EmployeeForm({
   const onPay = (key: keyof typeof pay) => (e: React.ChangeEvent<HTMLInputElement>) => setPay((p) => ({ ...p, [key]: Number(e.target.value.replace(/,/g, "")) || 0 }));
 
   return (
-    <ActionForm action={saveEmployeeAction} submitLabel={values.id ? "Save changes" : "Add employee"} className="space-y-4">
+    <ActionForm action={saveEmployeeAction} submitLabel={values.id ? "Save changes" : "Add employee"} className="space-y-6">
       {values.id ? <input type="hidden" name="id" value={values.id} /> : null}
       <Section step={1} title="Personal">
         <FieldGrid>

@@ -3,6 +3,7 @@ import { ActionForm } from "@/components/form";
 import { requireHrViewer } from "@/lib/hris/access";
 import { holidaysAround, leaveSummary } from "@/lib/services/hris-leave";
 import { dubaiToday } from "../../calendar";
+import { HrDrawer } from "../../hr-drawer";
 import { HrIcon } from "../../icons";
 import { LeaveFields } from "../../leave-fields";
 import { BalanceCards, LeaveStatusPill, LeaveTypeTag, dateRange } from "../../leave-ui";
@@ -10,7 +11,7 @@ import { Card, CardTitle, Empty, fmtDate } from "../../ui";
 
 export const metadata = { title: "Requests" };
 
-export default async function RequestsPage() {
+export default async function RequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const viewer = await requireHrViewer();
   if (!viewer.employeeId) {
     return (
@@ -22,20 +23,21 @@ export default async function RequestsPage() {
   }
   const today = dubaiToday();
   const [summary, holidays] = await Promise.all([leaveSummary(viewer.employeeId, Number(today.slice(0, 4))), holidaysAround(today)]);
+  const openForm = (await searchParams).new === "1";
   const types = summary.balances.map((b) => ({ code: b.code, name: b.name, color: b.color, paid: b.paid, available: b.available, entitlement: b.entitlement }));
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">My leave balance · {today.slice(0, 4)}</p>
-      <BalanceCards balances={summary.balances} />
-      <div className="grid gap-4 lg:grid-cols-[24rem_1fr]">
-        <Card className="h-fit p-5">
-          <CardTitle icon="plus">Request leave</CardTitle>
-          <p className="-mt-3 mb-4 text-xs text-slate-400">Goes to HR for a decision. Days count Monday to Saturday.</p>
-          <ActionForm action={submitLeaveAction} submitLabel="Send request" pendingLabel="Sending…" resetOnSuccess>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[11px] font-semibold tracking-[0.12em] text-slate-400 uppercase">My leave balance · {today.slice(0, 4)}</p>
+        <HrDrawer label="Request leave" look="primary" icon={<HrIcon name="plus" className="size-4" />} description="Goes to HR for a decision. Days count Monday to Saturday." size="md" defaultOpen={openForm}>
+          <ActionForm action={submitLeaveAction} submitLabel="Send request" pendingLabel="Sending…" successMessage="Sent to HR">
             <LeaveFields types={types} holidays={holidays} />
           </ActionForm>
-        </Card>
+        </HrDrawer>
+      </div>
+      <BalanceCards balances={summary.balances} />
+      <div>
         <Card className="p-5">
           <CardTitle icon="requests" aside={<span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">{summary.requests.length}</span>}>
             My leave requests

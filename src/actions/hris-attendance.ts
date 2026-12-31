@@ -38,7 +38,6 @@ export const ignoreDeviceUserAction = hrFormAction({ schema: z.object({ deviceUs
 
 export const saveAttendanceEditAction = hrFormAction({ schema: editSchema, permission: "editAttendance" }, async (input, viewer) => {
   await saveAttendanceEdit(viewer, input);
-  return { status: "success", message: "Saved. The machine won't change this day." };
 });
 
 export const deleteAttendanceEditAction = hrFormAction(

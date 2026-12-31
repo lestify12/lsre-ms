@@ -114,7 +114,7 @@ export default async function HrisDashboard({ searchParams }: { searchParams: Pr
 
         {myLeave ? (
           <Card className="p-5">
-            <CardTitle icon="requests" aside={<Link href="/requests" className="text-[13px] font-semibold text-blue-700 hover:underline">Request leave</Link>}>
+            <CardTitle icon="requests" aside={<Link href="/requests?new=1" className="text-[13px] font-semibold text-blue-700 hover:underline">Request leave</Link>}>
               My leave
             </CardTitle>
             {myLeave.requests.length ? (

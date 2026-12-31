@@ -7,6 +7,7 @@ import { hrCan } from "@/lib/hris/rules";
 import { listEmployees } from "@/lib/services/hris";
 import { holidaysAround, listLeaveRequests, listLeaveTypes } from "@/lib/services/hris-leave";
 import { dubaiToday } from "../../calendar";
+import { HrDrawer } from "../../hr-drawer";
 import { HrIcon } from "../../icons";
 import { LeaveFields } from "../../leave-fields";
 import { LeaveStatusPill, LeaveTypeTag, PersonCell, dateRange } from "../../leave-ui";
@@ -64,9 +65,20 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             </select>
           ) : null}
         </form>
+        {canRecord ? (
+          <HrDrawer label="Record leave" look="primary" icon={<HrIcon name="plus" className="size-4" />} description="For leave already agreed (or taken before the HRIS). Saved as approved." size="md">
+            <ActionForm action={recordLeaveAction} submitLabel="Record leave" successMessage="Leave recorded as approved">
+              <LeaveFields
+                types={types.map((t) => ({ code: t.code, name: t.name, color: t.color, paid: t.paid, available: null, entitlement: Number(t.days) }))}
+                holidays={holidays}
+                employees={people.filter((p) => p.effectiveStatus !== "terminated").map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}`.trim() }))}
+              />
+            </ActionForm>
+          </HrDrawer>
+        ) : null}
       </div>
 
-      <div className={cx("grid gap-4", canRecord && "lg:grid-cols-[1fr_22rem]")}>
+      <div>
         <Card className="p-5">
           <CardTitle icon="approvals">{status === "pending" ? "Waiting for a decision" : "Leave"}</CardTitle>
           {rows.length === 0 ? (
@@ -112,19 +124,6 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           )}
         </Card>
 
-        {canRecord ? (
-          <Card className="h-fit p-5">
-            <CardTitle icon="plus">Record leave</CardTitle>
-            <p className="-mt-3 mb-4 text-xs text-slate-400">For leave already agreed (or taken before the HRIS). Saved as approved.</p>
-            <ActionForm action={recordLeaveAction} submitLabel="Record leave" resetOnSuccess>
-              <LeaveFields
-                types={types.map((t) => ({ code: t.code, name: t.name, color: t.color, paid: t.paid, available: null, entitlement: Number(t.days) }))}
-                holidays={holidays}
-                employees={people.filter((p) => p.effectiveStatus !== "terminated").map((p) => ({ id: p.id, name: `${p.firstName} ${p.lastName}`.trim() }))}
-              />
-            </ActionForm>
-          </Card>
-        ) : null}
       </div>
     </div>
   );

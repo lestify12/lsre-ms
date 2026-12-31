@@ -9,10 +9,12 @@ import { setOpeningAction } from "@/actions/hris-leave";
 import { ActionForm } from "@/components/form";
 import { dubaiToday } from "./calendar";
 import { AssetsCard } from "./asset-ui";
+import { EmployeeDrawer } from "./employee-drawer";
+import { HrDrawer } from "./hr-drawer";
 import { DocumentsCard, SignatureCard } from "./documents-ui";
 import { BalanceCards, LeaveStatusPill, LeaveTypeTag, dateRange } from "./leave-ui";
 import { HrIcon, type HrIconName } from "./icons";
-import { Avatar, Card, CardTitle, DeptPill, NoAccess, RolePill, StatusPill, aed, fmtDate, secondaryButton } from "./ui";
+import { Avatar, Card, CardTitle, DeptPill, NoAccess, RolePill, StatusPill, aed, fmtDate } from "./ui";
 
 /** The profile page, also shown at /me for the signed-in person's own record. */
 export async function Profile({ viewer, id }: { viewer: HrViewer; id: string }) {
@@ -36,12 +38,7 @@ export async function Profile({ viewer, id }: { viewer: HrViewer; id: string }) 
             Back to employees
           </Link>
         )}
-        {hrCan(viewer, "manageEmployees") ? (
-          <Link href={`/employees/${e.id}/edit`} className={secondaryButton}>
-            <HrIcon name="pencil" className="size-4" />
-            Edit
-          </Link>
-        ) : null}
+        <EmployeeDrawer viewer={viewer} id={e.id} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[20rem_1fr]">
@@ -185,25 +182,25 @@ async function LeaveCard({ viewer, employeeId, own }: { viewer: HrViewer; employ
         <p className="mt-4 text-[13px] text-slate-400">No leave yet this year.</p>
       )}
       {canSetOpening ? (
-        <details className="mt-4 rounded-xl bg-slate-50 px-4 py-3">
-          <summary className="cursor-pointer text-[13px] font-medium text-slate-600">Days taken in {year} before the HRIS</summary>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            {balances
-              .filter((b) => b.paid)
-              .map((b) => (
-                <ActionForm key={b.code} action={setOpeningAction} inline submitLabel="Save" submitVariant="secondary">
-                  <input type="hidden" name="employeeId" value={employeeId} />
-                  <input type="hidden" name="typeCode" value={b.code} />
-                  <input type="hidden" name="year" value={year} />
-                  <label className="min-w-0 flex-1 text-[11px] text-slate-500">
-                    {b.name}
-                    <input name="used" inputMode="decimal" placeholder="0" className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[13px]" />
-                  </label>
-                </ActionForm>
-              ))}
-          </div>
-          <p className="mt-2 text-[11px] text-slate-400">Counts as used on top of leave recorded here. Saving replaces the earlier figure.</p>
-        </details>
+        <div className="mt-4">
+          <HrDrawer label={`Days taken in ${year} before the HRIS`} look="link" description="Counts as used on top of leave recorded here. Saving replaces the earlier figure; leave a box blank to keep it." size="md">
+            <ActionForm action={setOpeningAction} submitLabel="Save" successMessage="Opening balances saved">
+              <input type="hidden" name="employeeId" value={employeeId} />
+              <input type="hidden" name="year" value={year} />
+              {balances
+                .filter((b) => b.paid)
+                .map((b) => (
+                  <div key={b.code}>
+                    <input type="hidden" name="typeCode" value={b.code} />
+                    <label className="block text-[13px] font-medium text-slate-700">
+                      {b.name} <span className="font-normal text-slate-400">(days)</span>
+                      <input name="used" inputMode="decimal" placeholder="0" className="mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] focus:border-blue-600 focus:outline-none" />
+                    </label>
+                  </div>
+                ))}
+            </ActionForm>
+          </HrDrawer>
+        </div>
       ) : null}
     </Card>
   );

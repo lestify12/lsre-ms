@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { createAssetAction } from "@/actions/hris-assets";
+import { ActionForm } from "@/components/form";
 import { requireHrViewer } from "@/lib/hris/access";
 import { ASSET_STATUSES, ASSET_STATUS_LABEL } from "@/lib/hris/assets";
 import { hrCan } from "@/lib/hris/rules";
 import { assetStats, listAssets } from "@/lib/services/hris-assets";
-import { AssetStatusPill, LetterPill } from "../../asset-ui";
+import { AssetFields, AssetStatusPill, LetterPill } from "../../asset-ui";
+import { HrDrawer } from "../../hr-drawer";
 import { HrIcon } from "../../icons";
 import { PersonCell } from "../../leave-ui";
-import { Card, CardTitle, Empty, NoAccess, StatCard, aed, cx, fmtDate, primaryButton } from "../../ui";
+import { Card, CardTitle, Empty, NoAccess, StatCard, aed, cx, fmtDate } from "../../ui";
 
 export const metadata = { title: "Assets" };
 
@@ -32,9 +35,11 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
         <CardTitle
           icon="monitor"
           aside={
-            <Link href="/assets/new" className={primaryButton}>
-              <HrIcon name="plus" className="size-4" /> Add asset
-            </Link>
+            <HrDrawer label="Add asset" look="primary" icon={<HrIcon name="plus" className="size-4" />} size="lg">
+              <ActionForm action={createAssetAction} submitLabel="Add asset">
+                <AssetFields />
+              </ActionForm>
+            </HrDrawer>
           }
         >
           Company assets

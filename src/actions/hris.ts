@@ -22,7 +22,8 @@ const withId = employeeSchema.extend({ id: z.string().optional() });
 
 export const saveEmployeeAction = hrFormAction({ schema: withId, permission: "manageEmployees" }, async ({ id, ...input }, viewer) => {
   const saved = await saveEmployee(viewer, id || null, input);
-  redirect(`/employees/${saved}`);
+  // A change saves in place (its drawer closes); a new record opens its profile.
+  if (!id) redirect(`/employees/${saved}`);
 });
 
 export const addCrmUsersAction = hrFormAction({ schema: z.object({}), permission: "manageEmployees" }, async (_input, viewer) => {

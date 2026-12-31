@@ -2,8 +2,9 @@ import Link from "next/link";
 import { requireHrViewer } from "@/lib/hris/access";
 import { EMPLOYEE_STATUSES, HR_ROLES, HR_ROLE_LABEL, STATUS_LABEL, hrCan } from "@/lib/hris/rules";
 import { listDepartments, listEmployees } from "@/lib/services/hris";
+import { EmployeeDrawer } from "../../employee-drawer";
 import { HrIcon } from "../../icons";
-import { Avatar, Card, DeptPill, NoAccess, RolePill, StatusPill, cx, fmtDate, primaryButton, secondaryButton } from "../../ui";
+import { Avatar, Card, DeptPill, NoAccess, RolePill, StatusPill, cx, fmtDate, secondaryButton } from "../../ui";
 
 export const metadata = { title: "Employees" };
 
@@ -49,12 +50,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
             <span className="flex items-center gap-1"><span className="size-1.5 rounded-full bg-sky-500" />{onLeave} On leave</span>
           </p>
         </div>
-        {hrCan(viewer, "manageEmployees") ? (
-          <Link href="/employees/new" className={primaryButton}>
-            <HrIcon name="userPlus" className="size-4" />
-            Add employee
-          </Link>
-        ) : null}
+        <EmployeeDrawer viewer={viewer} />
       </Card>
 
       <form className="flex flex-wrap items-center gap-2" role="search">

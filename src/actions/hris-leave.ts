@@ -19,7 +19,6 @@ import {
 
 export const submitLeaveAction = hrFormAction({ schema: leaveRequestSchema }, async (input, viewer) => {
   await submitLeave(viewer, input);
-  return { status: "success", message: "Sent to HR. You'll see their decision here." };
 });
 
 export const cancelLeaveAction = hrFormAction({ schema: z.object({ id: z.uuid() }) }, async ({ id }, viewer) => {
@@ -47,14 +46,12 @@ export const decideLeaveAction = hrFormAction(
 
 export const recordLeaveAction = hrFormAction({ schema: recordLeaveSchema, permission: "editAttendance" }, async (input, viewer) => {
   await recordLeave(viewer, input);
-  return { status: "success", message: "Leave recorded as approved." };
 });
 
 export const updateRecordedLeaveAction = hrFormAction(
   { schema: leaveRequestSchema.and(z.object({ id: z.uuid() })), permission: "editAttendance" },
   async ({ id, ...input }, viewer) => {
     await updateRecordedLeave(viewer, id, input);
-    return { status: "success", message: "Saved." };
   },
 );
 
@@ -63,7 +60,21 @@ export const deleteLeaveAction = hrFormAction({ schema: z.object({ id: z.uuid() 
   redirect("/approvals?status=all");
 });
 
-export const setOpeningAction = hrFormAction({ schema: openingSchema, permission: "editAttendance" }, async (input, viewer) => {
-  await setOpeningUsed(viewer, input);
-  return { status: "success", message: "Saved." };
-});
+/** Days taken before the HRIS, for each paid leave type at once (blank leaves a type as it is). */
+export const setOpeningAction = hrFormAction(
+  {
+    schema: z.object({
+      employeeId: z.uuid(),
+      year: z.coerce.number().int().min(2020).max(2100),
+      typeCode: z.preprocess((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]), z.array(z.string()).max(20)),
+      used: z.preprocess((v) => (v === undefined ? [] : Array.isArray(v) ? v : [v]), z.array(z.string()).max(20)),
+    }),
+    permission: "editAttendance",
+  },
+  async ({ employeeId, year, typeCode, used }, viewer) => {
+    for (const [i, code] of typeCode.entries()) {
+      if (!used[i]?.trim()) continue;
+      await setOpeningUsed(viewer, openingSchema.parse({ employeeId, year, typeCode: code, used: used[i].trim() }));
+    }
+  },
+);

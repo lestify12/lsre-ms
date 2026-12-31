@@ -5,6 +5,7 @@ import { ACCEPT, DOC_CATEGORIES, SIGNATURE_TERMS, daysUntil, expiryState } from 
 import { hrCan } from "@/lib/hris/rules";
 import { listDocuments, signatureInfo } from "@/lib/services/hris-documents";
 import { dubaiToday } from "./calendar";
+import { HrDrawer } from "./hr-drawer";
 import { HrIcon } from "./icons";
 import { SignaturePad } from "./signature-pad";
 import { Card, CardTitle, Pill, fmtDate } from "./ui";
@@ -30,7 +31,23 @@ export async function DocumentsCard({ viewer, employeeId }: { viewer: HrViewer; 
   const today = dubaiToday();
   return (
     <Card className="p-5 xl:col-span-2">
-      <CardTitle icon="id">Documents ({docs.length})</CardTitle>
+      <CardTitle
+        icon="id"
+        aside={
+          <HrDrawer label="Add document" icon={<HrIcon name="plus" className="size-4" />} description="PDF, Word or a picture, up to 15 MB. Passports, visas, Emirates ID and labour cards are stored encrypted (up to 4 MB)." size="md">
+            <ActionForm action={addDocumentAction} submitLabel="Upload" pendingLabel="Uploading…" successMessage="Document added">
+              <input type="hidden" name="employeeId" value={employeeId} />
+              <TextField name="category" label="Category" placeholder="e.g. Passport" list="hr-doc-categories" required />
+              <TextField name="name" label="Name" placeholder="e.g. Passport (2024–2034)" required />
+              <DateField name="expiryDate" label="Expiry date (if any)" />
+              <FileField name="file" label="File" accept={ACCEPT} required />
+              <DocCategories />
+            </ActionForm>
+          </HrDrawer>
+        }
+      >
+        Documents ({docs.length})
+      </CardTitle>
       {docs.length === 0 ? (
         <p className="text-[13px] text-slate-400">No documents yet.</p>
       ) : (
@@ -62,39 +79,22 @@ export async function DocumentsCard({ viewer, employeeId }: { viewer: HrViewer; 
                 </span>
               </div>
               {hr ? (
-                <details className="mt-1.5 ml-12">
-                  <summary className="cursor-pointer text-[11px] font-medium text-slate-400 hover:text-slate-600">Edit details</summary>
-                  <ActionForm action={updateDocumentAction} submitLabel="Save" submitVariant="secondary" className="mt-2">
-                    <input type="hidden" name="id" value={d.id} />
-                    <div className="grid gap-3 sm:grid-cols-3">
+                <div className="mt-1 ml-12">
+                  <HrDrawer label="Edit details" look="quiet" title={`Edit ${d.name}`} size="md">
+                    <ActionForm action={updateDocumentAction} submitLabel="Save">
+                      <input type="hidden" name="id" value={d.id} />
                       <TextField name="name" label="Name" defaultValue={d.name} required />
                       <TextField name="category" label="Category" defaultValue={d.category} list="hr-doc-categories" required />
                       <DateField name="expiryDate" label="Expiry date" defaultValue={d.expiryDate ?? undefined} />
-                    </div>
-                  </ActionForm>
-                </details>
+                      <DocCategories />
+                    </ActionForm>
+                  </HrDrawer>
+                </div>
               ) : null}
             </li>
           ))}
         </ul>
       )}
-      <datalist id="hr-doc-categories">
-        {DOC_CATEGORIES.map((c) => (
-          <option key={c} value={c} />
-        ))}
-      </datalist>
-      <details className="mt-4 rounded-xl bg-slate-50 px-4 py-3" open={docs.length === 0 && hr}>
-        <summary className="cursor-pointer text-[13px] font-semibold text-slate-700">Add a document</summary>
-        <ActionForm action={addDocumentAction} submitLabel="Upload" pendingLabel="Uploading…" resetOnSuccess className="mt-3">
-          <input type="hidden" name="employeeId" value={employeeId} />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <TextField name="category" label="Category" placeholder="e.g. Passport" list="hr-doc-categories" required />
-            <TextField name="name" label="Name" placeholder="e.g. Passport (2024–2034)" required />
-            <DateField name="expiryDate" label="Expiry date (if any)" />
-          </div>
-          <FileField name="file" label="File" accept={ACCEPT} required hint="PDF, Word or a picture, up to 15 MB. Passports, visas, Emirates ID and labour cards are stored encrypted (up to 4 MB)." />
-        </ActionForm>
-      </details>
     </Card>
   );
 }
@@ -124,25 +124,39 @@ export async function SignatureCard({ viewer, employeeId, own }: { viewer: HrVie
           ) : null}
         </>
       ) : own ? (
-        <ActionForm action={saveSignatureAction} submitLabel="Save signature">
-          <p className="text-[12px] text-slate-500">Draw your signature once to sign HRIS documents (asset handovers, letters) in one tap.</p>
-          <SignaturePad />
-          <details className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
-            <summary className="cursor-pointer font-medium text-slate-600">What you agree to</summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-4">
-              {SIGNATURE_TERMS.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ol>
-          </details>
-          <label className="flex items-start gap-2 text-[12px] text-slate-600">
-            <input type="checkbox" name="consent" className="mt-0.5" />
-            <span>I adopt this as my electronic signature and agree to the terms above.</span>
-          </label>
-        </ActionForm>
+        <>
+          <p className="mb-3 text-[12px] text-slate-500">Draw your signature once to sign HRIS documents (asset handovers, letters) in one tap.</p>
+          <HrDrawer label="Draw my signature" look="primary" icon={<HrIcon name="pencil" className="size-4" />} title="Your digital signature" size="md">
+            <ActionForm action={saveSignatureAction} submitLabel="Save signature" successMessage="Signature saved">
+              <SignaturePad />
+              <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">
+                <p className="font-medium text-slate-600">What you agree to</p>
+                <ol className="mt-2 list-decimal space-y-1 pl-4">
+                  {SIGNATURE_TERMS.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ol>
+              </div>
+              <label className="flex items-start gap-2 text-[12px] text-slate-600">
+                <input type="checkbox" name="consent" className="mt-0.5" />
+                <span>I adopt this as my electronic signature and agree to the terms above.</span>
+              </label>
+            </ActionForm>
+          </HrDrawer>
+        </>
       ) : (
         <p className="text-[13px] text-slate-400">No saved signature.</p>
       )}
     </Card>
+  );
+}
+
+function DocCategories() {
+  return (
+    <datalist id="hr-doc-categories">
+      {DOC_CATEGORIES.map((c) => (
+        <option key={c} value={c} />
+      ))}
+    </datalist>
   );
 }

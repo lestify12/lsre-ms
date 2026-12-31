@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "../globals.css";
 import "./hris.css";
+import { SavedToast } from "@/components/drawer";
 import { I18nProvider } from "@/i18n/client";
 import { getMessages } from "@/i18n/messages";
 
@@ -29,6 +30,7 @@ export default function HrisLayout({ children }: { children: React.ReactNode }) 
       <body className="h-full text-slate-700">
         <I18nProvider locale="en" messages={getMessages("en")}>
           {children}
+          <SavedToast />
         </I18nProvider>
       </body>
     </html>

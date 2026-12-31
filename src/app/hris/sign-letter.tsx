@@ -21,7 +21,7 @@ export function SignLetter({ id, hasSaved }: { id: string; hasSaved: boolean }) 
           </button>
         </div>
       ) : null}
-      <ActionForm action={signLetterAction} submitLabel="Confirm & sign" key={mode}>
+      <ActionForm action={signLetterAction} submitLabel="Confirm & sign" successMessage="Signed. Thank you." key={mode}>
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="mode" value={mode} />
         {mode === "saved" ? (

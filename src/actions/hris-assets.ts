@@ -38,12 +38,10 @@ export const deleteAssetAction = hrFormAction({ schema: z.object({ id: z.uuid() 
 
 export const assignAssetAction = hrFormAction({ schema: assignSchema, permission: "manageAssets" }, async (input, viewer) => {
   await assignAsset(viewer, input);
-  return { status: "success", message: "Given. The handover letter is waiting for their signature." };
 });
 
 export const returnAssetAction = hrFormAction({ schema: returnSchema, permission: "manageAssets" }, async (input, viewer) => {
   await returnAsset(viewer, input);
-  return { status: "success", message: "Taken back. The return acknowledgment is waiting for their signature." };
 });
 
 export const assetStatusAction = hrFormAction({ schema: statusSchema, permission: "manageAssets" }, async (input, viewer) => {
@@ -59,7 +57,6 @@ export const reissueHandoverAction = hrFormAction(
 
 export const signLetterAction = hrFormAction({ schema: signSchema }, async (input, viewer) => {
   await signLetter(viewer, input);
-  return { status: "success", message: "Signed. Thank you." };
 });
 
 export const uploadSignedLetterAction = hrFormAction({ schema: uploadSignedSchema, permission: "manageAssets" }, async (input, viewer) => {

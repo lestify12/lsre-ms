@@ -6,6 +6,7 @@ import { requireHrViewer } from "@/lib/hris/access";
 import { hrCan } from "@/lib/hris/rules";
 import { listEvents, listHolidays } from "@/lib/services/hris";
 import { dubaiToday } from "../../calendar";
+import { HrDrawer } from "../../hr-drawer";
 import { HrIcon } from "../../icons";
 import { Avatar, Card, CardTitle, Empty, NoAccess, cx, fmtDate } from "../../ui";
 
@@ -45,18 +46,21 @@ async function Holidays({ canEdit, from, to, today }: { canEdit: boolean; from: 
   const upcoming = holidays.filter((h) => h.day >= today).length;
   return (
     <>
-      {canEdit ? (
-        <Card className="p-5">
-          <CardTitle>Add a holiday</CardTitle>
-          <p className="-mt-3 mb-4 text-xs text-slate-400">Holidays show on the dashboard calendar and on every employee&apos;s attendance for that day.</p>
-          <ActionForm action={addHolidayAction} inline resetOnSuccess submitLabel="Add">
-            <DateField name="day" label="Date" required fieldClassName="w-44" />
-            <TextField name="name" label="Holiday name" placeholder="e.g. Eid al-Fitr" required fieldClassName="min-w-56 flex-1" />
-          </ActionForm>
-        </Card>
-      ) : null}
       <Card className="p-5">
-        <CardTitle aside={<span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">{holidays.length}</span>}>Holidays</CardTitle>
+        <CardTitle
+          aside={
+            canEdit ? (
+              <HrDrawer label="Add holiday" look="primary" icon={<HrIcon name="plus" className="size-4" />} description="Holidays show on the dashboard calendar and on every employee's attendance for that day." size="md">
+                <ActionForm action={addHolidayAction} submitLabel="Add holiday" successMessage="Holiday added">
+                  <DateField name="day" label="Date" required />
+                  <TextField name="name" label="Holiday name" placeholder="e.g. Eid al-Fitr" required />
+                </ActionForm>
+              </HrDrawer>
+            ) : null
+          }
+        >
+          Holidays <span className="ml-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">{holidays.length}</span>
+        </CardTitle>
         {holidays.length === 0 ? (
           <Empty>No holidays added yet.</Empty>
         ) : (
@@ -107,36 +111,39 @@ async function Events({ canEdit, from, to }: { canEdit: boolean; from: string; t
   ]);
   return (
     <>
-      {canEdit ? (
-        <Card className="p-5">
-          <CardTitle>Add an event</CardTitle>
-          <p className="-mt-3 mb-4 text-xs text-slate-400">Training days, roadshows and the like: the people attending are counted present on those days.</p>
-          <ActionForm action={createEventAction} resetOnSuccess submitLabel="Add event">
-            <div className="grid gap-3 sm:grid-cols-[1fr_11rem_11rem]">
-              <TextField name="name" label="Event name" required />
-              <DateField name="startDay" label="From" required />
-              <DateField name="endDay" label="To" required />
-            </div>
-            <fieldset>
-              <legend className="mb-1.5 text-[13px] font-medium text-zinc-700">Attending</legend>
-              {people.length === 0 ? (
-                <Empty>Add employees first.</Empty>
-              ) : (
-                <div className="hr-scroll grid max-h-56 gap-1 overflow-y-auto rounded-xl border border-slate-200 p-2 sm:grid-cols-2">
-                  {people.map((p) => (
-                    <label key={p.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-slate-50">
-                      <input type="checkbox" name="employeeIds" value={p.id} className="size-4 accent-blue-600" />
-                      {p.firstName} {p.lastName}
-                    </label>
-                  ))}
-                </div>
-              )}
-            </fieldset>
-          </ActionForm>
-        </Card>
-      ) : null}
       <Card className="p-5">
-        <CardTitle aside={<span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">{events.length}</span>}>Events</CardTitle>
+        <CardTitle
+          aside={
+            canEdit ? (
+              <HrDrawer label="Add event" look="primary" icon={<HrIcon name="plus" className="size-4" />} description="Training days, roadshows and the like: the people attending are counted present on those days." size="md">
+                <ActionForm action={createEventAction} submitLabel="Add event" successMessage="Event added">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <TextField name="name" label="Event name" required fieldClassName="sm:col-span-2" />
+                    <DateField name="startDay" label="From" required />
+                    <DateField name="endDay" label="To" required />
+                  </div>
+                  <fieldset>
+                    <legend className="mb-1.5 text-[13px] font-medium text-zinc-700">Attending</legend>
+                    {people.length === 0 ? (
+                      <Empty>Add employees first.</Empty>
+                    ) : (
+                      <div className="hr-scroll grid max-h-[50vh] gap-1 overflow-y-auto rounded-xl border border-slate-200 p-2">
+                        {people.map((p) => (
+                          <label key={p.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-slate-50">
+                            <input type="checkbox" name="employeeIds" value={p.id} className="size-4 accent-blue-600" />
+                            {p.firstName} {p.lastName}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </fieldset>
+                </ActionForm>
+              </HrDrawer>
+            ) : null
+          }
+        >
+          Events <span className="ml-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500">{events.length}</span>
+        </CardTitle>
         {events.length === 0 ? (
           <Empty>No events yet.</Empty>
         ) : (

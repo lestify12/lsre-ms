@@ -8,6 +8,7 @@ import { hrCan } from "@/lib/hris/rules";
 import { employeeBalances, getLeave, holidaysAround, listLeaveTypes } from "@/lib/services/hris-leave";
 import { getDb } from "@/lib/db";
 import { dubaiToday } from "../../../calendar";
+import { HrDrawer } from "../../../hr-drawer";
 import { HrIcon } from "../../../icons";
 import { LeaveFields } from "../../../leave-fields";
 import { BalanceCards, LeaveStatusPill, LeaveTypeTag, PersonCell, dateRange } from "../../../leave-ui";
@@ -108,25 +109,25 @@ export default async function LeaveDetailPage({ params }: { params: Promise<{ id
         <Card className="p-5 text-[13px] text-slate-500">This is your own request: another HR person or the IT Head decides it.</Card>
       ) : null}
 
-      {canEdit ? (
-        <Card className="p-5">
-          <CardTitle icon="pencil">Change recorded leave</CardTitle>
-          <ActionForm action={updateRecordedLeaveAction} submitLabel="Save changes">
-            <input type="hidden" name="id" value={r.id} />
-            <LeaveFields
-              types={types.map((t) => ({ code: t.code, name: t.name, color: t.color, paid: t.paid, available: null, entitlement: Number(t.days) }))}
-              holidays={holidays}
-              defaults={{ typeCode: r.typeCode, startDate: r.startDate, endDate: r.endDate, reason: r.reason }}
-            />
-          </ActionForm>
-        </Card>
-      ) : null}
-
-      {canDelete ? (
-        <div className="flex justify-end">
-          <ActionForm action={deleteLeaveAction} submitLabel="Delete this leave" submitVariant="ghost" confirm="Delete this leave? Its days go back to the balance.">
-            <input type="hidden" name="id" value={r.id} />
-          </ActionForm>
+      {canEdit || canDelete ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {canEdit ? (
+            <HrDrawer label="Change recorded leave" icon={<HrIcon name="pencil" className="size-4" />} size="md">
+              <ActionForm action={updateRecordedLeaveAction} submitLabel="Save changes">
+                <input type="hidden" name="id" value={r.id} />
+                <LeaveFields
+                  types={types.map((t) => ({ code: t.code, name: t.name, color: t.color, paid: t.paid, available: null, entitlement: Number(t.days) }))}
+                  holidays={holidays}
+                  defaults={{ typeCode: r.typeCode, startDate: r.startDate, endDate: r.endDate, reason: r.reason }}
+                />
+              </ActionForm>
+            </HrDrawer>
+          ) : null}
+          {canDelete ? (
+            <ActionForm action={deleteLeaveAction} submitLabel="Delete this leave" submitVariant="ghost" confirm="Delete this leave? Its days go back to the balance.">
+              <input type="hidden" name="id" value={r.id} />
+            </ActionForm>
+          ) : null}
         </div>
       ) : null}
     </div>

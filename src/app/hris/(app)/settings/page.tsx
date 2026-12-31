@@ -6,6 +6,8 @@ import { requireHrViewer } from "@/lib/hris/access";
 import { HR_ROLE_LABEL, hrCan, type HrRole } from "@/lib/hris/rules";
 import { listAccounts } from "@/lib/services/hris";
 import { createDeviceAction, revokeDeviceAction } from "@/actions/hris-attendance";
+import { HrDrawer } from "../../hr-drawer";
+import { HrIcon } from "../../icons";
 import { MachineLinks } from "../../machine-links";
 import { listDevices, unlinkedDeviceUsers } from "@/lib/services/hris-attendance";
 import { Card, CardTitle, Empty, NoAccess, Pill, RolePill } from "../../ui";
@@ -53,10 +55,12 @@ export default async function SettingsPage() {
           {noAccount.length === 0 ? (
             <Empty>Every staff record already has a sign-in.</Empty>
           ) : (
-            <ActionForm action={giveStaffAccountAction} resetOnSuccess submitLabel="Give access">
-              <SelectField name="employeeId" label="Employee" required placeholder="Choose…" options={noAccount.map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}`.trim() }))} />
-              <TextField name="email" label="Their work email" type="email" required />
-            </ActionForm>
+            <HrDrawer label="Give access" look="primary" icon={<HrIcon name="userPlus" className="size-4" />} title="Give HRIS access" description="They sign in at this address with a code sent to their email." size="md">
+              <ActionForm action={giveStaffAccountAction} submitLabel="Give access">
+                <SelectField name="employeeId" label="Employee" required placeholder="Choose…" options={noAccount.map((e) => ({ value: e.id, label: `${e.firstName} ${e.lastName}`.trim() }))} />
+                <TextField name="email" label="Their work email" type="email" required />
+              </ActionForm>
+            </HrDrawer>
           )}
         </Card>
       </div>
@@ -111,17 +115,23 @@ export default async function SettingsPage() {
       </Card>
       <Card className="scroll-mt-20 p-5">
         <span id="machine" />
-        <CardTitle icon="fingerprint">Fingerprint machine</CardTitle>
+        <CardTitle
+          icon="fingerprint"
+          aside={
+            <HrDrawer label="Make a key" look="primary" icon={<HrIcon name="plus" className="size-4" />} title="Make a machine key" description="The key is shown once: copy it into the bridge's settings on the office computer." size="md">
+              <ActionForm action={createDeviceAction} submitLabel="Make a key">
+                <TextField name="name" label="Machine name" placeholder="Main entrance" required />
+              </ActionForm>
+            </HrDrawer>
+          }
+        >
+          Fingerprint machine
+        </CardTitle>
         <p className="mb-4 text-[13px] text-slate-500">
           The machine is on the office network, so a small program on an office computer (the bridge, in <code className="text-[12px]">tools/zkteco-bridge</code>) reads it every
-          2 minutes and sends the punches here. Make a key for it below and put the key in the bridge&apos;s settings.
+          2 minutes and sends the punches here. Make a key for it and put the key in the bridge&apos;s settings.
         </p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <ActionForm action={createDeviceAction} inline submitLabel="Make a key" resetOnSuccess>
-              <TextField name="name" label="Machine name" placeholder="Main entrance" required fieldClassName="min-w-48 flex-1" />
-            </ActionForm>
-          </div>
+        <div>
           <div className="space-y-2">
             {devices.length === 0 ? (
               <Empty>No machine linked yet.</Empty>

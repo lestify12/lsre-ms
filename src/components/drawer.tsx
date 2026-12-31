@@ -204,6 +204,16 @@ export function RouteDrawer({ title, description, size, children }: { title: Rea
   );
 }
 
+/** A drawer opened by the page's address (e.g. `?day=…`). Closing it goes to `closeHref`, without adding a history entry. */
+export function UrlDrawer({ title, description, size, closeHref, children }: { title: ReactNode; description?: ReactNode; size?: DrawerSize; closeHref: string; children: ReactNode }) {
+  const router = useRouter();
+  return (
+    <DrawerPanel title={title} description={description} size={size} onClose={() => router.replace(closeHref, { scroll: false })}>
+      {children}
+    </DrawerPanel>
+  );
+}
+
 /** Shown while a drawer's form loads. */
 export function DrawerLoading() {
   const { m } = useI18n();

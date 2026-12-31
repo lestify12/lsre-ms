@@ -27,7 +27,6 @@ export const deleteDocumentAction = hrFormAction({ schema: z.object({ id: z.uuid
 
 export const saveSignatureAction = hrFormAction({ schema: signatureSchema }, async (input, viewer) => {
   await saveSignature(viewer, input);
-  return { status: "success", message: "Signature saved." };
 });
 
 export const removeSignatureAction = hrFormAction({ schema: z.object({}) }, async (_input, viewer) => {
